@@ -391,8 +391,7 @@ function normalize(dump: Dump): Dump {
 	const forecasts = (dump.forecasts as Array<Record<string, unknown>>).map((row, index) => ({
 		...row,
 		id: rename(String(row.id), 'fc', index),
-		accountId: ids[String(row.accountId)] ?? row.accountId,
-		createdAt: stamp('fc', index)
+		accountId: ids[String(row.accountId)] ?? row.accountId
 	}));
 	const transactions = (dump.transactions as Array<Record<string, unknown>>).map((row, index) => ({
 		...row,

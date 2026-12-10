@@ -11,6 +11,7 @@ import {
 	openingIncome,
 	resolveCycle,
 	salaryCalendar,
+	salaryDatesInMonth,
 	type CycleInput,
 	type IncomeSource
 } from './resolve';
@@ -209,7 +210,7 @@ describe('o ciclo reproduz a saída capturada do CLI', () => {
 	});
 
 	for (const { file, capture } of captures) {
-		test(`${file}: ciclo, dias restantes e renda batem com o CLI`, () => {
+			test(`${file}: ciclo, dias restantes, renda e aviso batem com o CLI`, () => {
 			const differences: string[] = [];
 			for (const query of capture.queries) {
 				const input = cycleInput(capture, query.month, query.date, query.flags);
@@ -223,7 +224,8 @@ describe('o ciclo reproduz a saída capturada do CLI', () => {
 				const label = `${capture.scenario} ${query.month} ${query.date} ${query.flags.join(' ')}`;
 				const actual = {
 					cycle: { start: cycle.start, end: cycle.end, daysRemaining: cycle.daysRemaining },
-					income: { amount: income.amount, source: income.source }
+					income: { amount: income.amount, source: income.source },
+					noNextIncome: cycle.noNextIncome
 				};
 				const wanted = {
 					cycle: {
@@ -234,7 +236,8 @@ describe('o ciclo reproduz a saída capturada do CLI', () => {
 					income: {
 						amount: expected.income.amount,
 						source: expectedSource(expected.income.amount, expected.income.source)
-					}
+					},
+					noNextIncome: expected.warnings.includes('no_next_income')
 				};
 				try {
 					expectEqual(actual, wanted, label);
@@ -259,12 +262,9 @@ describe('o ciclo reproduz a saída capturada do CLI', () => {
 				});
 				// `cardWindowFor` do CLI ignora `--salary-date`: a lista é sempre a
 				// do mês, real quando há real e planejada quando não há.
-				const monthSalaries = salaryCalendar({ ...input, salaryDate: undefined }).filter(
-					(date) => date.slice(0, 7) === cycle.start.slice(0, 7)
-				);
 				const window = cardWindow({
 					cycle,
-					salaryDates: monthSalaries,
+					salaryDates: salaryDatesInMonth(input, query.month),
 					month: query.month
 				});
 				const spent = capture.dump.transactions
