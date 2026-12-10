@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import {
+	addDays,
 	advanceMonth,
+	billingDays,
 	clampDate,
 	daysApart,
 	daysBetween,
@@ -10,7 +12,9 @@ import {
 	monthsBetween,
 	parts,
 	previousMonth,
-	utcDate
+	utcDate,
+	weekday,
+	weekMonday
 } from './calendar';
 
 describe('virada de dezembro para janeiro', () => {
@@ -113,5 +117,68 @@ describe('clampDate', () => {
 	test('dia 31 corta no limite de um mês de 30 dias', () => {
 		expect(clampDate('2026-05-31', lastDayOfMonth('2026-04'))).toBe('2026-04-30');
 		expect(clampDate('2026-03-31', '2026-04-30')).toBe('2026-03-31');
+	});
+});
+
+describe('weekMonday', () => {
+	test('os sete dias de uma mesma semana apontam para a mesma segunda', () => {
+		const monday = '2026-12-07';
+		const week = Array.from({ length: 7 }, (_, index) => addDays(monday, index));
+		expect(week.map(weekMonday)).toEqual(week.map(() => monday));
+	});
+
+	test('domingo volta seis dias, para a segunda anterior', () => {
+		expect(weekMonday('2026-12-13')).toBe('2026-12-07');
+		expect(weekday('2026-12-13')).toBe(0);
+		expect(weekMonday('2026-12-07')).toBe('2026-12-07');
+	});
+
+	test('a segunda é sempre o resultado, mesmo atravessando o mês', () => {
+		expect(weekday(weekMonday('2026-03-01'))).toBe(1);
+		expect(weekMonday('2026-03-01')).toBe('2026-02-23');
+		expect(weekMonday('2026-01-01')).toBe('2025-12-29');
+	});
+});
+
+describe('billingDays', () => {
+	test('a janela vai do dia seguinte ao fechamento anterior até o fechamento do mês', () => {
+		expect(billingDays('2026-03', 20)).toEqual({ start: '2026-02-21', end: '2026-03-20' });
+	});
+
+	test('atravessa o ano com a janela do fechamento', () => {
+		expect(billingDays('2027-01', 20)).toEqual({ start: '2026-12-21', end: '2027-01-20' });
+		expect(billingDays('2026-12', 20)).toEqual({ start: '2026-11-21', end: '2026-12-20' });
+	});
+
+	test('dia 31 em mês de 30 dias satura no último dia, sem lançar', () => {
+		expect(billingDays('2026-04', 31)).toEqual({ start: '2026-04-01', end: '2026-04-30' });
+		expect(billingDays('2026-02', 31)).toEqual({ start: '2026-02-01', end: '2026-02-28' });
+	});
+
+	test('fechamento no último dia do mês deixa a janela fechada no dia', () => {
+		expect(billingDays('2026-02', 28)).toEqual({ start: '2026-01-29', end: '2026-02-28' });
+	});
+});
+
+describe('vencimento em fim de semana não desloca para dia útil', () => {
+	// 2026-09-12 é sábado e 2026-09-13 é domingo. A data civil é devolvida
+	// intacta: nenhuma regra de dia útil entra aqui sem decisão explícita.
+	const saturday = '2026-09-12';
+	const sunday = '2026-09-13';
+
+	test('as datas fixadas caem de fato no fim de semana', () => {
+		expect(weekday(saturday)).toBe(6);
+		expect(weekday(sunday)).toBe(0);
+	});
+
+	test('clampDate devolve a data de sábado e de domingo sem mover', () => {
+		expect(clampDate(saturday, '2026-09-30')).toBe(saturday);
+		expect(clampDate(sunday, '2026-09-30')).toBe(sunday);
+	});
+
+	test('billingDays fecha no sábado quando o fechamento cai nele', () => {
+		expect(billingDays('2026-09', 12).end).toBe(saturday);
+		expect(billingDays('2026-05', 17).end).toBe('2026-05-17');
+		expect(weekday('2026-05-17')).toBe(0);
 	});
 });

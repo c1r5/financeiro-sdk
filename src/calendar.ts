@@ -95,3 +95,31 @@ export function daysUntil(today: string, limit: string): number {
 export function clampDate(date: string, limit: string): string {
 	return date <= limit ? date : limit;
 }
+
+/**
+ * Segunda-feira da semana de `date`, com a semana começando na segunda.
+ * Domingo (`weekday` 0) volta seis dias, não avança um.
+ */
+export function weekMonday(date: string): string {
+	const delta = (weekday(date) + 6) % 7;
+	return addDays(date, -delta);
+}
+
+/**
+ * Janela de datas civis da fatura de `month`, com fechamento em `closingDay`:
+ * `[dia seguinte ao fechamento do mês anterior, fechamento deste mês]`.
+ * A convenção é a de `invoiceReferenceFor`, onde a compra feita depois do
+ * fechamento cai na fatura seguinte. `closingDay` acima do último dia do mês
+ * satura nesse último dia.
+ */
+export function billingDays(month: string, closingDay: number): { start: string; end: string } {
+	const previous = previousMonth(month);
+	const [previousYear, previousMonthNumber] = previous.split('-').map(Number);
+	const previousClosing = Math.min(closingDay, daysInMonth(previousYear, previousMonthNumber));
+	const [year, monthNumber] = month.split('-').map(Number);
+	const closing = Math.min(closingDay, daysInMonth(year, monthNumber));
+	return {
+		start: addDays(utcDate(previousYear, previousMonthNumber, previousClosing), 1),
+		end: utcDate(year, monthNumber, closing)
+	};
+}
