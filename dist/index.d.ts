@@ -35,6 +35,10 @@ export { advanceMonth, utcDate, weekday, daysInMonth, parts, addDays } from './c
 export { lastDayOfMonth, monthsBetween, daysBetween, previousMonth, daysApart, daysUntil, clampDate, weekMonday, billingDays } from './calendar';
 export { baseIncome, cardWindow, nextSalaryDate, openingIncome, resolveCycle, salaryCalendar, salaryDatesInMonth } from './cycle/resolve';
 export type { BaseIncome, Cycle, CycleInput, IncomeSource } from './cycle/resolve';
+export { BAND_CATEGORIES, isBandCategory } from './band/basis';
+export type { SpendingBasis } from './band/basis';
+export { collectCommitted, collectRealized } from './band/collect';
+export type { BandCommitment, BandExpense, BandInput, BandItemSource } from './band/collect';
 export { CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION, BASE_INVOICE_VALUE_DESCRIPTION, advanceReference, invoiceReferenceFor, dueDateFor, createCurrentInvoiceAdjustment, createCard, createBaseValue, findCurrentInvoiceAdjustment, findBaseValue, generateInvoice, generateSummary, listReferences, nextReference, currentReference, registerPurchase, registerInstallmentPurchase, payInvoice, registerOngoingInstallments } from './card/card';
 export type { Card, Invoice, NewCard, CardSummary } from './card/card';
 export { appliesInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';

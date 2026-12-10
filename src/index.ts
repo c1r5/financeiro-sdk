@@ -51,6 +51,10 @@ export {
 	salaryDatesInMonth
 } from './cycle/resolve';
 export type { BaseIncome, Cycle, CycleInput, IncomeSource } from './cycle/resolve';
+export { BAND_CATEGORIES, isBandCategory } from './band/basis';
+export type { SpendingBasis } from './band/basis';
+export { collectCommitted, collectRealized } from './band/collect';
+export type { BandCommitment, BandExpense, BandInput, BandItemSource } from './band/collect';
 export {
 	CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION,
 	BASE_INVOICE_VALUE_DESCRIPTION,
