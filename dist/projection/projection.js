@@ -2,7 +2,7 @@ import { addDays } from '../calendar';
 import { generateSummary } from '../card/card';
 import { isExpense } from '../ledger/domain/classify-entry';
 import { countsInProjection, amountOnDay } from '../forecast/forecast';
-import { appliesInMonth, occurrenceDate, statusInMonth } from '../recurring/recurring';
+import { occurrenceDate, statusInMonth } from '../recurring/recurring';
 export const DEFAULT_DAILY_WINDOW = 60;
 export const NEXT_INCOME_HORIZON_DAYS = 62;
 function smallestConstantRate(days, start, end, safetyMargin) {
@@ -55,7 +55,7 @@ export function projectBalance(params) {
         const events = [];
         for (const rec of activeRecurrings) {
             const recurringDate = occurrenceDate(rec, monthRef);
-            if (!recurringDate || !appliesInMonth(rec, monthRef))
+            if (!recurringDate)
                 continue;
             if (statusInMonth(rec, monthRef) !== 'scheduled')
                 continue;
@@ -219,12 +219,12 @@ export function averageDailyOneOffSpend(params) {
         if (rec.cardId || rec.type !== 'expense' || !checkingAccounts.has(rec.accountId))
             continue;
         for (const monthRef of touchedMonths) {
-            if (!appliesInMonth(rec, monthRef))
+            const recurringDate = occurrenceDate(rec, monthRef);
+            if (!recurringDate)
                 continue;
             if (statusInMonth(rec, monthRef) !== 'paid')
                 continue;
-            const recurringDate = occurrenceDate(rec, monthRef);
-            if (!recurringDate || recurringDate < startsOn || recurringDate > endsOn)
+            if (recurringDate < startsOn || recurringDate > endsOn)
                 continue;
             paidRecurringsTotal += rec.expectedAmount;
         }

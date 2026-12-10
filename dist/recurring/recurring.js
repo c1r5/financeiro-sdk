@@ -1,5 +1,5 @@
-import { daysInMonth } from '../calendar';
 import { Money } from '../ledger/domain/money';
+import { appliesInMonth } from './occurrence';
 export function createRecurring(input) {
     const recurring = {
         id: input.id,
@@ -37,23 +37,7 @@ export function markScheduled(recurring, monthRef) {
     delete paymentsByMonth[monthRef];
     return { ...recurring, statusByMonth, paymentsByMonth };
 }
-/** `null` quando o mês não tem o dia (31 em fevereiro). */
-export function occurrenceDate(recurring, monthRef) {
-    const [year, month] = monthRef.split('-').map(Number);
-    if (recurring.dueDay > daysInMonth(year, month))
-        return null;
-    return `${monthRef}-${String(recurring.dueDay).padStart(2, '0')}`;
-}
-export function appliesInMonth(recurring, monthRef) {
-    const date = occurrenceDate(recurring, monthRef);
-    if (!date)
-        return false;
-    if (date < recurring.startsOn)
-        return false;
-    if (recurring.endsOn && date > recurring.endsOn)
-        return false;
-    return true;
-}
+export { dayExistsInMonth, occurrenceDate, appliesInMonth } from './occurrence';
 export function pendingInMonth(recurrings, monthRef) {
     return recurrings.filter((r) => r.active && appliesInMonth(r, monthRef) && statusInMonth(r, monthRef) === 'scheduled');
 }
