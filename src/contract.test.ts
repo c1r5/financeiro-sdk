@@ -12,7 +12,8 @@ test('o contrato declara exigências sem repetição', () => {
 		'band',
 		'budget',
 		'rollover',
-		'balance-after'
+		'balance-after',
+		'card-competence'
 	]);
 });
 
@@ -25,23 +26,21 @@ test('a cobertura total devolve conformidade', () => {
 });
 
 test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
-	// `fund` é a issue seguinte e ainda não é exigência do contrato: serve de
-	// id desconhecido sem nunca colidir com a lista.
 	expect(conformance(['ledger', 'ledger', 'fund'])).toEqual({
 		ok: false,
-		missing: ['calendar', 'errors', 'cycle', 'band', 'budget', 'rollover', 'balance-after']
+		missing: ['calendar', 'errors', 'cycle', 'band', 'budget', 'rollover', 'balance-after', 'card-competence']
 	});
 	expect(
 		conformance([
-			'errors',
-			'cycle',
-			'errors',
 			'ledger',
 			'calendar',
+			'errors',
+			'cycle',
 			'band',
 			'budget',
 			'rollover',
 			'balance-after',
+			'card-competence',
 			'fund'
 		])
 	).toEqual({
