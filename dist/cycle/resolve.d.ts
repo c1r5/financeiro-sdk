@@ -96,11 +96,12 @@ export declare function openingIncome(input: CycleInput): BaseIncome;
 /**
  * Janela de competência do cartão dentro do ciclo. Se o primeiro salário do
  * mês do ciclo ainda não chegou quando ele abre, a janela começa no dia 1;
- * senão, começa na abertura do ciclo.
+ * senão, começa na abertura do ciclo. O fim é sempre o fim do ciclo.
  *
- * `salaryDates` é o calendário do mês como o CLI monta: os salários reais e,
- * só quando não há nenhum, os planejados. `month` fica na assinatura para o
- * chamador declarar a competência; a âncora é o mês de `cycle.start`.
+ * `salaryDates` é o calendário do mês como o CLI monta em `salaryDatesInMonth`:
+ * os salários reais e, só quando não há nenhum, os planejados. `month` é a
+ * competência pedida; `resolveCycle` sempre abre o ciclo dentro dela, então a
+ * janela e o dia 1 caem no mesmo mês.
  */
 export declare function cardWindow(input: {
     cycle: Cycle;
