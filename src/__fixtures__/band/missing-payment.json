@@ -1,0 +1,271 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "missing-payment",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"expense",
+			"--name",
+			"Internet",
+			"--amount",
+			"15000",
+			"--day",
+			"10",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"contas"
+		],
+		[
+			"recurring",
+			"pay",
+			"--id",
+			"$internet",
+			"--month",
+			"2026-12"
+		],
+		[
+			"remove",
+			"$internetPayment"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Internet",
+				"category": "contas",
+				"type": "expense",
+				"expectedAmount": 15000,
+				"dueDay": 10,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{\"2026-12\":\"paid\"}",
+				"paymentsByMonth": "{\"2026-12\":\"missing_1\"}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "rec_2",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"basis": "cash",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-15",
+				"cycle 2026-12-05 2027-01-04 21",
+				"basis cash",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 0",
+				"spent 15000",
+				"remaining 685000",
+				"daily-limit 32619",
+				"warning missing_payment",
+				"commitments",
+				"expenses",
+				"2026-12-10 recurring 15000 contas Internet rec_1",
+				"debts"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-15",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 21,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash",
+				"committed": 0,
+				"spent": 15000,
+				"spentCash": 15000,
+				"spentCard": 0,
+				"remaining": 685000,
+				"warnings": [
+					"missing_payment"
+				],
+				"commitments": [],
+				"expenses": [
+					{
+						"date": "2026-12-10",
+						"description": "Internet",
+						"amount": 15000,
+						"category": "contas",
+						"source": "recurring",
+						"id": "rec_1"
+					}
+				]
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"basis": "cash+card",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-15",
+				"cycle 2026-12-05 2027-01-04 21",
+				"basis cash+card",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 0",
+				"spent 15000",
+				"remaining 685000",
+				"daily-limit 32619",
+				"warning missing_payment",
+				"commitments",
+				"expenses",
+				"2026-12-10 recurring 15000 contas Internet rec_1",
+				"debts"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-15",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 21,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 0,
+				"spent": 15000,
+				"spentCash": 15000,
+				"spentCard": 0,
+				"remaining": 685000,
+				"warnings": [
+					"missing_payment"
+				],
+				"commitments": [],
+				"expenses": [
+					{
+						"date": "2026-12-10",
+						"description": "Internet",
+						"amount": 15000,
+						"category": "contas",
+						"source": "recurring",
+						"id": "rec_1"
+					}
+				]
+			}
+		}
+	]
+}
