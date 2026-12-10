@@ -278,9 +278,9 @@ const SCENARIOS: Scenario[] = [
 		steps: [...base('05'), commitment('Rent', '700000', '20')],
 		queries: [{ month: '2026-12', date: '2026-12-06', mode: 'mon' }]
 	},
-	// 400000 comprometidos dentro da semana: o CLI fica `over`, porque desconta o
-	// comprometido para decidir o status. O SDK só recebe o gasto e fica `ok`; a
-	// diferença é a que a assinatura de `overtakeRule` documenta.
+	// 400000 comprometidos dentro da semana, sem gasto: o saldo fica negativo e o
+	// status é `over`, mas a média e o excesso continuam zerados, porque só
+	// olham o realizado.
 	{
 		name: 'committed',
 		steps: [...base('05'), commitment('Rent', '400000', '8')],

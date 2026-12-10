@@ -273,7 +273,7 @@ describe('a semana reproduz a saída capturada do CLI', () => {
 	});
 
 	for (const { file, capture } of captures) {
-		test(`${file}: limites, média, excesso e capacidade batem com o CLI`, () => {
+		test(`${file}: limites, média, excesso, capacidade e status batem com o CLI`, () => {
 			const differences: string[] = [];
 			for (const query of capture.queries) {
 				const label = `${capture.scenario} ${query.date} ${query.data.weekStartMode}`;
@@ -305,6 +305,7 @@ describe('a semana reproduz a saída capturada do CLI', () => {
 					spent: seen.spent,
 					days: seen.bounds.days,
 					dailyLimitNet: data.dailyLimitNet,
+					committed: seen.committed,
 					threshold: data.threshold
 				});
 				const actual = {
@@ -314,7 +315,8 @@ describe('a semana reproduz a saída capturada do CLI', () => {
 					committed: seen.committed,
 					average: rule.average,
 					overage: rule.overage,
-					nextWeekCap: rule.nextWeekCap
+					nextWeekCap: rule.nextWeekCap,
+					status: rule.status
 				};
 				const wanted = {
 					cycle: { start: query.cycle.start, end: query.cycle.end },
@@ -323,7 +325,8 @@ describe('a semana reproduz a saída capturada do CLI', () => {
 					committed: data.committed,
 					average: data.average,
 					overage: data.overage,
-					nextWeekCap: data.nextWeekCap
+					nextWeekCap: data.nextWeekCap,
+					status: data.status
 				};
 				try {
 					expectEqual(actual, wanted, label);
@@ -334,51 +337,4 @@ describe('a semana reproduz a saída capturada do CLI', () => {
 			expect(differences).toEqual([]);
 		});
 	}
-
-	test('o status bate com o CLI quando não há comprometido na janela', () => {
-		const differences: string[] = [];
-		for (const { capture } of captures) {
-			for (const query of capture.queries) {
-				const cycleInput: CycleInput = {
-					month: query.month,
-					asOf: query.date,
-					recurrings: capture.dump.recurrings.map(toRecurring),
-					forecasts: capture.dump.forecasts.map(toForecast),
-					transactions: capture.dump.transactions.map(toTransaction)
-				};
-				const cycle = resolveCycle({
-					...cycleInput,
-					income: openingIncome(cycleInput),
-					salaryDates: salaryCalendar(cycleInput)
-				});
-				const band: BandInput = {
-					accounts: capture.dump.accounts.map(toAccount),
-					transactions: capture.dump.transactions.map(toTransaction),
-					recurrings: capture.dump.recurrings.map(toRecurring),
-					forecasts: capture.dump.forecasts.map(toForecast),
-					cards: capture.dump.cards.map(toCard),
-					cycle,
-					basis: 'cash+card',
-					asOf: query.date
-				};
-				const seen = window(band, query);
-				// O CLI desconta o comprometido do saldo antes do status; o SDK não
-				// recebe esse valor, então a comparação fica no realizado.
-				if (seen.committed !== 0) continue;
-				const rule = overtakeRule({
-					spent: seen.spent,
-					days: seen.bounds.days,
-					dailyLimitNet: query.data.dailyLimitNet,
-					threshold: query.data.threshold
-				});
-				if (rule.status !== query.data.status) {
-					differences.push(
-						`${capture.scenario} ${query.date} ${query.data.weekStartMode}: ` +
-							`esperado ${query.data.status}, recebido ${rule.status}`
-					);
-				}
-			}
-		}
-		expect(differences).toEqual([]);
-	});
 });

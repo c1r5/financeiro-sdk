@@ -63,6 +63,56 @@ describe('a regra da sobra', () => {
 		});
 	});
 
+	test('o comprometido move o saldo e o status, nunca a média nem o excesso', () => {
+		// Capacidade 6664: 6000 é 90% exato, então o `near` vem do percentual e
+		// não do comprometido.
+		const base = { spent: 6000, days: 7, dailyLimitNet: 952 };
+		expect(overtakeRule(base)).toEqual({
+			average: 857,
+			overage: 0,
+			nextWeekCap: 6664,
+			status: 'near'
+		});
+		// Comprometido de 664 leva o saldo a zero e o status continua `near`.
+		expect(overtakeRule({ ...base, committed: 664 })).toEqual({
+			average: 857,
+			overage: 0,
+			nextWeekCap: 6664,
+			status: 'near'
+		});
+		// Um centavo a mais derruba o saldo para -1 e vira `over`.
+		expect(overtakeRule({ ...base, committed: 665 })).toEqual({
+			average: 857,
+			overage: 0,
+			nextWeekCap: 6664,
+			status: 'over'
+		});
+	});
+
+	test('o comprometido sozinho estoura a capacidade sem mexer nos números do gasto', () => {
+		expect(
+			overtakeRule({ spent: 0, days: 7, dailyLimitNet: 10000, committed: 70001 })
+		).toEqual({
+			average: 0,
+			overage: 0,
+			nextWeekCap: 70000,
+			status: 'over'
+		});
+		// Na borda exata o saldo é zero e o status fica `ok`.
+		expect(
+			overtakeRule({ spent: 0, days: 7, dailyLimitNet: 10000, committed: 70000 }).status
+		).toBe('ok');
+	});
+
+	test('`committed` ausente e zero dão o mesmo resultado', () => {
+		expect(overtakeRule({ spent: 30000, days: 7, dailyLimitNet: 10000, committed: 0 })).toEqual(
+			overtakeRule({ spent: 30000, days: 7, dailyLimitNet: 10000 })
+		);
+		expect(overtakeRule({ spent: 0, days: 7, dailyLimitNet: 0, committed: 0 })).toEqual(
+			overtakeRule({ spent: 0, days: 7, dailyLimitNet: 0 })
+		);
+	});
+
 	test('sem limite líquido não há percentual nem status `near`', () => {
 		expect(overtakeRule({ spent: 0, days: 7, dailyLimitNet: 0 })).toEqual({
 			average: 0,
