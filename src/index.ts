@@ -1,3 +1,5 @@
+export { CONTRACT, REQUIREMENTS, conformance } from './contract';
+export type { Requirement } from './contract';
 export { CivilDate } from './ledger/domain/civil-date';
 export { Money } from './ledger/domain/money';
 export { DomainError } from './ledger/domain/error';
@@ -32,7 +34,7 @@ export { CATEGORIES, categoriesByFlow, isDebt } from './categories/catalog';
 export type { Category, CategoryFlow } from './categories/catalog';
 export { validateSettings } from './settings/settings';
 export type { Settings, IncomeSplit } from './settings/settings';
-export { balanceState, usageState } from './indicators/state';
+export { usageState } from './indicators/state';
 export type { HealthState } from './indicators/state';
 export { openAccount, purposeSavings, linkedSavings } from './account/account';
 export type { AccountOpening } from './account/account';

@@ -5,7 +5,3 @@ export function usageState(usedPercent: number): HealthState {
 	if (usedPercent > 80) return 'yellow';
 	return 'green';
 }
-
-export function balanceState(_balanceCents: number): HealthState {
-	return 'green';
-}
