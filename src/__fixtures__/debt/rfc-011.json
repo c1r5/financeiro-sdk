@@ -1,0 +1,74 @@
+{
+	"rfc": "011",
+	"source": "RFC-011, tabela da quitação, em centavos",
+	"debts": [
+		{ "id": "dbt_a", "name": "Dívida A", "balance": 20000, "monthlyRateBps": 0, "minimumPayment": 5000 },
+		{ "id": "dbt_b", "name": "Dívida B", "balance": 30000, "monthlyRateBps": 500, "minimumPayment": 5000 }
+	],
+	"monthlySurplus": 5000,
+	"maxMonths": 600,
+	"strategies": {
+		"avalanche": {
+			"order": ["dbt_b", "dbt_a"],
+			"totalInterest": 3363,
+			"payoffMonth": 4,
+			"months": [
+				{
+					"month": 1,
+					"balances": { "dbt_a": 15000, "dbt_b": 21500 },
+					"interest": 1500,
+					"paid": { "dbt_b": 10000, "dbt_a": 5000 }
+				},
+				{
+					"month": 2,
+					"balances": { "dbt_a": 10000, "dbt_b": 12575 },
+					"interest": 1075,
+					"paid": { "dbt_b": 10000, "dbt_a": 5000 }
+				},
+				{
+					"month": 3,
+					"balances": { "dbt_a": 5000, "dbt_b": 3203 },
+					"interest": 628,
+					"paid": { "dbt_b": 10000, "dbt_a": 5000 }
+				},
+				{
+					"month": 4,
+					"balances": { "dbt_a": 0, "dbt_b": 0 },
+					"interest": 160,
+					"paid": { "dbt_b": 3363, "dbt_a": 5000 }
+				}
+			]
+		},
+		"snowball": {
+			"order": ["dbt_a", "dbt_b"],
+			"totalInterest": 4414,
+			"payoffMonth": 4,
+			"months": [
+				{
+					"month": 1,
+					"balances": { "dbt_a": 10000, "dbt_b": 26500 },
+					"interest": 1500,
+					"paid": { "dbt_a": 10000, "dbt_b": 5000 }
+				},
+				{
+					"month": 2,
+					"balances": { "dbt_a": 0, "dbt_b": 22825 },
+					"interest": 1325,
+					"paid": { "dbt_a": 10000, "dbt_b": 5000 }
+				},
+				{
+					"month": 3,
+					"balances": { "dbt_a": 0, "dbt_b": 8966 },
+					"interest": 1141,
+					"paid": { "dbt_b": 15000 }
+				},
+				{
+					"month": 4,
+					"balances": { "dbt_a": 0, "dbt_b": 0 },
+					"interest": 448,
+					"paid": { "dbt_b": 9414 }
+				}
+			]
+		}
+	}
+}
