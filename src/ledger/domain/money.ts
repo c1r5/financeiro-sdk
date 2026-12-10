@@ -10,7 +10,7 @@ export class Money {
 
 	static from(amount: number): Money {
 		if (!Money.is_valid(amount)) {
-			throw new DomainError('dinheiro_invalido');
+			throw new DomainError('invalid_amount');
 		}
 		return new Money(Math.abs(amount));
 	}

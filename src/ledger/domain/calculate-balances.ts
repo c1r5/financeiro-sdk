@@ -28,16 +28,16 @@ export function calcularSaldos(accounts: Account[], transactions: Transaction[],
 		const currentBalance = balanceMap.get(t.accountId) ?? 0;
 
 		switch (t.type) {
-			case 'entrada':
+			case 'income':
 				balanceMap.set(t.accountId, currentBalance + t.amount);
 				break;
-			case 'saida':
-			case 'pagamento-fatura':
+			case 'expense':
+			case 'invoice-payment':
 				balanceMap.set(t.accountId, currentBalance - t.amount);
 				break;
-			case 'gasto-cartao':
+			case 'card-expense':
 				break;
-			case 'transferencia':
+			case 'transfer':
 				balanceMap.set(t.accountId, currentBalance - t.amount);
 				if (t.destinationAccountId) {
 					const destinationBalance = balanceMap.get(t.destinationAccountId) ?? 0;
@@ -54,11 +54,11 @@ export function calcularSaldos(accounts: Account[], transactions: Transaction[],
 	}));
 
 	const totalChecking = accountBalances
-		.filter((s) => s.account.type === 'corrente')
+		.filter((s) => s.account.type === 'checking')
 		.reduce((acc, s) => acc + s.balance, 0);
 
 	const totalSavings = accountBalances
-		.filter((s) => s.account.type === 'poupanca')
+		.filter((s) => s.account.type === 'savings')
 		.reduce((acc, s) => acc + s.balance, 0);
 
 	return {

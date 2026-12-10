@@ -4,7 +4,7 @@ import type { Transaction } from '../ledger/domain/transaction';
 
 export function poupancasVinculadas(accounts: Account[], checkingId: string): Account[] {
 	return accounts.filter(
-		(account) => account.active && account.type === 'poupanca' && account.linkedAccountId === checkingId
+		(account) => account.active && account.type === 'savings' && account.linkedAccountId === checkingId
 	);
 }
 
@@ -39,16 +39,16 @@ export function abrirConta(input: AccountOpening): { account: Account; entry?: T
 		active: true,
 		createdAt: input.createdAt
 	};
-	if (input.type === 'poupanca' && input.linkedAccountId) {
+	if (input.type === 'savings' && input.linkedAccountId) {
 		account.linkedAccountId = input.linkedAccountId;
 	}
-	if (input.type === 'poupanca' && input.category) account.category = input.category;
+	if (input.type === 'savings' && input.category) account.category = input.category;
 
 	if (input.openingBalance <= 0 || !input.entryId) {
 		return { account };
 	}
 
-	if (input.linkedAccountId && input.type === 'poupanca') {
+	if (input.linkedAccountId && input.type === 'savings') {
 		return {
 			account,
 			entry: registrarLinha({
@@ -56,9 +56,9 @@ export function abrirConta(input: AccountOpening): { account: Account; entry?: T
 				createdAt: input.createdAt,
 				date: input.today,
 				description: `Depósito inicial de ${input.name}`,
-				type: 'transferencia',
+				type: 'transfer',
 				amount: input.openingBalance,
-				category: 'investimento',
+				category: 'investment',
 				accountId: input.linkedAccountId,
 				destinationAccountId: input.id
 			})
@@ -72,9 +72,9 @@ export function abrirConta(input: AccountOpening): { account: Account; entry?: T
 			createdAt: input.createdAt,
 			date: input.today,
 			description: `Saldo inicial de ${input.name}`,
-			type: 'entrada',
+			type: 'income',
 			amount: input.openingBalance,
-			category: 'outros',
+			category: 'other',
 			accountId: input.id
 		})
 	};

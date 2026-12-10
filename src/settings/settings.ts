@@ -15,7 +15,7 @@ export interface Settings {
 export function validarConfiguracao(settings: Settings): Settings {
 	const { general, debts, reserve } = settings.split;
 	if (general + debts + reserve !== 100) {
-		throw new DomainError('divisao_invalida');
+		throw new DomainError('settings_sum_invalid');
 	}
 	return settings;
 }

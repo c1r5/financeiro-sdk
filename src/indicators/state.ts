@@ -1,11 +1,11 @@
-export type HealthState = 'verde' | 'amarelo' | 'vermelho';
+export type HealthState = 'green' | 'yellow' | 'red';
 
 export function estadoDoUso(usedPercent: number): HealthState {
-	if (usedPercent > 100) return 'vermelho';
-	if (usedPercent > 80) return 'amarelo';
-	return 'verde';
+	if (usedPercent > 100) return 'red';
+	if (usedPercent > 80) return 'yellow';
+	return 'green';
 }
 
 export function estadoDoSaldo(_balanceCents: number): HealthState {
-	return 'verde';
+	return 'green';
 }

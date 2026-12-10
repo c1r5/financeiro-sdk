@@ -17,7 +17,7 @@ export const HORIZONTE_PROXIMA_ENTRADA_DIAS = 62;
 export interface ProjectionEvent {
 	name: string;
 	amount: number;
-	type: 'entrada' | 'saida';
+	type: 'income' | 'expense';
 	simulated?: boolean;
 }
 
@@ -62,7 +62,7 @@ function smallestConstantRate(
 }
 
 function activeCheckingAccounts(accounts: Account[]): Set<string> {
-	return new Set(accounts.filter((c) => c.active && c.type === 'corrente').map((c) => c.id));
+	return new Set(accounts.filter((c) => c.active && c.type === 'checking').map((c) => c.id));
 }
 
 export function projetarSaldo(params: {
@@ -96,12 +96,12 @@ export function projetarSaldo(params: {
 		(t) =>
 			t.date > startsOn &&
 			checkingAccounts.has(t.accountId) &&
-			(t.type === 'entrada' || isSaida(t.type))
+			(t.type === 'income' || isSaida(t.type))
 	);
 	const endDateStr = somarDias(startsOn, horizonDays);
 	const invoiceEvents = calcularEventosFatura({ cards, transactions, today: startsOn, endDateStr });
 	const realTransactions = transactions.filter(
-		(t) => checkingAccounts.has(t.accountId) && (t.type === 'entrada' || isSaida(t.type))
+		(t) => checkingAccounts.has(t.accountId) && (t.type === 'income' || isSaida(t.type))
 	);
 
 	const history: ProjectedDay[] = [];
@@ -109,16 +109,16 @@ export function projetarSaldo(params: {
 		const windowStart = somarDias(startsOn, -retroactiveDays);
 		const windowSum = realTransactions
 			.filter((t) => t.date >= windowStart && t.date <= startsOn)
-			.reduce((acc, t) => acc + (t.type === 'entrada' ? t.amount : -t.amount), 0);
+			.reduce((acc, t) => acc + (t.type === 'income' ? t.amount : -t.amount), 0);
 		let historicalBalance = currentBalance - windowSum;
 		for (let i = -retroactiveDays; i < 0; i++) {
 			const dateStr = somarDias(startsOn, i);
 			const events: ProjectionEvent[] = [];
 			for (const t of realTransactions) {
 				if (t.date !== dateStr) continue;
-				const type = t.type === 'entrada' ? 'entrada' : 'saida';
+				const type = t.type === 'income' ? 'income' : 'expense';
 				events.push({ name: t.description, amount: t.amount, type });
-				historicalBalance += type === 'entrada' ? t.amount : -t.amount;
+				historicalBalance += type === 'income' ? t.amount : -t.amount;
 			}
 			history.push({ date: dateStr, projectedBalance: historicalBalance, events });
 		}
@@ -134,18 +134,18 @@ export function projetarSaldo(params: {
 		for (const rec of activeRecurrings) {
 			const occurrenceDate = dataDaOcorrencia(rec, monthRef);
 			if (!occurrenceDate || !aplicavelNoMes(rec, monthRef)) continue;
-			if (statusNoMes(rec, monthRef) !== 'prevista') continue;
+			if (statusNoMes(rec, monthRef) !== 'scheduled') continue;
 			const effectiveDate = occurrenceDate < startsOn ? startsOn : occurrenceDate;
 			if (effectiveDate !== dateStr) continue;
 			events.push({ name: rec.name, amount: rec.expectedAmount, type: rec.type, simulated: true });
-			accumulatedBalance += rec.type === 'entrada' ? rec.expectedAmount : -rec.expectedAmount;
+			accumulatedBalance += rec.type === 'income' ? rec.expectedAmount : -rec.expectedAmount;
 		}
 
 		for (const t of futureOneOffs) {
 			if (t.date !== dateStr) continue;
-			const type = t.type === 'entrada' ? 'entrada' : 'saida';
+			const type = t.type === 'income' ? 'income' : 'expense';
 			events.push({ name: t.description, amount: t.amount, type });
-			accumulatedBalance += type === 'entrada' ? t.amount : -t.amount;
+			accumulatedBalance += type === 'income' ? t.amount : -t.amount;
 		}
 
 		for (const forecast of forecasts) {
@@ -157,12 +157,12 @@ export function projetarSaldo(params: {
 				type: forecast.type,
 				simulated: true
 			});
-			accumulatedBalance += forecast.type === 'entrada' ? eventAmount : -eventAmount;
+			accumulatedBalance += forecast.type === 'income' ? eventAmount : -eventAmount;
 		}
 
 		for (const ev of invoiceEvents) {
 			if (ev.date !== dateStr) continue;
-			events.push({ name: ev.name, amount: ev.amount, type: 'saida', simulated: true });
+			events.push({ name: ev.name, amount: ev.amount, type: 'expense', simulated: true });
 			accumulatedBalance -= ev.amount;
 		}
 
@@ -180,7 +180,7 @@ export function calcularEventosFatura(params: {
 }): InvoiceEvent[] {
 	const { cards, transactions, today, endDateStr } = params;
 	const transactionsForInvoice = endDateStr
-		? transactions.filter((t) => !(t.type === 'pagamento-fatura' && t.date > endDateStr))
+		? transactions.filter((t) => !(t.type === 'invoice-payment' && t.date > endDateStr))
 		: transactions;
 	const events: InvoiceEvent[] = [];
 	for (const card of cards.filter((c) => c.active)) {
@@ -258,7 +258,7 @@ export function resumirFluxo(days: ProjectedDay[]): { income: number; expense: n
 	let expense = 0;
 	for (const day of days) {
 		for (const event of day.events) {
-			if (event.type === 'entrada') income += event.amount;
+			if (event.type === 'income') income += event.amount;
 			else expense += event.amount;
 		}
 	}
@@ -272,7 +272,7 @@ export function limiteGastoDiario(income: number, expense: number, daysInMonth: 
 
 export function proximaEntradaRelevante(days: ProjectedDay[]): NextIncomeEvent | null {
 	for (const day of days) {
-		const incomeEvent = day.events.find((e) => e.type === 'entrada');
+		const incomeEvent = day.events.find((e) => e.type === 'income');
 		if (incomeEvent) return { date: day.date, name: incomeEvent.name, amount: incomeEvent.amount };
 	}
 	return null;
@@ -282,7 +282,7 @@ export function saldoDisponivelAteData(days: ProjectedDay[], date: string): numb
 	const day = days.find((d) => d.date === date);
 	if (!day) return 0;
 	const totalIncome = day.events
-		.filter((e) => e.type === 'entrada')
+		.filter((e) => e.type === 'income')
 		.reduce((total, e) => total + e.amount, 0);
 	return day.projectedBalance - totalIncome;
 }
@@ -297,7 +297,7 @@ export function fluxoRealNoDia(params: {
 	let expense = 0;
 	for (const t of params.transactions) {
 		if (t.date !== params.date || !checkingAccounts.has(t.accountId)) continue;
-		if (t.type === 'entrada') income += t.amount;
+		if (t.type === 'income') income += t.amount;
 		else if (isSaida(t.type)) expense += t.amount;
 	}
 	return { income, expense };
@@ -316,7 +316,7 @@ export function calcularGastoAvulsoMedioDiario(params: {
 	const realExpensesTotal = transactions
 		.filter(
 			(t) =>
-				t.type === 'saida' &&
+				t.type === 'expense' &&
 				checkingAccounts.has(t.accountId) &&
 				t.date >= startsOn &&
 				t.date <= endsOn
@@ -330,10 +330,10 @@ export function calcularGastoAvulsoMedioDiario(params: {
 
 	let paidRecurringsTotal = 0;
 	for (const rec of recurrings) {
-		if (rec.cardId || rec.type !== 'saida' || !checkingAccounts.has(rec.accountId)) continue;
+		if (rec.cardId || rec.type !== 'expense' || !checkingAccounts.has(rec.accountId)) continue;
 		for (const monthRef of touchedMonths) {
 			if (!aplicavelNoMes(rec, monthRef)) continue;
-			if (statusNoMes(rec, monthRef) !== 'paga') continue;
+			if (statusNoMes(rec, monthRef) !== 'paid') continue;
 			const occurrenceDate = dataDaOcorrencia(rec, monthRef);
 			if (!occurrenceDate || occurrenceDate < startsOn || occurrenceDate > endsOn) continue;
 			paidRecurringsTotal += rec.expectedAmount;

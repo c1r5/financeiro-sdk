@@ -1,31 +1,31 @@
 export type TransactionType =
-	| 'entrada'
-	| 'saida'
-	| 'transferencia'
-	| 'pagamento-fatura'
-	| 'gasto-cartao';
+	| 'income'
+	| 'expense'
+	| 'transfer'
+	| 'invoice-payment'
+	| 'card-expense';
 
 export type TransactionCategory =
-	| 'salario'
+	| 'salary'
 	| 'freelance'
-	| 'rendimentos'
-	| 'alimentacao'
-	| 'mercado'
-	| 'farmacia'
-	| 'transporte'
-	| 'saude'
-	| 'lazer'
-	| 'educacao'
-	| 'moradia'
-	| 'contas'
-	| 'assinaturas'
-	| 'investimento'
-	| 'poupanca'
-	| 'transferencia'
-	| 'cartao-credito'
-	| 'divida'
-	| 'impostos'
-	| 'outros';
+	| 'earnings'
+	| 'food'
+	| 'groceries'
+	| 'pharmacy'
+	| 'transport'
+	| 'health'
+	| 'leisure'
+	| 'education'
+	| 'housing'
+	| 'utilities'
+	| 'subscriptions'
+	| 'investment'
+	| 'savings'
+	| 'transfer'
+	| 'credit-card'
+	| 'debt'
+	| 'taxes'
+	| 'other';
 
 export interface Installment {
 	current: number;

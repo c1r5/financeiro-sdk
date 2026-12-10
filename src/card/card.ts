@@ -114,7 +114,7 @@ export function registrarGasto(input: {
 		createdAt: input.createdAt,
 		date: input.date,
 		description: input.description,
-		type: 'gasto-cartao',
+		type: 'card-expense',
 		amount: input.amount,
 		category: input.category,
 		accountId: input.card.id,
@@ -135,7 +135,7 @@ export function registrarGastoParcelado(input: {
 	category: TransactionCategory;
 }): Transaction[] {
 	if (input.ids.length !== input.totalInstallments) {
-		throw new DomainError('parcelas_sem_id');
+		throw new DomainError('installment_ids_missing');
 	}
 	const total = input.totalInstallments;
 	const totalAmount = Money.from(input.totalAmount).value;
@@ -151,7 +151,7 @@ export function registrarGastoParcelado(input: {
 			createdAt: input.createdAt,
 			date: input.date,
 			description: input.description,
-			type: 'gasto-cartao',
+			type: 'card-expense',
 			amount,
 			category: input.category,
 			accountId: input.card.id,
@@ -178,7 +178,7 @@ export function registrarParcelamentoEmAndamento(input: {
 	baseReference?: string;
 }): Transaction[] {
 	if (input.ids.length !== input.remainingInstallments) {
-		throw new DomainError('parcelas_sem_id');
+		throw new DomainError('installment_ids_missing');
 	}
 	const totalInstallments = input.totalInstallments ?? input.remainingInstallments;
 	const firstInstallment = totalInstallments - input.remainingInstallments + 1;
@@ -189,7 +189,7 @@ export function registrarParcelamentoEmAndamento(input: {
 			createdAt: input.createdAt,
 			date: input.today,
 			description: input.description,
-			type: 'gasto-cartao',
+			type: 'card-expense',
 			amount: input.installmentAmount,
 			category: input.category,
 			accountId: input.card.id,
@@ -216,9 +216,9 @@ export function registrarPagamento(input: {
 		createdAt: input.createdAt,
 		date: input.date,
 		description: `Pgto fatura ${input.card.name} - ${input.invoiceReference}`,
-		type: 'pagamento-fatura',
+		type: 'invoice-payment',
 		amount: input.amount,
-		category: 'cartao-credito',
+		category: 'credit-card',
 		accountId: input.accountId,
 		cardId: input.card.id,
 		invoiceReference: input.invoiceReference
@@ -235,7 +235,7 @@ export function encontrarValorBase(
 			t.cardId === cardId &&
 			t.invoiceReference === reference &&
 			t.description === DESCRICAO_VALOR_BASE_FATURA &&
-			(t.type === 'gasto-cartao' || t.type === 'pagamento-fatura')
+			(t.type === 'card-expense' || t.type === 'invoice-payment')
 	);
 }
 
@@ -251,9 +251,9 @@ export function criarValorBase(input: {
 		createdAt: input.createdAt,
 		date: `${input.reference}-01`,
 		description: DESCRICAO_VALOR_BASE_FATURA,
-		type: 'gasto-cartao',
+		type: 'card-expense',
 		amount: input.amount,
-		category: 'cartao-credito',
+		category: 'credit-card',
 		accountId: input.card.id,
 		cardId: input.card.id,
 		invoiceReference: input.reference
@@ -270,7 +270,7 @@ export function encontrarAjusteFaturaAtual(
 		(t) =>
 			t.cardId === card.id &&
 			t.invoiceReference === reference &&
-			t.type === 'gasto-cartao' &&
+			t.type === 'card-expense' &&
 			t.description === DESCRICAO_AJUSTE_FATURA_ATUAL
 	);
 }
@@ -287,9 +287,9 @@ export function criarAjusteFaturaAtual(input: {
 		createdAt: input.createdAt,
 		date: input.today,
 		description: DESCRICAO_AJUSTE_FATURA_ATUAL,
-		type: 'gasto-cartao',
+		type: 'card-expense',
 		amount: input.amount,
-		category: 'cartao-credito',
+		category: 'credit-card',
 		accountId: input.card.id,
 		cardId: input.card.id,
 		invoiceReference: referenciaAtual(input.card, input.today)
@@ -304,13 +304,13 @@ export function gerarFatura(
 	today: string
 ): Invoice {
 	const expenses = transactions.filter(
-		(t) => t.cardId === card.id && t.invoiceReference === reference && t.type === 'gasto-cartao'
+		(t) => t.cardId === card.id && t.invoiceReference === reference && t.type === 'card-expense'
 	);
 	const payments = transactions.filter(
 		(t) =>
 			t.cardId === card.id &&
 			t.invoiceReference === reference &&
-			t.type === 'pagamento-fatura'
+			t.type === 'invoice-payment'
 	);
 	const totalExpenses = expenses.reduce((acc, t) => acc + t.amount, 0);
 	const totalPayments = payments.reduce((acc, t) => acc + t.amount, 0);
@@ -318,7 +318,7 @@ export function gerarFatura(
 	const closingDate = dataUtc(refYear, refMonth, card.closingDay);
 	const base = encontrarValorBase(card.id, transactions, reference);
 	const expectedAmount = base
-		? base.type === 'pagamento-fatura'
+		? base.type === 'invoice-payment'
 			? -base.amount
 			: base.amount
 		: undefined;

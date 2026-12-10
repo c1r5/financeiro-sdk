@@ -16,8 +16,8 @@ test('a recorrente vale só no intervalo e o pagamento único vira ponteiro', ()
 		id: 'aluguel',
 		createdAt: '2026-03-22T12:00:00.000Z',
 		name: 'Aluguel',
-		category: 'moradia',
-		type: 'saida',
+		category: 'housing',
+		type: 'expense',
 		expectedAmount: -150000,
 		dueDay: 15,
 		startsOn: '2026-03-22',
@@ -33,20 +33,20 @@ test('a recorrente vale só no intervalo e o pagamento único vira ponteiro', ()
 	expect(aplicavelNoMes(rent, '2026-05')).toBe(false);
 
 	const paidOne = marcarComoPaga(rent, '2026-04', 'txn-1');
-	expect(statusNoMes(paidOne, '2026-04')).toBe('paga');
+	expect(statusNoMes(paidOne, '2026-04')).toBe('paid');
 	expect(paidOne.paymentsByMonth?.['2026-04']).toBe('txn-1');
 	expect(listarPendentesNoMes([paidOne, { ...rent, id: 'off', active: false }], '2026-04')).toEqual(
 		[]
 	);
 
 	const reverted = desvincularPagamento([paidOne], 'txn-1')[0];
-	expect(statusNoMes(reverted, '2026-04')).toBe('prevista');
+	expect(statusNoMes(reverted, '2026-04')).toBe('scheduled');
 	expect(reverted.paymentsByMonth?.['2026-04']).toBeUndefined();
 	expect(listarPendentesNoMes([reverted], '2026-04').map((r) => r.id)).toEqual(['aluguel']);
 
 	const withoutPointer = {
 		...rent,
-		statusByMonth: { '2026-04': 'paga' as const },
+		statusByMonth: { '2026-04': 'paid' as const },
 		paymentsByMonth: {}
 	};
 	const line = registrarLinha({
@@ -54,9 +54,9 @@ test('a recorrente vale só no intervalo e o pagamento único vira ponteiro', ()
 		createdAt: rent.createdAt,
 		date: '2026-04-15',
 		description: 'Aluguel',
-		type: 'saida',
+		type: 'expense',
 		amount: 150000,
-		category: 'moradia',
+		category: 'housing',
 		accountId: 'cc'
 	});
 	const duplicate = { ...line, id: 'txn-outra' };

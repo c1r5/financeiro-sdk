@@ -6,7 +6,7 @@ export interface Recurring {
 	id: string;
 	name: string;
 	category: TransactionCategory;
-	type: 'entrada' | 'saida';
+	type: 'income' | 'expense';
 	expectedAmount: number;
 	dueDay: number;
 	startsOn: string;
@@ -14,7 +14,7 @@ export interface Recurring {
 	accountId: string;
 	cardId?: string;
 	active: boolean;
-	statusByMonth: Record<string, 'prevista' | 'paga'>;
+	statusByMonth: Record<string, 'scheduled' | 'paid'>;
 	paymentsByMonth?: Record<string, string>;
 	createdAt: string;
 }
@@ -24,7 +24,7 @@ export function criarRecorrente(input: {
 	createdAt: string;
 	name: string;
 	category: TransactionCategory;
-	type: 'entrada' | 'saida';
+	type: 'income' | 'expense';
 	expectedAmount: number;
 	dueDay: number;
 	startsOn: string;
@@ -50,8 +50,8 @@ export function criarRecorrente(input: {
 	return recurring;
 }
 
-export function statusNoMes(recurring: Recurring, monthRef: string): 'prevista' | 'paga' {
-	return recurring.statusByMonth[monthRef] === 'paga' ? 'paga' : 'prevista';
+export function statusNoMes(recurring: Recurring, monthRef: string): 'scheduled' | 'paid' {
+	return recurring.statusByMonth[monthRef] === 'paid' ? 'paid' : 'scheduled';
 }
 
 export function marcarComoPaga(
@@ -61,7 +61,7 @@ export function marcarComoPaga(
 ): Recurring {
 	return {
 		...recurring,
-		statusByMonth: { ...recurring.statusByMonth, [monthRef]: 'paga' },
+		statusByMonth: { ...recurring.statusByMonth, [monthRef]: 'paid' },
 		paymentsByMonth: { ...recurring.paymentsByMonth, [monthRef]: transactionId }
 	};
 }
@@ -91,7 +91,7 @@ export function aplicavelNoMes(recurring: Recurring, monthRef: string): boolean 
 
 export function listarPendentesNoMes(recurrings: Recurring[], monthRef: string): Recurring[] {
 	return recurrings.filter(
-		(r) => r.active && aplicavelNoMes(r, monthRef) && statusNoMes(r, monthRef) === 'prevista'
+		(r) => r.active && aplicavelNoMes(r, monthRef) && statusNoMes(r, monthRef) === 'scheduled'
 	);
 }
 
@@ -126,7 +126,7 @@ export function vincularPagamentosUnicos(
 		let changed = false;
 
 		for (const [monthRef, status] of Object.entries(recurring.statusByMonth)) {
-			if (status !== 'paga' || paymentsByMonth[monthRef]) continue;
+			if (status !== 'paid' || paymentsByMonth[monthRef]) continue;
 
 			const candidates = transactions.filter((t) => {
 				if (used.has(t.id)) return false;
@@ -134,13 +134,13 @@ export function vincularPagamentosUnicos(
 				if (t.amount !== recurring.expectedAmount) return false;
 				if (t.category !== recurring.category) return false;
 				if (recurring.cardId) {
-					return t.type === 'gasto-cartao' && t.cardId === recurring.cardId;
+					return t.type === 'card-expense' && t.cardId === recurring.cardId;
 				}
-				if (recurring.type === 'entrada') {
-					return t.type === 'entrada' && t.accountId === recurring.accountId;
+				if (recurring.type === 'income') {
+					return t.type === 'income' && t.accountId === recurring.accountId;
 				}
 				return (
-					(t.type === 'saida' || t.type === 'pagamento-fatura') && t.accountId === recurring.accountId
+					(t.type === 'expense' || t.type === 'invoice-payment') && t.accountId === recurring.accountId
 				);
 			});
 			if (candidates.length !== 1) continue;

@@ -17,22 +17,22 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 	const createdAt = '2026-03-01T12:00:00.000Z';
 	const split = { general: 70, debts: 20, reserve: 10 };
 	const salary = criarRecorrente({
-		id: 'salario',
+		id: 'salary',
 		createdAt,
 		name: 'Salário',
-		category: 'salario',
-		type: 'entrada',
+		category: 'salary',
+		type: 'income',
 		expectedAmount: 10001,
 		dueDay: 5,
 		startsOn: '2026-01-01',
 		accountId: 'cc'
 	});
 	const daily: Forecast = {
-		id: 'diario',
+		id: 'daily',
 		name: 'Extra diário',
 		amount: 99999,
-		type: 'entrada',
-		frequency: 'diario',
+		type: 'income',
+		frequency: 'daily',
 		weekdays: [1, 2, 3, 4, 5],
 		date: '2026-03-01'
 	};
@@ -65,13 +65,13 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		color: '#111111'
 	});
 	const invoice = registrarGasto({
-		id: 'fatura',
+		id: 'invoice',
 		createdAt,
 		card: nubank,
 		date: '2026-03-05',
 		description: 'Compra',
 		amount: 5000,
-		category: 'lazer'
+		category: 'leisure'
 	});
 	const annuityExpense = registrarGasto({
 		id: 'gasto-anuidade',
@@ -80,25 +80,25 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		date: '2026-03-05',
 		description: 'Anuidade',
 		amount: 2000,
-		category: 'divida'
+		category: 'debt'
 	});
 	const loan = criarRecorrente({
 		id: 'emprestimo',
 		createdAt,
 		name: 'Empréstimo',
-		category: 'divida',
-		type: 'saida',
+		category: 'debt',
+		type: 'expense',
 		expectedAmount: 4000,
 		dueDay: 2,
 		startsOn: '2026-01-01',
 		accountId: 'cc'
 	});
 	const groceries = criarRecorrente({
-		id: 'mercado',
+		id: 'groceries',
 		createdAt,
 		name: 'Mercado',
-		category: 'alimentacao',
-		type: 'saida',
+		category: 'food',
+		type: 'expense',
 		expectedAmount: 9000,
 		dueDay: 2,
 		startsOn: '2026-01-01',
@@ -109,9 +109,9 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		createdAt,
 		date: '2026-03-08',
 		description: 'Consignado',
-		type: 'saida',
+		type: 'expense',
 		amount: 1500,
-		category: 'divida',
+		category: 'debt',
 		accountId: 'cc'
 	});
 	const payrollLoan = marcarComoPaga(
@@ -119,8 +119,8 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 			id: 'consignado',
 			createdAt,
 			name: 'Consignado',
-			category: 'divida',
-			type: 'saida',
+			category: 'debt',
+			type: 'expense',
 			expectedAmount: 9999,
 			dueDay: 8,
 			startsOn: '2026-01-01',
@@ -134,8 +134,8 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 			id: 'anuidade',
 			createdAt,
 			name: 'Anuidade',
-			category: 'divida',
-			type: 'saida',
+			category: 'debt',
+			type: 'expense',
 			expectedAmount: 2000,
 			dueDay: 5,
 			startsOn: '2026-01-01',
@@ -150,29 +150,29 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		createdAt,
 		date: '2026-03-04',
 		description: 'Multa',
-		type: 'saida',
+		type: 'expense',
 		amount: 800,
-		category: 'impostos',
+		category: 'taxes',
 		accountId: 'cc'
 	});
 	const iptu: Forecast = {
 		id: 'iptu',
 		name: 'IPTU',
 		amount: 3000,
-		type: 'saida',
-		frequency: 'pontual',
+		type: 'expense',
+		frequency: 'once',
 		date: '2026-03-10',
-		category: 'impostos'
+		category: 'taxes'
 	};
 	const lunchDebt: Forecast = {
 		id: 'almoco',
 		name: 'Almoço',
 		amount: 99999,
-		type: 'saida',
-		frequency: 'diario',
+		type: 'expense',
+		frequency: 'daily',
 		weekdays: [1],
 		date: '2026-03-01',
-		category: 'divida'
+		category: 'debt'
 	};
 
 	const usage = calcularUsoDividas({
@@ -200,8 +200,8 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		id: 'renda',
 		createdAt,
 		name: 'Renda',
-		category: 'salario',
-		type: 'entrada',
+		category: 'salary',
+		type: 'income',
 		expectedAmount: 10000,
 		dueDay: 5,
 		startsOn: '2026-01-01',
@@ -211,8 +211,8 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		id: 'parcela',
 		createdAt,
 		name: 'Parcela',
-		category: 'divida',
-		type: 'saida',
+		category: 'debt',
+		type: 'expense',
 		expectedAmount: 5000,
 		dueDay: 10,
 		startsOn: '2026-01-01',
@@ -222,10 +222,10 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		id: 'avista',
 		name: 'À vista',
 		amount: 500,
-		type: 'saida',
-		frequency: 'pontual',
+		type: 'expense',
+		frequency: 'once',
 		date: '2026-03-12',
-		category: 'divida'
+		category: 'debt'
 	};
 	expect(
 		projetarCustoDividas({
@@ -242,17 +242,17 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 	]);
 
 	const reserve: Account = {
-		id: 'reserva',
-		type: 'poupanca',
+		id: 'reserve',
+		type: 'savings',
 		name: 'Reserva',
 		description: '',
 		openingBalance: 0,
 		active: true,
-		category: 'reserva',
+		category: 'reserve',
 		createdAt
 	};
-	const goal: Account = { ...reserve, id: 'objetivo', category: 'objetivo' };
-	const checking: Account = { ...reserve, id: 'cc', type: 'corrente', category: undefined };
+	const goal: Account = { ...reserve, id: 'goal', category: 'goal' };
+	const checking: Account = { ...reserve, id: 'cc', type: 'checking', category: undefined };
 	const balances: AccountBalance[] = [
 		{ account: reserve, balance: 7000 },
 		{ account: goal, balance: 3000 },
@@ -261,11 +261,11 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 	expect(calcularReservaAcumulada([reserve, goal, checking], balances)).toBe(7000);
 
 	const freelanceEntry = registrarLinha({
-		id: 'entrada',
+		id: 'income',
 		createdAt,
 		date: '2026-03-05',
 		description: 'Pix',
-		type: 'entrada',
+		type: 'income',
 		amount: 2500,
 		category: 'freelance',
 		accountId: 'cc'

@@ -22,7 +22,7 @@ export class CivilDate {
 
 	static from(iso: string): CivilDate {
 		if (!CivilDate.is_valid(iso)) {
-			throw new DomainError('data_civil_invalida');
+			throw new DomainError('invalid_civil_date');
 		}
 		return new CivilDate(iso);
 	}

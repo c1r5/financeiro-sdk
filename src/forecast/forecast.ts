@@ -1,17 +1,17 @@
 import { diaDaSemana, diasNoMes, partes } from '../calendar';
 import type { TransactionCategory } from '../ledger/domain/transaction';
 
-export type Frequency = 'pontual' | 'diario' | 'mensal';
+export type Frequency = 'once' | 'daily' | 'monthly';
 
 export interface Forecast {
 	id: string;
 	name: string;
 	amount: number;
-	type: 'entrada' | 'saida';
+	type: 'income' | 'expense';
 	frequency: Frequency;
 	weekdays?: number[];
 	endsOn?: string;
-	statusByDay?: Record<string, 'paga'>;
+	statusByDay?: Record<string, 'paid'>;
 	paymentsByDay?: Record<string, string>;
 	amountsByDay?: Record<string, number>;
 	excludedDates?: string[];
@@ -19,23 +19,16 @@ export interface Forecast {
 	category?: TransactionCategory;
 }
 
-export function rotuloDiasSemana(diasSemana: number[]): string {
-	const set = new Set(diasSemana);
-	if ([0, 1, 2, 3, 4, 5, 6].every((d) => set.has(d))) return 'Semanal';
-	if ([1, 2, 3, 4, 5].every((d) => set.has(d)) && !set.has(0) && !set.has(6)) return 'Dias Úteis';
-	return 'Diário';
-}
-
 export function valorNoDia(forecast: Forecast, date: string): number {
-	if (forecast.frequency !== 'diario') return forecast.amount;
+	if (forecast.frequency !== 'daily') return forecast.amount;
 	return forecast.amountsByDay?.[date] ?? forecast.amount;
 }
 
 /** Ocorrência de calendário. Dia pago continua na série; dia excluído não. */
 export function ocorreNoDia(forecast: Forecast, date: string): boolean {
-	if (forecast.frequency === 'pontual') return date === forecast.date;
+	if (forecast.frequency === 'once') return date === forecast.date;
 	if (forecast.excludedDates?.includes(date)) return false;
-	if (forecast.frequency === 'mensal') {
+	if (forecast.frequency === 'monthly') {
 		if (date < forecast.date) return false;
 		if (forecast.endsOn && date > forecast.endsOn) return false;
 		return partes(date).day === partes(forecast.date).day;
@@ -49,11 +42,11 @@ export function ocorreNoDia(forecast: Forecast, date: string): boolean {
  * Diário já pago não entra de novo.
  */
 export function contaNaProjecao(forecast: Forecast, date: string, startsOn: string): boolean {
-	if (forecast.frequency === 'pontual') {
+	if (forecast.frequency === 'once') {
 		const effective = forecast.date < startsOn ? startsOn : forecast.date;
 		return date === effective;
 	}
-	if (forecast.frequency === 'diario' && forecast.statusByDay?.[date] === 'paga') return false;
+	if (forecast.frequency === 'daily' && forecast.statusByDay?.[date] === 'paid') return false;
 	return ocorreNoDia(forecast, date);
 }
 
@@ -61,17 +54,17 @@ export function statusNoDia(
 	forecast: Forecast,
 	date: string,
 	today: string
-): 'paga' | 'prevista' | 'atrasada' | null {
+): 'paid' | 'scheduled' | 'overdue' | null {
 	if (!ocorreNoDia(forecast, date)) return null;
-	if (forecast.frequency === 'diario' && forecast.statusByDay?.[date] === 'paga') return 'paga';
-	if (date < today) return 'atrasada';
-	return 'prevista';
+	if (forecast.frequency === 'daily' && forecast.statusByDay?.[date] === 'paid') return 'paid';
+	if (date < today) return 'overdue';
+	return 'scheduled';
 }
 
 /** Diário fica de fora: não é um valor mensal único. */
 export function aplicavelNoMes(forecast: Forecast, monthRef: string): boolean {
-	if (forecast.frequency === 'diario') return false;
-	if (forecast.frequency === 'mensal') {
+	if (forecast.frequency === 'daily') return false;
+	if (forecast.frequency === 'monthly') {
 		if (monthRef < forecast.date.slice(0, 7)) return false;
 		const [year, month] = monthRef.split('-').map(Number);
 		const day = partes(forecast.date).day;
@@ -107,7 +100,7 @@ export function aplicarASerie(original: Forecast, edited: Forecast): Forecast {
 export function marcarDiaPago(forecast: Forecast, date: string, transactionId: string): Forecast {
 	return {
 		...forecast,
-		statusByDay: { ...forecast.statusByDay, [date]: 'paga' },
+		statusByDay: { ...forecast.statusByDay, [date]: 'paid' },
 		paymentsByDay: { ...forecast.paymentsByDay, [date]: transactionId }
 	};
 }

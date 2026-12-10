@@ -1,25 +1,24 @@
 import { expect, test } from 'bun:test';
-import { CATEGORIAS, categoriasPorFluxo, ehDivida, labelCategoria } from './catalog';
+import { CATEGORIES, categoriesByFlow, isDebt } from './catalog';
 
 test('o catálogo separa fluxo e dívida', () => {
-	expect(ehDivida('divida')).toBe(true);
-	expect(ehDivida('impostos')).toBe(true);
-	expect(ehDivida('alimentacao')).toBe(false);
-	expect(ehDivida(undefined)).toBe(false);
+	expect(isDebt('debt')).toBe(true);
+	expect(isDebt('taxes')).toBe(true);
+	expect(isDebt('food')).toBe(false);
+	expect(isDebt(undefined)).toBe(false);
 
-	const transfer = CATEGORIAS.find((c) => c.value === 'transferencia');
-	const cartao = CATEGORIAS.find((c) => c.value === 'cartao-credito');
+	const transfer = CATEGORIES.find((c) => c.value === 'transfer');
+	const creditCard = CATEGORIES.find((c) => c.value === 'credit-card');
 	expect(transfer?.flow).toEqual([]);
-	expect(cartao?.flow).toEqual([]);
+	expect(creditCard?.flow).toEqual([]);
 
-	expect(categoriasPorFluxo('entrada').map((c) => c.value)).toEqual([
-		'salario',
+	expect(categoriesByFlow('income').map((c) => c.value)).toEqual([
+		'salary',
 		'freelance',
-		'rendimentos',
-		'outros'
+		'earnings',
+		'other'
 	]);
-	expect(categoriasPorFluxo('saida').some((c) => c.value === 'alimentacao')).toBe(true);
-	expect(categoriasPorFluxo('saida').some((c) => c.value === 'transferencia')).toBe(false);
-	expect(labelCategoria('alimentacao')).toBe('Alimentação');
-	expect(CATEGORIAS.some((c) => 'cor' in c)).toBe(false);
+	expect(categoriesByFlow('expense').some((c) => c.value === 'food')).toBe(true);
+	expect(categoriesByFlow('expense').some((c) => c.value === 'transfer')).toBe(false);
+	expect(CATEGORIES.some((c) => 'label' in c)).toBe(false);
 });

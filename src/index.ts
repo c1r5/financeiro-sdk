@@ -28,7 +28,7 @@ export { removerTransacao } from './ledger/application/remove-transaction';
 export type { IdGenerator } from './ledger/ports/id-generator';
 export type { Clock } from './ledger/ports/clock';
 export type { LedgerRepository } from './ledger/ports/ledger-repository';
-export { CATEGORIAS, categoriasPorFluxo, ehDivida, labelCategoria } from './categories/catalog';
+export { CATEGORIES, categoriesByFlow, isDebt } from './categories/catalog';
 export type { Category, CategoryFlow } from './categories/catalog';
 export { validarConfiguracao } from './settings/settings';
 export type { Settings, IncomeSplit } from './settings/settings';
@@ -81,7 +81,6 @@ export {
 	marcarDiaPago,
 	ocorreNoDia,
 	reverterDia,
-	rotuloDiasSemana,
 	statusNoDia,
 	valorNoDia
 } from './forecast/forecast';

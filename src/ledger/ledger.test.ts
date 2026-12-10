@@ -53,7 +53,7 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 	};
 	const checking: Account = {
 		id: 'cc',
-		type: 'corrente',
+		type: 'checking',
 		name: 'Nubank',
 		description: '',
 		openingBalance: 0,
@@ -62,7 +62,7 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 	};
 	const savings: Account = {
 		id: 'pp',
-		type: 'poupanca',
+		type: 'savings',
 		name: 'Reserva',
 		description: '',
 		openingBalance: 0,
@@ -75,25 +75,25 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 	const salary = await registrarTransacao(ledger, clock, ids, {
 		date: '2026-11-01',
 		description: 'Salário',
-		type: 'entrada',
+		type: 'income',
 		amount: -10000,
-		category: 'salario',
+		category: 'salary',
 		accountId: 'cc'
 	});
 	await registrarTransacao(ledger, clock, ids, {
 		date: '2026-12-01',
 		description: 'Aluguel futuro',
-		type: 'saida',
+		type: 'expense',
 		amount: 500,
-		category: 'moradia',
+		category: 'housing',
 		accountId: 'cc'
 	});
 	await registrarTransacao(ledger, clock, ids, {
 		date: '2026-11-02',
 		description: 'Mercado no cartão',
-		type: 'gasto-cartao',
+		type: 'card-expense',
 		amount: 2000,
-		category: 'mercado',
+		category: 'groceries',
 		accountId: 'card',
 		cardId: 'card',
 		invoiceReference: '2026-12'
@@ -101,9 +101,9 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 	await registrarTransacao(ledger, clock, ids, {
 		date: '2026-11-18',
 		description: 'Aporte',
-		type: 'entrada',
+		type: 'income',
 		amount: 3000,
-		category: 'poupanca',
+		category: 'savings',
 		accountId: 'pp'
 	});
 
@@ -121,7 +121,7 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 	const november = await listarTransacoes(ledger, { month: 11, year: 2026 });
 	expect(november.map((t) => t.description)).toEqual(['Salário', 'Mercado no cartão', 'Aporte']);
 
-	const income = await listarTransacoes(ledger, { type: 'entrada' });
+	const income = await listarTransacoes(ledger, { type: 'income' });
 	expect(income.map((t) => t.description)).toEqual(['Salário', 'Aporte']);
 
 	const search = await listarTransacoes(ledger, { text: 'salá' });

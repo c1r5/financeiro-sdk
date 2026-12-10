@@ -1,6 +1,6 @@
-export type AccountType = 'corrente' | 'poupanca';
+export type AccountType = 'checking' | 'savings';
 
-export type AccountCategory = 'reserva' | 'objetivo';
+export type AccountCategory = 'reserve' | 'goal';
 
 /**
  * Conta referida por um lançamento. Não guarda saldo corrente.

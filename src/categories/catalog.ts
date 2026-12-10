@@ -1,70 +1,65 @@
 import type { TransactionCategory } from '../ledger/domain/transaction';
 
-export type CategoryFlow = 'entrada' | 'saida';
+export type CategoryFlow = 'income' | 'expense';
 
 export interface Category {
 	value: TransactionCategory;
-	label: string;
 	flow: CategoryFlow[];
-	group?: 'divida';
+	group?: 'debt';
 }
 
 const META: Record<TransactionCategory, Omit<Category, 'value'>> = {
-	salario: { label: 'Salário', flow: ['entrada'] },
-	freelance: { label: 'Freelance', flow: ['entrada'] },
-	rendimentos: { label: 'Rendimentos', flow: ['entrada'] },
-	alimentacao: { label: 'Alimentação', flow: ['saida'] },
-	mercado: { label: 'Mercado', flow: ['saida'] },
-	farmacia: { label: 'Farmácia', flow: ['saida'] },
-	saude: { label: 'Saúde', flow: ['saida'] },
-	transporte: { label: 'Transporte', flow: ['saida'] },
-	moradia: { label: 'Moradia', flow: ['saida'] },
-	contas: { label: 'Contas & Consumo', flow: ['saida'] },
-	assinaturas: { label: 'Assinaturas', flow: ['saida'] },
-	lazer: { label: 'Lazer', flow: ['saida'] },
-	educacao: { label: 'Educação', flow: ['saida'] },
-	investimento: { label: 'Investimento', flow: ['saida'] },
-	poupanca: { label: 'Poupança', flow: ['saida'] },
-	divida: { label: 'Dívida', flow: ['saida'], group: 'divida' },
-	impostos: { label: 'Impostos', flow: ['saida'], group: 'divida' },
-	outros: { label: 'Outros', flow: ['entrada', 'saida'] },
-	transferencia: { label: 'Transferência', flow: [] },
-	'cartao-credito': { label: 'Cartão de Crédito', flow: [] }
+	salary: { flow: ['income'] },
+	freelance: { flow: ['income'] },
+	earnings: { flow: ['income'] },
+	food: { flow: ['expense'] },
+	groceries: { flow: ['expense'] },
+	pharmacy: { flow: ['expense'] },
+	health: { flow: ['expense'] },
+	transport: { flow: ['expense'] },
+	housing: { flow: ['expense'] },
+	utilities: { flow: ['expense'] },
+	subscriptions: { flow: ['expense'] },
+	leisure: { flow: ['expense'] },
+	education: { flow: ['expense'] },
+	investment: { flow: ['expense'] },
+	savings: { flow: ['expense'] },
+	debt: { flow: ['expense'], group: 'debt' },
+	taxes: { flow: ['expense'], group: 'debt' },
+	other: { flow: ['income', 'expense'] },
+	transfer: { flow: [] },
+	'credit-card': { flow: [] }
 };
 
 const ORDER: TransactionCategory[] = [
-	'salario',
+	'salary',
 	'freelance',
-	'rendimentos',
-	'alimentacao',
-	'mercado',
-	'farmacia',
-	'saude',
-	'transporte',
-	'moradia',
-	'contas',
-	'assinaturas',
-	'lazer',
-	'educacao',
-	'investimento',
-	'poupanca',
-	'divida',
-	'impostos',
-	'outros',
-	'transferencia',
-	'cartao-credito'
+	'earnings',
+	'food',
+	'groceries',
+	'pharmacy',
+	'health',
+	'transport',
+	'housing',
+	'utilities',
+	'subscriptions',
+	'leisure',
+	'education',
+	'investment',
+	'savings',
+	'debt',
+	'taxes',
+	'other',
+	'transfer',
+	'credit-card'
 ];
 
-export const CATEGORIAS: Category[] = ORDER.map((value) => ({ value, ...META[value] }));
+export const CATEGORIES: Category[] = ORDER.map((value) => ({ value, ...META[value] }));
 
-export function categoriasPorFluxo(flow: CategoryFlow): Category[] {
-	return CATEGORIAS.filter((category) => category.flow.includes(flow));
+export function categoriesByFlow(flow: CategoryFlow): Category[] {
+	return CATEGORIES.filter((category) => category.flow.includes(flow));
 }
 
-export function labelCategoria(categoria: TransactionCategory): string {
-	return META[categoria]?.label ?? categoria;
-}
-
-export function ehDivida(category: TransactionCategory | undefined): boolean {
-	return category !== undefined && META[category]?.group === 'divida';
+export function isDebt(category: TransactionCategory | undefined): boolean {
+	return category !== undefined && META[category]?.group === 'debt';
 }

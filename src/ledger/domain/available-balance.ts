@@ -7,11 +7,11 @@ import type { Transaction } from './transaction';
  * altera saldo bancário.
  */
 export function deltaSaldoDisponivel(t: Transaction, checkingIds: Set<string>): number {
-	if (t.type === 'entrada') return checkingIds.has(t.accountId) ? t.amount : 0;
-	if (t.type === 'saida' || t.type === 'pagamento-fatura') {
+	if (t.type === 'income') return checkingIds.has(t.accountId) ? t.amount : 0;
+	if (t.type === 'expense' || t.type === 'invoice-payment') {
 		return checkingIds.has(t.accountId) ? -t.amount : 0;
 	}
-	if (t.type === 'transferencia') {
+	if (t.type === 'transfer') {
 		const sourceIsChecking = checkingIds.has(t.accountId);
 		const destinationIsChecking = t.destinationAccountId != null && checkingIds.has(t.destinationAccountId);
 		if (sourceIsChecking && !destinationIsChecking) return -t.amount;
@@ -29,10 +29,10 @@ export function calcularSaldoDisponivelAposCada(
 	transactionsAsc: Transaction[]
 ): Map<string, number> {
 	const checkingIds = new Set(
-		accounts.filter((c) => c.active && c.type === 'corrente').map((c) => c.id)
+		accounts.filter((c) => c.active && c.type === 'checking').map((c) => c.id)
 	);
 	let accumulated = accounts
-		.filter((c) => c.active && c.type === 'corrente')
+		.filter((c) => c.active && c.type === 'checking')
 		.reduce((acc, c) => acc + c.openingBalance, 0);
 
 	const map = new Map<string, number>();

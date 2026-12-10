@@ -47,7 +47,7 @@ test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo',
 		date: '2026-03-05',
 		description: 'Mercado',
 		amount: 50000,
-		category: 'mercado'
+		category: 'groceries'
 	});
 	const payment = registrarPagamento({
 		id: 'pgto',
@@ -59,9 +59,9 @@ test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo',
 		invoiceReference: '2026-03'
 	});
 	expect(expense.invoiceReference).toBe('2026-03');
-	expect(expense.type).toBe('gasto-cartao');
-	expect(payment.type).toBe('pagamento-fatura');
-	expect(payment.category).toBe('cartao-credito');
+	expect(expense.type).toBe('card-expense');
+	expect(payment.type).toBe('invoice-payment');
+	expect(payment.category).toBe('credit-card');
 	expect(payment.description).toBe('Pgto fatura Nubank - 2026-03');
 	expect(payment.accountId).toBe('cc');
 
@@ -85,7 +85,7 @@ test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo',
 		description: 'Notebook',
 		totalAmount: 100,
 		totalInstallments: 3,
-		category: 'lazer'
+		category: 'leisure'
 	});
 	expect(installments.map((p) => p.amount)).toEqual([33, 33, 34]);
 	expect(installments.map((p) => p.invoiceReference)).toEqual(['2026-03', '2026-04', '2026-05']);
@@ -103,7 +103,7 @@ test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo',
 			description: 'Notebook',
 			totalAmount: 100,
 			totalInstallments: 3,
-			category: 'lazer'
+			category: 'leisure'
 		})
 	).toThrow(DomainError);
 });

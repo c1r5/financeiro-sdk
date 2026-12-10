@@ -28,7 +28,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 	const createdAt = '2026-03-01T12:00:00.000Z';
 	const checking: Account = {
 		id: 'cc',
-		type: 'corrente',
+		type: 'checking',
 		name: 'Nubank',
 		description: '',
 		openingBalance: 0,
@@ -37,7 +37,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 	};
 	const savings: Account = {
 		id: 'pp',
-		type: 'poupanca',
+		type: 'savings',
 		name: 'Reserva',
 		description: '',
 		openingBalance: 0,
@@ -66,8 +66,8 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		id: 'internet',
 		createdAt,
 		name: 'Internet',
-		category: 'contas',
-		type: 'saida',
+		category: 'utilities',
+		type: 'expense',
 		expectedAmount: 10000,
 		dueDay: 5,
 		startsOn: '2026-01-01',
@@ -77,8 +77,8 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		id: 'aluguel',
 		createdAt,
 		name: 'Aluguel',
-		category: 'moradia',
-		type: 'saida',
+		category: 'housing',
+		type: 'expense',
 		expectedAmount: 30000,
 		dueDay: 15,
 		startsOn: '2026-01-01',
@@ -88,8 +88,8 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		id: 'assinatura',
 		createdAt,
 		name: 'Assinatura',
-		category: 'assinaturas',
-		type: 'saida',
+		category: 'subscriptions',
+		type: 'expense',
 		expectedAmount: 90000,
 		dueDay: 10,
 		startsOn: '2026-01-01',
@@ -97,11 +97,11 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		cardId: 'nubank'
 	});
 	const onSavings = criarRecorrente({
-		id: 'objetivo',
+		id: 'goal',
 		createdAt,
 		name: 'Objetivo',
-		category: 'poupanca',
-		type: 'saida',
+		category: 'savings',
+		type: 'expense',
 		expectedAmount: 90000,
 		dueDay: 10,
 		startsOn: '2026-01-01',
@@ -112,9 +112,9 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		createdAt,
 		date: '2026-03-09',
 		description: 'Mercado',
-		type: 'saida',
+		type: 'expense',
 		amount: 5000,
-		category: 'mercado',
+		category: 'groceries',
 		accountId: 'cc'
 	});
 	const freelance = registrarLinha({
@@ -122,19 +122,19 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		createdAt,
 		date: '2026-03-12',
 		description: 'Freelance',
-		type: 'entrada',
+		type: 'income',
 		amount: 20000,
 		category: 'freelance',
 		accountId: 'cc'
 	});
 	const reserve = registrarLinha({
-		id: 'reserva',
+		id: 'reserve',
 		createdAt,
 		date: '2026-03-12',
 		description: 'Guardar',
-		type: 'saida',
+		type: 'expense',
 		amount: 50000,
-		category: 'poupanca',
+		category: 'savings',
 		accountId: 'pp'
 	});
 	const nubankPurchase = registrarGasto({
@@ -144,7 +144,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		date: '2026-03-05',
 		description: 'Mercado no cartão',
 		amount: 40000,
-		category: 'mercado'
+		category: 'groceries'
 	});
 	const visaPurchase = registrarGasto({
 		id: 'compra-visa',
@@ -153,22 +153,22 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		date: '2026-02-01',
 		description: 'Compra antiga',
 		amount: 8000,
-		category: 'lazer'
+		category: 'leisure'
 	});
 	const repair: Forecast = {
 		id: 'conserto',
 		name: 'Conserto',
 		amount: 7000,
-		type: 'saida',
-		frequency: 'pontual',
+		type: 'expense',
+		frequency: 'once',
 		date: '2026-03-01'
 	};
 	const lunch: Forecast = {
 		id: 'almoco',
 		name: 'Almoço',
 		amount: 1500,
-		type: 'saida',
-		frequency: 'diario',
+		type: 'expense',
+		frequency: 'daily',
 		weekdays: [2],
 		date: '2026-03-01'
 	};
@@ -178,9 +178,9 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		name: 'Café',
 		amount: 9999,
 		statusByDay: {
-			'2026-03-10': 'paga',
-			'2026-03-17': 'paga',
-			'2026-03-24': 'paga'
+			'2026-03-10': 'paid',
+			'2026-03-17': 'paid',
+			'2026-03-24': 'paid'
 		}
 	};
 
@@ -218,7 +218,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		{
 			date: '2026-03-02',
 			projectedBalance: 10000,
-			events: [{ name: 'Salário', amount: 1000, type: 'entrada' }]
+			events: [{ name: 'Salário', amount: 1000, type: 'income' }]
 		},
 		{ date: '2026-03-03', projectedBalance: 7000, events: [] }
 	];
@@ -257,8 +257,8 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 			id: 'padaria',
 			createdAt,
 			name: 'Padaria',
-			category: 'alimentacao',
-			type: 'saida',
+			category: 'food',
+			type: 'expense',
 			expectedAmount: 2000,
 			dueDay: 5,
 			startsOn: '2026-01-01',
