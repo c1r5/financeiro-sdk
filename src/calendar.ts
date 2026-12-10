@@ -35,3 +35,33 @@ export function advanceMonth(reference: string, months: number): string {
 	const newMonth = index - newYear * 12;
 	return `${newYear}-${String(newMonth + 1).padStart(2, '0')}`;
 }
+
+/** Teto de `monthsBetween`. Intervalo maior é cortado, não rejeitado. */
+const MAX_MONTHS_BETWEEN = 1200;
+
+/** Último dia civil de `YYYY-MM`, derivado de `daysInMonth`. */
+export function lastDayOfMonth(month: string): string {
+	const [year, monthNumber] = month.split('-').map(Number);
+	return utcDate(year, monthNumber, daysInMonth(year, monthNumber));
+}
+
+/** Mês anterior a `YYYY-MM`. */
+export function previousMonth(month: string): string {
+	return advanceMonth(month, -1);
+}
+
+/**
+ * Meses de `start` a `end`, inclusive nas pontas, em ordem ascendente.
+ * `start > end` devolve lista vazia; intervalo acima de 1200 meses é cortado
+ * em 1200 elementos.
+ */
+export function monthsBetween(start: string, end: string): string[] {
+	const months: string[] = [];
+	if (start > end) return months;
+	let cursor = start;
+	while (cursor <= end && months.length < MAX_MONTHS_BETWEEN) {
+		months.push(cursor);
+		cursor = advanceMonth(cursor, 1);
+	}
+	return months;
+}
