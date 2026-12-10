@@ -1,0 +1,399 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "rfc018",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-04",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"4",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"account",
+			"open",
+			"--type",
+			"savings",
+			"--name",
+			"Safe",
+			"--balance",
+			"0",
+			"--category",
+			"reserve"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"expense",
+			"--name",
+			"Loan",
+			"--amount",
+			"200000",
+			"--day",
+			"15",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"divida"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"expense",
+			"--name",
+			"Card bill",
+			"--amount",
+			"120000",
+			"--day",
+			"25",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"divida"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"expense",
+			"--name",
+			"Rent",
+			"--amount",
+			"250000",
+			"--day",
+			"20",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"moradia"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"175000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Market",
+			"--category",
+			"mercado",
+			"--account",
+			"$checking"
+		],
+		[
+			"post",
+			"--type",
+			"transfer",
+			"--amount",
+			"113000",
+			"--date",
+			"2026-12-04",
+			"--description",
+			"To the reserve",
+			"--category",
+			"transferencia",
+			"--account",
+			"$checking",
+			"--to",
+			"$safe"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "acc_2",
+				"type": "savings",
+				"name": "Safe",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": "reserve",
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-04",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2026-12-04",
+				"description": "To the reserve",
+				"type": "transfer",
+				"amount": 113000,
+				"category": "transferencia",
+				"accountId": "acc_1",
+				"destinationAccountId": "acc_2",
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			},
+			{
+				"id": "txn_3",
+				"date": "2026-12-05",
+				"description": "Market",
+				"type": "expense",
+				"amount": 175000,
+				"category": "mercado",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:02.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Card bill",
+				"category": "divida",
+				"type": "expense",
+				"expectedAmount": 120000,
+				"dueDay": 25,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "rec_2",
+				"name": "Loan",
+				"category": "divida",
+				"type": "expense",
+				"expectedAmount": 200000,
+				"dueDay": 15,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			},
+			{
+				"id": "rec_3",
+				"name": "Rent",
+				"category": "moradia",
+				"type": "expense",
+				"expectedAmount": 250000,
+				"dueDay": 20,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:02.000Z"
+			},
+			{
+				"id": "rec_4",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 4,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:03.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-04",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-04",
+				"cycle 2026-12-04 2027-01-03 31",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 425000",
+				"spent 0",
+				"remaining 275000",
+				"daily-limit 8870"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-04",
+				"cycle": {
+					"start": "2026-12-04",
+					"end": "2027-01-03",
+					"daysRemaining": 31,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 425000,
+				"spent": 0,
+				"spentCash": 0,
+				"spentCard": 0,
+				"remaining": 275000,
+				"dailyLimit": 8870,
+				"debts": {
+					"total": 320000,
+					"ceiling": 200000,
+					"excess": 120000
+				},
+				"reserve": {
+					"contributed": 113000,
+					"ceiling": 100000,
+					"excess": 13000
+				},
+				"netRemaining": 142000,
+				"dailyLimitNet": 4580,
+				"warnings": [
+					"debt_excess",
+					"reserve_excess"
+				]
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-05",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-05",
+				"cycle 2026-12-04 2027-01-03 30",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 250000",
+				"spent 175000",
+				"remaining 275000",
+				"daily-limit 9166"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-05",
+				"cycle": {
+					"start": "2026-12-04",
+					"end": "2027-01-03",
+					"daysRemaining": 30,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 250000,
+				"spent": 175000,
+				"spentCash": 175000,
+				"spentCard": 0,
+				"remaining": 275000,
+				"dailyLimit": 9166,
+				"debts": {
+					"total": 320000,
+					"ceiling": 200000,
+					"excess": 120000
+				},
+				"reserve": {
+					"contributed": 113000,
+					"ceiling": 100000,
+					"excess": 13000
+				},
+				"netRemaining": 142000,
+				"dailyLimitNet": 4733,
+				"warnings": [
+					"debt_excess",
+					"reserve_excess"
+				]
+			}
+		}
+	]
+}
