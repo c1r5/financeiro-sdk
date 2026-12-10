@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    name: Contrato, pureza e dist
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+
+      # `--ignore-scripts` evita que o `prepare` (build) rode no install e
+      # regenere o dist antes da conferência.
+      - name: Instala dependências
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Confere o dist
+        run: bun run check:dist
+
+      - name: Verifica os tipos
+        run: bun run check
+
+      - name: Roda os testes
+        run: bun test
