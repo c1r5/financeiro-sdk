@@ -4,7 +4,7 @@ import { CONTRACT, REQUIREMENTS, conformance } from './contract';
 test('o contrato declara exigências sem repetição', () => {
 	expect(Number.isInteger(CONTRACT) && CONTRACT > 0).toBe(true);
 	expect([...new Set(REQUIREMENTS)]).toEqual([...REQUIREMENTS]);
-	expect([...REQUIREMENTS]).toEqual(['ledger', 'calendar', 'errors', 'cycle', 'band']);
+	expect([...REQUIREMENTS]).toEqual(['ledger', 'calendar', 'errors', 'cycle', 'band', 'budget']);
 });
 
 test('a conformidade sem cobertura devolve todos os faltantes na ordem do contrato', () => {
@@ -16,11 +16,11 @@ test('a cobertura total devolve conformidade', () => {
 });
 
 test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
-	expect(conformance(['ledger', 'ledger', 'limit'])).toEqual({
+	expect(conformance(['ledger', 'ledger', 'week'])).toEqual({
 		ok: false,
-		missing: ['calendar', 'errors', 'cycle', 'band']
+		missing: ['calendar', 'errors', 'cycle', 'band', 'budget']
 	});
-	expect(conformance(['errors', 'cycle', 'errors', 'ledger', 'calendar', 'band', 'limit'])).toEqual({
+	expect(conformance(['errors', 'cycle', 'errors', 'ledger', 'calendar', 'band', 'budget', 'week'])).toEqual({
 		ok: true,
 		missing: []
 	});
