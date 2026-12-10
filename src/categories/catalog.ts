@@ -1,3 +1,4 @@
+import { DomainError } from '../ledger/domain/error';
 import type { TransactionCategory } from '../ledger/domain/transaction';
 
 export type CategoryFlow = 'income' | 'expense';
@@ -58,6 +59,17 @@ export const CATEGORIES: Category[] = ORDER.map((value) => ({ value, ...META[val
 
 export function categoriesByFlow(flow: CategoryFlow): Category[] {
 	return CATEGORIES.filter((category) => category.flow.includes(flow));
+}
+
+/**
+ * Confere uma categoria vinda de fora (JSON importado, cliente) contra o
+ * catálogo. O tipo `TransactionCategory` segue sendo o contrato público: esta
+ * guarda existe para o compilador não alcançar, e devolve o tipo já estreitado.
+ */
+export function assertKnownCategory(value: string): TransactionCategory {
+	const known = CATEGORIES.some((category) => category.value === value);
+	if (!known) throw new DomainError('unknown_category');
+	return value as TransactionCategory;
 }
 
 export function isDebt(category: TransactionCategory | undefined): boolean {
