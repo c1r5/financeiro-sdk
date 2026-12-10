@@ -5,7 +5,7 @@
  * acrescenta o próprio id.
  */
 export const CONTRACT = 1;
-export const REQUIREMENTS = ['ledger', 'calendar', 'errors'];
+export const REQUIREMENTS = ['ledger', 'calendar', 'errors', 'card-competence'];
 export function conformance(covered) {
     const seen = new Set(covered);
     const missing = REQUIREMENTS.filter((requirement) => !seen.has(requirement));

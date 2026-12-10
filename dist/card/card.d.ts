@@ -108,6 +108,12 @@ export declare function createCurrentInvoiceAdjustment(input: {
     card: Card;
     amount: number;
 }): Transaction;
+/**
+ * Limite comprometido: soma dos saldos de todas as faturas com lançamento,
+ * nunca negativa. Parcelas futuras entram enquanto não houver pagamento, como
+ * em `generateSummary`. Não olha o fechamento, então não precisa de `today`.
+ */
+export declare function usedLimitFor(card: Card, transactions: Transaction[]): number;
 /** No dia de fechamento a fatura já está fechada: `hoje >= data de fechamento`. */
 export declare function generateInvoice(card: Card, transactions: Transaction[], reference: string, today: string): Invoice;
 export declare function generateSummary(card: Card, transactions: Transaction[], today: string): CardSummary;
