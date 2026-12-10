@@ -1,0 +1,35 @@
+{
+	"source": "issue #44, gasto de 180000 registrado via fundSpend",
+	"scenario": "ipva-2027-spend",
+	"fund": {
+		"id": "fnd_1",
+		"name": "IPVA 2027",
+		"category": "taxes",
+		"target": 180000,
+		"due": "2027-01-10",
+		"start": "2026-12-05",
+		"movements": [{ "date": "2026-12-05", "amount": 90000, "kind": "deposit" }]
+	},
+	"spend": {
+		"amount": 180000,
+		"date": "2027-01-10",
+		"asOf": "2027-01-10"
+	},
+	"expected": {
+		"movement": {
+			"date": "2027-01-10",
+			"amount": 180000,
+			"kind": "spend"
+		},
+		"movements": [
+			{ "date": "2026-12-05", "amount": 90000, "kind": "deposit" },
+			{ "date": "2027-01-10", "amount": 180000, "kind": "spend" }
+		],
+		"accrual": {
+			"funded": -90000,
+			"remaining": 270000,
+			"monthsLeft": 1,
+			"monthlySuggestion": 270000
+		}
+	}
+}

@@ -1,0 +1,72 @@
+{
+	"source": "issue #44, tabela de resultados",
+	"scenario": "ipva-2027",
+	"fund": {
+		"id": "fnd_1",
+		"name": "IPVA 2027",
+		"category": "taxes",
+		"target": 180000,
+		"due": "2027-01-10",
+		"start": "2026-12-05"
+	},
+	"cases": [
+		{
+			"name": "sem movimentos no início",
+			"asOf": "2026-12-05",
+			"movements": [],
+			"expected": {
+				"funded": 0,
+				"remaining": 180000,
+				"monthsLeft": 2,
+				"monthlySuggestion": 90000
+			}
+		},
+		{
+			"name": "aporte de 90000 no início",
+			"asOf": "2026-12-05",
+			"movements": [{ "date": "2026-12-05", "amount": 90000, "kind": "deposit" }],
+			"expected": {
+				"funded": 90000,
+				"remaining": 90000,
+				"monthsLeft": 2,
+				"monthlySuggestion": 45000
+			}
+		},
+		{
+			"name": "aporte de 90000 e gasto de 180000 no vencimento",
+			"asOf": "2027-01-10",
+			"movements": [
+				{ "date": "2026-12-05", "amount": 90000, "kind": "deposit" },
+				{ "date": "2027-01-10", "amount": 180000, "kind": "spend" }
+			],
+			"expected": {
+				"funded": -90000,
+				"remaining": 270000,
+				"monthsLeft": 1,
+				"monthlySuggestion": 270000
+			}
+		},
+		{
+			"name": "sem movimentos depois do vencimento",
+			"asOf": "2027-02-01",
+			"movements": [],
+			"expected": {
+				"funded": 0,
+				"remaining": 180000,
+				"monthsLeft": 0,
+				"monthlySuggestion": 0
+			}
+		},
+		{
+			"name": "aporte do alvo inteiro",
+			"asOf": "2026-12-05",
+			"movements": [{ "date": "2026-12-05", "amount": 180000, "kind": "deposit" }],
+			"expected": {
+				"funded": 180000,
+				"remaining": 0,
+				"monthsLeft": 2,
+				"monthlySuggestion": 0
+			}
+		}
+	]
+}
