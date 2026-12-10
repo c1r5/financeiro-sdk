@@ -15,7 +15,11 @@ export interface Cycle {
     start: string;
     end: string;
     daysRemaining: number;
-    /** Data do salário que abre o ciclo, ou `null` quando o mês não tem um. */
+    /**
+     * Data do salário que abre o ciclo. Fica `null` quando não há salário, ainda
+     * que uma data fixada tenha aberto a janela: `salary` nomeia um salário, não
+     * uma âncora.
+     */
     salary: string | null;
     /** `true` quando não existe salário algum depois da abertura. */
     noNextIncome: boolean;
