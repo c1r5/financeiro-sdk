@@ -1,0 +1,297 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "transfer",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Second",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"5000",
+			"--date",
+			"2026-12-09",
+			"--description",
+			"Market",
+			"--category",
+			"mercado",
+			"--account",
+			"$checking"
+		],
+		[
+			"post",
+			"--type",
+			"transfer",
+			"--amount",
+			"30000",
+			"--date",
+			"2026-12-10",
+			"--description",
+			"To second",
+			"--category",
+			"transferencia",
+			"--account",
+			"$checking",
+			"--to",
+			"$second"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "acc_2",
+				"type": "checking",
+				"name": "Second",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2026-12-09",
+				"description": "Market",
+				"type": "expense",
+				"amount": 5000,
+				"category": "mercado",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			},
+			{
+				"id": "txn_3",
+				"date": "2026-12-10",
+				"description": "To second",
+				"type": "transfer",
+				"amount": 30000,
+				"category": "transferencia",
+				"accountId": "acc_1",
+				"destinationAccountId": "acc_2",
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:02.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"basis": "cash",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-15",
+				"cycle 2026-12-05 2027-01-04 21",
+				"basis cash",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 0",
+				"spent 5000",
+				"remaining 695000",
+				"daily-limit 33095",
+				"commitments",
+				"expenses",
+				"2026-12-09 transaction 5000 mercado Market txn_2",
+				"debts"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-15",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 21,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash",
+				"committed": 0,
+				"spent": 5000,
+				"spentCash": 5000,
+				"spentCard": 0,
+				"remaining": 695000,
+				"warnings": [],
+				"commitments": [],
+				"expenses": [
+					{
+						"date": "2026-12-09",
+						"description": "Market",
+						"amount": 5000,
+						"category": "mercado",
+						"source": "transaction",
+						"id": "txn_2"
+					}
+				]
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"basis": "cash+card",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-15",
+				"cycle 2026-12-05 2027-01-04 21",
+				"basis cash+card",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 0",
+				"spent 5000",
+				"remaining 695000",
+				"daily-limit 33095",
+				"commitments",
+				"expenses",
+				"2026-12-09 transaction 5000 mercado Market txn_2",
+				"debts"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-15",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 21,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 0,
+				"spent": 5000,
+				"spentCash": 5000,
+				"spentCard": 0,
+				"remaining": 695000,
+				"warnings": [],
+				"commitments": [],
+				"expenses": [
+					{
+						"date": "2026-12-09",
+						"description": "Market",
+						"amount": 5000,
+						"category": "mercado",
+						"source": "transaction",
+						"id": "txn_2"
+					}
+				]
+			}
+		}
+	]
+}

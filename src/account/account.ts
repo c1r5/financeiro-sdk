@@ -1,0 +1,81 @@
+import type { AccountCategory, Account, AccountType } from '../ledger/domain/account';
+import { recordEntry } from '../ledger/domain/record-entry';
+import type { Transaction } from '../ledger/domain/transaction';
+
+export function linkedSavings(accounts: Account[], checkingId: string): Account[] {
+	return accounts.filter(
+		(account) => account.active && account.type === 'savings' && account.linkedAccountId === checkingId
+	);
+}
+
+export function purposeSavings(
+	accounts: Account[],
+	checkingId: string,
+	purpose: AccountCategory
+): Account | undefined {
+	return linkedSavings(accounts, checkingId).find((account) => account.category === purpose);
+}
+
+export interface AccountOpening {
+	id: string;
+	createdAt: string;
+	today: string;
+	type: AccountType;
+	name: string;
+	description: string;
+	openingBalance: number;
+	linkedAccountId?: string;
+	category?: AccountCategory;
+	entryId?: string;
+}
+
+export function openAccount(input: AccountOpening): { account: Account; entry?: Transaction } {
+	const account: Account = {
+		id: input.id,
+		type: input.type,
+		name: input.name,
+		description: input.description,
+		openingBalance: 0,
+		active: true,
+		createdAt: input.createdAt
+	};
+	if (input.type === 'savings' && input.linkedAccountId) {
+		account.linkedAccountId = input.linkedAccountId;
+	}
+	if (input.type === 'savings' && input.category) account.category = input.category;
+
+	if (input.openingBalance <= 0 || !input.entryId) {
+		return { account };
+	}
+
+	if (input.linkedAccountId && input.type === 'savings') {
+		return {
+			account,
+			entry: recordEntry({
+				id: input.entryId,
+				createdAt: input.createdAt,
+				date: input.today,
+				description: `Depósito inicial de ${input.name}`,
+				type: 'transfer',
+				amount: input.openingBalance,
+				category: 'investment',
+				accountId: input.linkedAccountId,
+				destinationAccountId: input.id
+			})
+		};
+	}
+
+	return {
+		account,
+		entry: recordEntry({
+			id: input.entryId,
+			createdAt: input.createdAt,
+			date: input.today,
+			description: `Saldo inicial de ${input.name}`,
+			type: 'income',
+			amount: input.openingBalance,
+			category: 'other',
+			accountId: input.id
+		})
+	};
+}

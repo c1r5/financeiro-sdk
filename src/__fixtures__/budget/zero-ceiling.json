@@ -1,0 +1,207 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "zero-ceiling",
+	"month": "2026-12",
+	"asOf": "2026-12-20",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"1",
+			"--date",
+			"2026-12-10",
+			"--description",
+			"Candy",
+			"--category",
+			"mercado",
+			"--account",
+			"$checking"
+		],
+		[
+			"budget",
+			"set",
+			"--category",
+			"mercado",
+			"--amount",
+			"0"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2026-12-10",
+				"description": "Candy",
+				"type": "expense",
+				"amount": 1,
+				"category": "mercado",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": [],
+		"budgetCeilings": [
+			{
+				"category": "mercado",
+				"amount": 0
+			}
+		]
+	},
+	"text": [
+		"month 2026-12",
+		"asOf 2026-12-20",
+		"cycle 2026-12-05 2027-01-04 16",
+		"basis cash",
+		"total 0 1 0 -1 - over",
+		"category mercado 0 1 0 -1 - over",
+		"warning over_ceiling"
+	],
+	"itemsText": [
+		"month 2026-12",
+		"asOf 2026-12-20",
+		"cycle 2026-12-05 2027-01-04 16",
+		"basis cash",
+		"total 0 1 0 -1 - over",
+		"category mercado 0 1 0 -1 - over",
+		"2026-12-10 spent 1 transaction txn_2",
+		"warning over_ceiling"
+	],
+	"data": {
+		"month": "2026-12",
+		"asOf": "2026-12-20",
+		"currency": "BRL",
+		"cycle": {
+			"start": "2026-12-05",
+			"end": "2027-01-04",
+			"daysRemaining": 16
+		},
+		"basis": "cash",
+		"ceiling": 0,
+		"spent": 1,
+		"committed": 0,
+		"remaining": -1,
+		"percent": null,
+		"status": "over",
+		"unbudgeted": [],
+		"warnings": [
+			"over_ceiling"
+		],
+		"categories": [
+			{
+				"category": "mercado",
+				"ceiling": 0,
+				"spent": 1,
+				"committed": 0,
+				"remaining": -1,
+				"percent": null,
+				"status": "over",
+				"items": [
+					{
+						"date": "2026-12-10",
+						"kind": "spent",
+						"amount": 1,
+						"source": "transaction",
+						"id": "txn_2"
+					}
+				]
+			}
+		]
+	}
+}

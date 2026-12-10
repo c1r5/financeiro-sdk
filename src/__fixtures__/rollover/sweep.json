@@ -1,0 +1,5 @@
+[
+	{ "carryOut": 20000, "baseCeiling": 60000, "sweep": 0 },
+	{ "carryOut": 80000, "baseCeiling": 60000, "sweep": 20000 },
+	{ "carryOut": -2000, "baseCeiling": 60000, "sweep": 0 }
+]

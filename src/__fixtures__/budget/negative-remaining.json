@@ -1,0 +1,243 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "negative-remaining",
+	"month": "2026-12",
+	"asOf": "2026-12-20",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"40000",
+			"--date",
+			"2026-12-10",
+			"--description",
+			"Market",
+			"--category",
+			"mercado",
+			"--account",
+			"$checking"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"25000",
+			"--date",
+			"2026-12-25",
+			"--description",
+			"Next market",
+			"--category",
+			"mercado",
+			"--account",
+			"$checking"
+		],
+		[
+			"budget",
+			"set",
+			"--category",
+			"mercado",
+			"--amount",
+			"60000"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2026-12-10",
+				"description": "Market",
+				"type": "expense",
+				"amount": 40000,
+				"category": "mercado",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			},
+			{
+				"id": "txn_3",
+				"date": "2026-12-25",
+				"description": "Next market",
+				"type": "expense",
+				"amount": 25000,
+				"category": "mercado",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:02.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": [],
+		"budgetCeilings": [
+			{
+				"category": "mercado",
+				"amount": 60000
+			}
+		]
+	},
+	"text": [
+		"month 2026-12",
+		"asOf 2026-12-20",
+		"cycle 2026-12-05 2027-01-04 16",
+		"basis cash",
+		"total 60000 40000 25000 -5000 67 over",
+		"category mercado 60000 40000 25000 -5000 67 over",
+		"warning over_ceiling"
+	],
+	"itemsText": [
+		"month 2026-12",
+		"asOf 2026-12-20",
+		"cycle 2026-12-05 2027-01-04 16",
+		"basis cash",
+		"total 60000 40000 25000 -5000 67 over",
+		"category mercado 60000 40000 25000 -5000 67 over",
+		"2026-12-10 spent 40000 transaction txn_2",
+		"2026-12-25 committed 25000 transaction txn_3",
+		"warning over_ceiling"
+	],
+	"data": {
+		"month": "2026-12",
+		"asOf": "2026-12-20",
+		"currency": "BRL",
+		"cycle": {
+			"start": "2026-12-05",
+			"end": "2027-01-04",
+			"daysRemaining": 16
+		},
+		"basis": "cash",
+		"ceiling": 60000,
+		"spent": 40000,
+		"committed": 25000,
+		"remaining": -5000,
+		"percent": 67,
+		"status": "over",
+		"unbudgeted": [],
+		"warnings": [
+			"over_ceiling"
+		],
+		"categories": [
+			{
+				"category": "mercado",
+				"ceiling": 60000,
+				"spent": 40000,
+				"committed": 25000,
+				"remaining": -5000,
+				"percent": 67,
+				"status": "over",
+				"items": [
+					{
+						"date": "2026-12-10",
+						"kind": "spent",
+						"amount": 40000,
+						"source": "transaction",
+						"id": "txn_2"
+					},
+					{
+						"date": "2026-12-25",
+						"kind": "committed",
+						"amount": 25000,
+						"source": "transaction",
+						"id": "txn_3"
+					}
+				]
+			}
+		]
+	}
+}

@@ -1,0 +1,1132 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "four-cases",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Second",
+			"--balance",
+			"0"
+		],
+		[
+			"card",
+			"open",
+			"--name",
+			"Visa",
+			"--limit",
+			"900000",
+			"--closes",
+			"20",
+			"--due",
+			"25",
+			"--color",
+			"blue"
+		],
+		[
+			"card",
+			"base",
+			"--card",
+			"$visa",
+			"--reference",
+			"2026-12",
+			"--amount",
+			"3000"
+		],
+		[
+			"card",
+			"purchase",
+			"--card",
+			"$visa",
+			"--amount",
+			"1000",
+			"--date",
+			"2026-11-30",
+			"--description",
+			"Before the window",
+			"--category",
+			"farmacia"
+		],
+		[
+			"card",
+			"purchase",
+			"--card",
+			"$visa",
+			"--amount",
+			"5000",
+			"--date",
+			"2026-12-02",
+			"--description",
+			"Before the salary",
+			"--category",
+			"farmacia"
+		],
+		[
+			"card",
+			"purchase",
+			"--card",
+			"$visa",
+			"--amount",
+			"7000",
+			"--date",
+			"2026-12-10",
+			"--description",
+			"Realized",
+			"--category",
+			"farmacia"
+		],
+		[
+			"card",
+			"purchase",
+			"--card",
+			"$visa",
+			"--amount",
+			"11000",
+			"--date",
+			"2026-12-15",
+			"--description",
+			"On the cutoff",
+			"--category",
+			"farmacia"
+		],
+		[
+			"card",
+			"purchase",
+			"--card",
+			"$visa",
+			"--amount",
+			"9000",
+			"--date",
+			"2026-12-21",
+			"--description",
+			"Open invoice",
+			"--category",
+			"farmacia"
+		],
+		[
+			"card",
+			"purchase",
+			"--card",
+			"$visa",
+			"--amount",
+			"2000",
+			"--date",
+			"2027-01-06",
+			"--description",
+			"After the cycle",
+			"--category",
+			"farmacia"
+		],
+		[
+			"card",
+			"pay",
+			"--card",
+			"$visa",
+			"--account",
+			"$checking",
+			"--amount",
+			"6000",
+			"--reference",
+			"2026-12",
+			"--date",
+			"2026-12-16"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"expense",
+			"--name",
+			"Rent",
+			"--amount",
+			"200000",
+			"--day",
+			"20",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"moradia"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"expense",
+			"--name",
+			"Internet",
+			"--amount",
+			"15000",
+			"--day",
+			"11",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"contas"
+		],
+		[
+			"recurring",
+			"pay",
+			"--id",
+			"$internet",
+			"--month",
+			"2026-12"
+		],
+		[
+			"forecast",
+			"add",
+			"--type",
+			"expense",
+			"--frequency",
+			"daily",
+			"--name",
+			"Lunch",
+			"--amount",
+			"3000",
+			"--date",
+			"2026-12-07",
+			"--weekdays",
+			"1",
+			"--category",
+			"alimentacao",
+			"--account",
+			"$checking"
+		],
+		[
+			"forecast",
+			"edit",
+			"--id",
+			"$lunch",
+			"--date",
+			"2026-12-07",
+			"--amount",
+			"5000"
+		],
+		[
+			"forecast",
+			"pay",
+			"--id",
+			"$lunch",
+			"--date",
+			"2026-12-07"
+		],
+		[
+			"forecast",
+			"add",
+			"--type",
+			"expense",
+			"--frequency",
+			"monthly",
+			"--name",
+			"Gym",
+			"--amount",
+			"12000",
+			"--date",
+			"2026-12-18",
+			"--category",
+			"assinaturas",
+			"--account",
+			"$checking"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"40000",
+			"--date",
+			"2026-12-09",
+			"--description",
+			"Market",
+			"--category",
+			"mercado",
+			"--account",
+			"$checking"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"30000",
+			"--date",
+			"2026-12-22",
+			"--description",
+			"Next market",
+			"--category",
+			"mercado",
+			"--account",
+			"$checking"
+		],
+		[
+			"post",
+			"--type",
+			"transfer",
+			"--amount",
+			"25000",
+			"--date",
+			"2026-12-08",
+			"--description",
+			"To second",
+			"--category",
+			"transferencia",
+			"--account",
+			"$checking",
+			"--to",
+			"$second"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "acc_2",
+				"type": "checking",
+				"name": "Second",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-11-30",
+				"description": "Before the window",
+				"type": "card-expense",
+				"amount": 1000,
+				"category": "farmacia",
+				"accountId": "card_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2026-12",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2026-12-01",
+				"description": "Valor base da fatura",
+				"type": "card-expense",
+				"amount": 3000,
+				"category": "cartao-credito",
+				"accountId": "card_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2026-12",
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			},
+			{
+				"id": "txn_3",
+				"date": "2026-12-02",
+				"description": "Before the salary",
+				"type": "card-expense",
+				"amount": 5000,
+				"category": "farmacia",
+				"accountId": "card_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2026-12",
+				"createdAt": "2026-01-01T00:00:02.000Z"
+			},
+			{
+				"id": "txn_4",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:03.000Z"
+			},
+			{
+				"id": "txn_5",
+				"date": "2026-12-07",
+				"description": "Lunch",
+				"type": "expense",
+				"amount": 5000,
+				"category": "alimentacao",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:04.000Z"
+			},
+			{
+				"id": "txn_6",
+				"date": "2026-12-08",
+				"description": "To second",
+				"type": "transfer",
+				"amount": 25000,
+				"category": "transferencia",
+				"accountId": "acc_1",
+				"destinationAccountId": "acc_2",
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:05.000Z"
+			},
+			{
+				"id": "txn_7",
+				"date": "2026-12-09",
+				"description": "Market",
+				"type": "expense",
+				"amount": 40000,
+				"category": "mercado",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:06.000Z"
+			},
+			{
+				"id": "txn_8",
+				"date": "2026-12-10",
+				"description": "Realized",
+				"type": "card-expense",
+				"amount": 7000,
+				"category": "farmacia",
+				"accountId": "card_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2026-12",
+				"createdAt": "2026-01-01T00:00:07.000Z"
+			},
+			{
+				"id": "txn_9",
+				"date": "2026-12-11",
+				"description": "Internet",
+				"type": "expense",
+				"amount": 15000,
+				"category": "contas",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:08.000Z"
+			},
+			{
+				"id": "txn_10",
+				"date": "2026-12-15",
+				"description": "On the cutoff",
+				"type": "card-expense",
+				"amount": 11000,
+				"category": "farmacia",
+				"accountId": "card_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2026-12",
+				"createdAt": "2026-01-01T00:00:09.000Z"
+			},
+			{
+				"id": "txn_11",
+				"date": "2026-12-16",
+				"description": "Pgto fatura Visa - 2026-12",
+				"type": "invoice-payment",
+				"amount": 6000,
+				"category": "cartao-credito",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2026-12",
+				"createdAt": "2026-01-01T00:00:10.000Z"
+			},
+			{
+				"id": "txn_12",
+				"date": "2026-12-21",
+				"description": "Open invoice",
+				"type": "card-expense",
+				"amount": 9000,
+				"category": "farmacia",
+				"accountId": "card_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2027-01",
+				"createdAt": "2026-01-01T00:00:11.000Z"
+			},
+			{
+				"id": "txn_13",
+				"date": "2026-12-22",
+				"description": "Next market",
+				"type": "expense",
+				"amount": 30000,
+				"category": "mercado",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:12.000Z"
+			},
+			{
+				"id": "txn_14",
+				"date": "2027-01-06",
+				"description": "After the cycle",
+				"type": "card-expense",
+				"amount": 2000,
+				"category": "farmacia",
+				"accountId": "card_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2027-01",
+				"createdAt": "2026-01-01T00:00:13.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Internet",
+				"category": "contas",
+				"type": "expense",
+				"expectedAmount": 15000,
+				"dueDay": 11,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{\"2026-12\":\"paid\"}",
+				"paymentsByMonth": "{\"2026-12\":\"txn_9\"}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "rec_2",
+				"name": "Rent",
+				"category": "moradia",
+				"type": "expense",
+				"expectedAmount": 200000,
+				"dueDay": 20,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			},
+			{
+				"id": "rec_3",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:02.000Z"
+			}
+		],
+		"forecasts": [
+			{
+				"id": "fc_1",
+				"name": "Gym",
+				"amount": 12000,
+				"type": "expense",
+				"frequency": "monthly",
+				"weekdays": null,
+				"endsOn": null,
+				"statusByDay": "{}",
+				"paymentsByDay": "{}",
+				"amountsByDay": "{}",
+				"excludedDates": "[]",
+				"date": "2026-12-18",
+				"category": "assinaturas",
+				"accountId": "acc_1"
+			},
+			{
+				"id": "fc_2",
+				"name": "Lunch",
+				"amount": 3000,
+				"type": "expense",
+				"frequency": "daily",
+				"weekdays": "[1]",
+				"endsOn": null,
+				"statusByDay": "{\"2026-12-07\":\"paid\"}",
+				"paymentsByDay": "{\"2026-12-07\":\"txn_5\"}",
+				"amountsByDay": "{\"2026-12-07\":5000}",
+				"excludedDates": "[]",
+				"date": "2026-12-07",
+				"category": "alimentacao",
+				"accountId": "acc_1"
+			}
+		],
+		"cards": [
+			{
+				"id": "card_1",
+				"name": "Visa",
+				"limitAmount": 900000,
+				"closingDay": 20,
+				"dueDay": 25,
+				"active": 1,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		]
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"basis": "cash+card",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-15",
+				"cycle 2026-12-05 2027-01-04 21",
+				"basis cash+card",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 251000",
+				"spent 83000",
+				"remaining 366000",
+				"daily-limit 17428",
+				"commitments",
+				"2026-12-18 forecast 12000 assinaturas Gym fc_1",
+				"2026-12-20 recurring 200000 moradia Rent rec_2",
+				"2026-12-21 transaction 9000 farmacia Open invoice txn_12",
+				"2026-12-22 transaction 30000 mercado Next market txn_13",
+				"expenses",
+				"2026-12-02 transaction 5000 farmacia Before the salary txn_3",
+				"2026-12-07 transaction 5000 alimentacao Lunch txn_5",
+				"2026-12-09 transaction 40000 mercado Market txn_7",
+				"2026-12-10 transaction 7000 farmacia Realized txn_8",
+				"2026-12-11 transaction 15000 contas Internet txn_9",
+				"2026-12-15 transaction 11000 farmacia On the cutoff txn_10",
+				"debts",
+				"2026-12-16 paid 6000 Pgto fatura Visa - 2026-12 txn_11",
+				"2026-12-25 payable 21000 Invoice Visa fat:card_1:2026-12-25"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-15",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 21,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 251000,
+				"spent": 83000,
+				"spentCash": 60000,
+				"spentCard": 23000,
+				"remaining": 366000,
+				"warnings": [],
+				"commitments": [
+					{
+						"date": "2026-12-18",
+						"name": "Gym",
+						"amount": 12000,
+						"category": "assinaturas",
+						"source": "forecast",
+						"id": "fc_1"
+					},
+					{
+						"date": "2026-12-20",
+						"name": "Rent",
+						"amount": 200000,
+						"category": "moradia",
+						"source": "recurring",
+						"id": "rec_2"
+					},
+					{
+						"date": "2026-12-21",
+						"name": "Open invoice",
+						"amount": 9000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_12"
+					},
+					{
+						"date": "2026-12-22",
+						"name": "Next market",
+						"amount": 30000,
+						"category": "mercado",
+						"source": "transaction",
+						"id": "txn_13"
+					}
+				],
+				"expenses": [
+					{
+						"date": "2026-12-02",
+						"description": "Before the salary",
+						"amount": 5000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_3"
+					},
+					{
+						"date": "2026-12-07",
+						"description": "Lunch",
+						"amount": 5000,
+						"category": "alimentacao",
+						"source": "transaction",
+						"id": "txn_5"
+					},
+					{
+						"date": "2026-12-09",
+						"description": "Market",
+						"amount": 40000,
+						"category": "mercado",
+						"source": "transaction",
+						"id": "txn_7"
+					},
+					{
+						"date": "2026-12-10",
+						"description": "Realized",
+						"amount": 7000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_8"
+					},
+					{
+						"date": "2026-12-11",
+						"description": "Internet",
+						"amount": 15000,
+						"category": "contas",
+						"source": "transaction",
+						"id": "txn_9"
+					},
+					{
+						"date": "2026-12-15",
+						"description": "On the cutoff",
+						"amount": 11000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_10"
+					}
+				]
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"basis": "cash",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-15",
+				"cycle 2026-12-05 2027-01-04 21",
+				"basis cash",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 242000",
+				"spent 60000",
+				"remaining 398000",
+				"daily-limit 18952",
+				"commitments",
+				"2026-12-18 forecast 12000 assinaturas Gym fc_1",
+				"2026-12-20 recurring 200000 moradia Rent rec_2",
+				"2026-12-22 transaction 30000 mercado Next market txn_13",
+				"expenses",
+				"2026-12-07 transaction 5000 alimentacao Lunch txn_5",
+				"2026-12-09 transaction 40000 mercado Market txn_7",
+				"2026-12-11 transaction 15000 contas Internet txn_9",
+				"debts",
+				"2026-12-16 paid 6000 Pgto fatura Visa - 2026-12 txn_11",
+				"2026-12-25 payable 21000 Invoice Visa fat:card_1:2026-12-25"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-15",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 21,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash",
+				"committed": 242000,
+				"spent": 60000,
+				"spentCash": 60000,
+				"spentCard": 0,
+				"remaining": 398000,
+				"warnings": [],
+				"commitments": [
+					{
+						"date": "2026-12-18",
+						"name": "Gym",
+						"amount": 12000,
+						"category": "assinaturas",
+						"source": "forecast",
+						"id": "fc_1"
+					},
+					{
+						"date": "2026-12-20",
+						"name": "Rent",
+						"amount": 200000,
+						"category": "moradia",
+						"source": "recurring",
+						"id": "rec_2"
+					},
+					{
+						"date": "2026-12-22",
+						"name": "Next market",
+						"amount": 30000,
+						"category": "mercado",
+						"source": "transaction",
+						"id": "txn_13"
+					}
+				],
+				"expenses": [
+					{
+						"date": "2026-12-07",
+						"description": "Lunch",
+						"amount": 5000,
+						"category": "alimentacao",
+						"source": "transaction",
+						"id": "txn_5"
+					},
+					{
+						"date": "2026-12-09",
+						"description": "Market",
+						"amount": 40000,
+						"category": "mercado",
+						"source": "transaction",
+						"id": "txn_7"
+					},
+					{
+						"date": "2026-12-11",
+						"description": "Internet",
+						"amount": 15000,
+						"category": "contas",
+						"source": "transaction",
+						"id": "txn_9"
+					}
+				]
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-01",
+			"basis": "cash+card",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-01",
+				"cycle 2026-12-05 2027-01-04 31",
+				"basis cash+card",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 302000",
+				"spent 0",
+				"remaining 398000",
+				"daily-limit 12838",
+				"warning cycle_not_started",
+				"commitments",
+				"2026-12-07 forecast 5000 alimentacao Lunch fc_2",
+				"2026-12-09 transaction 40000 mercado Market txn_7",
+				"2026-12-11 recurring 15000 contas Internet rec_1",
+				"2026-12-18 forecast 12000 assinaturas Gym fc_1",
+				"2026-12-20 recurring 200000 moradia Rent rec_2",
+				"2026-12-22 transaction 30000 mercado Next market txn_13",
+				"expenses",
+				"debts",
+				"2026-12-16 paid 6000 Pgto fatura Visa - 2026-12 txn_11",
+				"2026-12-25 payable 21000 Invoice Visa fat:card_1:2026-12-25"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-01",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 31,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 302000,
+				"spent": 0,
+				"spentCash": 0,
+				"spentCard": 0,
+				"remaining": 398000,
+				"warnings": [
+					"cycle_not_started"
+				],
+				"commitments": [
+					{
+						"date": "2026-12-07",
+						"name": "Lunch",
+						"amount": 5000,
+						"category": "alimentacao",
+						"source": "forecast",
+						"id": "fc_2"
+					},
+					{
+						"date": "2026-12-09",
+						"name": "Market",
+						"amount": 40000,
+						"category": "mercado",
+						"source": "transaction",
+						"id": "txn_7"
+					},
+					{
+						"date": "2026-12-11",
+						"name": "Internet",
+						"amount": 15000,
+						"category": "contas",
+						"source": "recurring",
+						"id": "rec_1"
+					},
+					{
+						"date": "2026-12-18",
+						"name": "Gym",
+						"amount": 12000,
+						"category": "assinaturas",
+						"source": "forecast",
+						"id": "fc_1"
+					},
+					{
+						"date": "2026-12-20",
+						"name": "Rent",
+						"amount": 200000,
+						"category": "moradia",
+						"source": "recurring",
+						"id": "rec_2"
+					},
+					{
+						"date": "2026-12-22",
+						"name": "Next market",
+						"amount": 30000,
+						"category": "mercado",
+						"source": "transaction",
+						"id": "txn_13"
+					}
+				],
+				"expenses": []
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-31",
+			"basis": "cash+card",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-31",
+				"cycle 2026-12-05 2027-01-04 5",
+				"basis cash+card",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 212000",
+				"spent 122000",
+				"remaining 366000",
+				"daily-limit 73200",
+				"commitments",
+				"2026-12-18 forecast 12000 assinaturas Gym fc_1",
+				"2026-12-20 recurring 200000 moradia Rent rec_2",
+				"expenses",
+				"2026-12-02 transaction 5000 farmacia Before the salary txn_3",
+				"2026-12-07 transaction 5000 alimentacao Lunch txn_5",
+				"2026-12-09 transaction 40000 mercado Market txn_7",
+				"2026-12-10 transaction 7000 farmacia Realized txn_8",
+				"2026-12-11 transaction 15000 contas Internet txn_9",
+				"2026-12-15 transaction 11000 farmacia On the cutoff txn_10",
+				"2026-12-21 transaction 9000 farmacia Open invoice txn_12",
+				"2026-12-22 transaction 30000 mercado Next market txn_13",
+				"debts",
+				"2026-12-16 paid 6000 Pgto fatura Visa - 2026-12 txn_11",
+				"2026-12-31 payable 21000 Invoice Visa fat:card_1:2026-12-31"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-31",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 5,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 212000,
+				"spent": 122000,
+				"spentCash": 90000,
+				"spentCard": 32000,
+				"remaining": 366000,
+				"warnings": [],
+				"commitments": [
+					{
+						"date": "2026-12-18",
+						"name": "Gym",
+						"amount": 12000,
+						"category": "assinaturas",
+						"source": "forecast",
+						"id": "fc_1"
+					},
+					{
+						"date": "2026-12-20",
+						"name": "Rent",
+						"amount": 200000,
+						"category": "moradia",
+						"source": "recurring",
+						"id": "rec_2"
+					}
+				],
+				"expenses": [
+					{
+						"date": "2026-12-02",
+						"description": "Before the salary",
+						"amount": 5000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_3"
+					},
+					{
+						"date": "2026-12-07",
+						"description": "Lunch",
+						"amount": 5000,
+						"category": "alimentacao",
+						"source": "transaction",
+						"id": "txn_5"
+					},
+					{
+						"date": "2026-12-09",
+						"description": "Market",
+						"amount": 40000,
+						"category": "mercado",
+						"source": "transaction",
+						"id": "txn_7"
+					},
+					{
+						"date": "2026-12-10",
+						"description": "Realized",
+						"amount": 7000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_8"
+					},
+					{
+						"date": "2026-12-11",
+						"description": "Internet",
+						"amount": 15000,
+						"category": "contas",
+						"source": "transaction",
+						"id": "txn_9"
+					},
+					{
+						"date": "2026-12-15",
+						"description": "On the cutoff",
+						"amount": 11000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_10"
+					},
+					{
+						"date": "2026-12-21",
+						"description": "Open invoice",
+						"amount": 9000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_12"
+					},
+					{
+						"date": "2026-12-22",
+						"description": "Next market",
+						"amount": 30000,
+						"category": "mercado",
+						"source": "transaction",
+						"id": "txn_13"
+					}
+				]
+			}
+		}
+	]
+}

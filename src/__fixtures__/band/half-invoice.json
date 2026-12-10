@@ -1,0 +1,395 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "half-invoice",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"card",
+			"open",
+			"--name",
+			"Visa",
+			"--limit",
+			"900000",
+			"--closes",
+			"20",
+			"--due",
+			"25",
+			"--color",
+			"blue"
+		],
+		[
+			"card",
+			"purchase",
+			"--card",
+			"$visa",
+			"--amount",
+			"10000",
+			"--date",
+			"2026-12-08",
+			"--description",
+			"First",
+			"--category",
+			"farmacia"
+		],
+		[
+			"card",
+			"purchase",
+			"--card",
+			"$visa",
+			"--amount",
+			"4000",
+			"--date",
+			"2026-12-12",
+			"--description",
+			"Second",
+			"--category",
+			"farmacia"
+		],
+		[
+			"card",
+			"pay",
+			"--card",
+			"$visa",
+			"--account",
+			"$checking",
+			"--amount",
+			"7000",
+			"--reference",
+			"2026-12",
+			"--date",
+			"2026-12-18"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2026-12-08",
+				"description": "First",
+				"type": "card-expense",
+				"amount": 10000,
+				"category": "farmacia",
+				"accountId": "card_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2026-12",
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			},
+			{
+				"id": "txn_3",
+				"date": "2026-12-12",
+				"description": "Second",
+				"type": "card-expense",
+				"amount": 4000,
+				"category": "farmacia",
+				"accountId": "card_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2026-12",
+				"createdAt": "2026-01-01T00:00:02.000Z"
+			},
+			{
+				"id": "txn_4",
+				"date": "2026-12-18",
+				"description": "Pgto fatura Visa - 2026-12",
+				"type": "invoice-payment",
+				"amount": 7000,
+				"category": "cartao-credito",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": "card_1",
+				"invoiceReference": "2026-12",
+				"createdAt": "2026-01-01T00:00:03.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": [
+			{
+				"id": "card_1",
+				"name": "Visa",
+				"limitAmount": 900000,
+				"closingDay": 20,
+				"dueDay": 25,
+				"active": 1,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		]
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-20",
+			"basis": "cash+card",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-20",
+				"cycle 2026-12-05 2027-01-04 16",
+				"basis cash+card",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 0",
+				"spent 14000",
+				"remaining 686000",
+				"daily-limit 42875",
+				"commitments",
+				"expenses",
+				"2026-12-08 transaction 10000 farmacia First txn_2",
+				"2026-12-12 transaction 4000 farmacia Second txn_3",
+				"debts",
+				"2026-12-18 paid 7000 Pgto fatura Visa - 2026-12 txn_4",
+				"2026-12-25 payable 7000 Invoice Visa fat:card_1:2026-12-25"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-20",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 16,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 0,
+				"spent": 14000,
+				"spentCash": 0,
+				"spentCard": 14000,
+				"remaining": 686000,
+				"warnings": [],
+				"commitments": [],
+				"expenses": [
+					{
+						"date": "2026-12-08",
+						"description": "First",
+						"amount": 10000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_2"
+					},
+					{
+						"date": "2026-12-12",
+						"description": "Second",
+						"amount": 4000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_3"
+					}
+				]
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-20",
+			"basis": "cash",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-20",
+				"cycle 2026-12-05 2027-01-04 16",
+				"basis cash",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 0",
+				"spent 0",
+				"remaining 700000",
+				"daily-limit 43750",
+				"commitments",
+				"expenses",
+				"debts",
+				"2026-12-18 paid 7000 Pgto fatura Visa - 2026-12 txn_4",
+				"2026-12-25 payable 7000 Invoice Visa fat:card_1:2026-12-25"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-20",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 16,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash",
+				"committed": 0,
+				"spent": 0,
+				"spentCash": 0,
+				"spentCard": 0,
+				"remaining": 700000,
+				"warnings": [],
+				"commitments": [],
+				"expenses": []
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-28",
+			"basis": "cash+card",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-28",
+				"cycle 2026-12-05 2027-01-04 8",
+				"basis cash+card",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 0",
+				"spent 14000",
+				"remaining 686000",
+				"daily-limit 85750",
+				"commitments",
+				"expenses",
+				"2026-12-08 transaction 10000 farmacia First txn_2",
+				"2026-12-12 transaction 4000 farmacia Second txn_3",
+				"debts",
+				"2026-12-18 paid 7000 Pgto fatura Visa - 2026-12 txn_4",
+				"2026-12-28 payable 7000 Invoice Visa fat:card_1:2026-12-28"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-28",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 8,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 0,
+				"spent": 14000,
+				"spentCash": 0,
+				"spentCard": 14000,
+				"remaining": 686000,
+				"warnings": [],
+				"commitments": [],
+				"expenses": [
+					{
+						"date": "2026-12-08",
+						"description": "First",
+						"amount": 10000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_2"
+					},
+					{
+						"date": "2026-12-12",
+						"description": "Second",
+						"amount": 4000,
+						"category": "farmacia",
+						"source": "transaction",
+						"id": "txn_3"
+					}
+				]
+			}
+		}
+	]
+}

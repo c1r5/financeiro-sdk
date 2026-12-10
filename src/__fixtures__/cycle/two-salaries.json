@@ -1,0 +1,491 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "two-salaries",
+	"seed": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Cash",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"300000",
+			"--date",
+			"2026-12-20",
+			"--description",
+			"Bonus salary",
+			"--category",
+			"salario"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Cash",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"cardId": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2026-12-20",
+				"description": "Bonus salary",
+				"type": "income",
+				"amount": 300000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"cardId": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"recurrings": [],
+		"forecasts": [],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-01",
+			"flags": [],
+			"daily": {
+				"envelope": {
+					"ok": true,
+					"version": "v1",
+					"data": {
+						"month": "2026-12",
+						"asOf": "2026-12-01",
+						"currency": "BRL",
+						"cycle": {
+							"start": "2026-12-05",
+							"end": "2026-12-19",
+							"daysRemaining": 15,
+							"includesToday": true
+						},
+						"basis": "cash+card",
+						"income": {
+							"amount": 1000000,
+							"source": "actual"
+						},
+						"general": {
+							"percent": 70,
+							"ceiling": 700000
+						},
+						"committed": 0,
+						"spent": 0,
+						"spentCash": 0,
+						"spentCard": 0,
+						"remaining": 700000,
+						"dailyLimit": 46666,
+						"debts": {
+							"total": 0,
+							"ceiling": 200000,
+							"excess": 0
+						},
+						"reserve": {
+							"contributed": 0,
+							"ceiling": 100000,
+							"excess": 0
+						},
+						"netRemaining": 700000,
+						"dailyLimitNet": 46666,
+						"warnings": [
+							"cycle_not_started"
+						]
+					}
+				},
+				"lines": [
+					"month 2026-12",
+					"asOf 2026-12-01",
+					"cycle 2026-12-05 2026-12-19 15",
+					"income 1000000 actual",
+					"general 70 700000",
+					"committed 0",
+					"spent 0",
+					"remaining 700000",
+					"daily-limit 46666",
+					"warning cycle_not_started"
+				]
+			},
+			"division": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"general": 0,
+					"debts": 0,
+					"reserve": 0,
+					"income": 0,
+					"saved": 0
+				}
+			},
+			"overview": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"month": "2026-12",
+					"asOf": "2026-12-10",
+					"currency": "BRL",
+					"available": 1000000,
+					"accounts": [
+						{
+							"name": "Cash",
+							"type": "checking",
+							"balance": 1000000,
+							"category": null
+						}
+					],
+					"cards": [],
+					"recurringPending": [],
+					"split": {
+						"general": 70,
+						"debts": 20,
+						"reserve": 10,
+						"margin": 10000
+					},
+					"alerts": []
+				}
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"flags": [],
+			"daily": {
+				"envelope": {
+					"ok": true,
+					"version": "v1",
+					"data": {
+						"month": "2026-12",
+						"asOf": "2026-12-15",
+						"currency": "BRL",
+						"cycle": {
+							"start": "2026-12-05",
+							"end": "2026-12-19",
+							"daysRemaining": 5,
+							"includesToday": true
+						},
+						"basis": "cash+card",
+						"income": {
+							"amount": 1000000,
+							"source": "actual"
+						},
+						"general": {
+							"percent": 70,
+							"ceiling": 700000
+						},
+						"committed": 0,
+						"spent": 0,
+						"spentCash": 0,
+						"spentCard": 0,
+						"remaining": 700000,
+						"dailyLimit": 140000,
+						"debts": {
+							"total": 0,
+							"ceiling": 200000,
+							"excess": 0
+						},
+						"reserve": {
+							"contributed": 0,
+							"ceiling": 100000,
+							"excess": 0
+						},
+						"netRemaining": 700000,
+						"dailyLimitNet": 140000,
+						"warnings": []
+					}
+				},
+				"lines": [
+					"month 2026-12",
+					"asOf 2026-12-15",
+					"cycle 2026-12-05 2026-12-19 5",
+					"income 1000000 actual",
+					"general 70 700000",
+					"committed 0",
+					"spent 0",
+					"remaining 700000",
+					"daily-limit 140000"
+				]
+			},
+			"division": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"general": 0,
+					"debts": 0,
+					"reserve": 0,
+					"income": 0,
+					"saved": 0
+				}
+			},
+			"overview": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"month": "2026-12",
+					"asOf": "2026-12-10",
+					"currency": "BRL",
+					"available": 1000000,
+					"accounts": [
+						{
+							"name": "Cash",
+							"type": "checking",
+							"balance": 1000000,
+							"category": null
+						}
+					],
+					"cards": [],
+					"recurringPending": [],
+					"split": {
+						"general": 70,
+						"debts": 20,
+						"reserve": 10,
+						"margin": 10000
+					},
+					"alerts": []
+				}
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-20",
+			"flags": [],
+			"daily": {
+				"envelope": {
+					"ok": true,
+					"version": "v1",
+					"data": {
+						"month": "2026-12",
+						"asOf": "2026-12-20",
+						"currency": "BRL",
+						"cycle": {
+							"start": "2026-12-05",
+							"end": "2026-12-19",
+							"daysRemaining": 0,
+							"includesToday": true
+						},
+						"basis": "cash+card",
+						"income": {
+							"amount": 1000000,
+							"source": "actual"
+						},
+						"general": {
+							"percent": 70,
+							"ceiling": 700000
+						},
+						"committed": 0,
+						"spent": 0,
+						"spentCash": 0,
+						"spentCard": 0,
+						"remaining": 700000,
+						"dailyLimit": 0,
+						"debts": {
+							"total": 0,
+							"ceiling": 200000,
+							"excess": 0
+						},
+						"reserve": {
+							"contributed": 0,
+							"ceiling": 100000,
+							"excess": 0
+						},
+						"netRemaining": 700000,
+						"dailyLimitNet": 0,
+						"warnings": [
+							"cycle_ended"
+						]
+					}
+				},
+				"lines": [
+					"month 2026-12",
+					"asOf 2026-12-20",
+					"cycle 2026-12-05 2026-12-19 0",
+					"income 1000000 actual",
+					"general 70 700000",
+					"committed 0",
+					"spent 0",
+					"remaining 700000",
+					"daily-limit 0",
+					"warning cycle_ended"
+				]
+			},
+			"division": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"general": 0,
+					"debts": 0,
+					"reserve": 0,
+					"income": 0,
+					"saved": 0
+				}
+			},
+			"overview": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"month": "2026-12",
+					"asOf": "2026-12-10",
+					"currency": "BRL",
+					"available": 1000000,
+					"accounts": [
+						{
+							"name": "Cash",
+							"type": "checking",
+							"balance": 1000000,
+							"category": null
+						}
+					],
+					"cards": [],
+					"recurringPending": [],
+					"split": {
+						"general": 70,
+						"debts": 20,
+						"reserve": 10,
+						"margin": 10000
+					},
+					"alerts": []
+				}
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-31",
+			"flags": [],
+			"daily": {
+				"envelope": {
+					"ok": true,
+					"version": "v1",
+					"data": {
+						"month": "2026-12",
+						"asOf": "2026-12-31",
+						"currency": "BRL",
+						"cycle": {
+							"start": "2026-12-05",
+							"end": "2026-12-19",
+							"daysRemaining": 0,
+							"includesToday": true
+						},
+						"basis": "cash+card",
+						"income": {
+							"amount": 1000000,
+							"source": "actual"
+						},
+						"general": {
+							"percent": 70,
+							"ceiling": 700000
+						},
+						"committed": 0,
+						"spent": 0,
+						"spentCash": 0,
+						"spentCard": 0,
+						"remaining": 700000,
+						"dailyLimit": 0,
+						"debts": {
+							"total": 0,
+							"ceiling": 200000,
+							"excess": 0
+						},
+						"reserve": {
+							"contributed": 0,
+							"ceiling": 100000,
+							"excess": 0
+						},
+						"netRemaining": 700000,
+						"dailyLimitNet": 0,
+						"warnings": [
+							"cycle_ended"
+						]
+					}
+				},
+				"lines": [
+					"month 2026-12",
+					"asOf 2026-12-31",
+					"cycle 2026-12-05 2026-12-19 0",
+					"income 1000000 actual",
+					"general 70 700000",
+					"committed 0",
+					"spent 0",
+					"remaining 700000",
+					"daily-limit 0",
+					"warning cycle_ended"
+				]
+			},
+			"division": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"general": 0,
+					"debts": 0,
+					"reserve": 0,
+					"income": 0,
+					"saved": 0
+				}
+			},
+			"overview": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"month": "2026-12",
+					"asOf": "2026-12-10",
+					"currency": "BRL",
+					"available": 1000000,
+					"accounts": [
+						{
+							"name": "Cash",
+							"type": "checking",
+							"balance": 1000000,
+							"category": null
+						}
+					],
+					"cards": [],
+					"recurringPending": [],
+					"split": {
+						"general": 70,
+						"debts": 20,
+						"reserve": 10,
+						"margin": 10000
+					},
+					"alerts": []
+				}
+			}
+		}
+	]
+}

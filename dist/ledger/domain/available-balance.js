@@ -1,0 +1,38 @@
+/**
+ * Efeito da linha no saldo disponível. Poupança fica de fora. Transferência
+ * só altera esse saldo quando cruza corrente e poupança. `card-expense` não
+ * altera saldo bancário.
+ */
+export function availableBalanceDelta(t, checkingIds) {
+    if (t.type === 'income')
+        return checkingIds.has(t.accountId) ? t.amount : 0;
+    if (t.type === 'expense' || t.type === 'invoice-payment') {
+        return checkingIds.has(t.accountId) ? -t.amount : 0;
+    }
+    if (t.type === 'transfer') {
+        const sourceIsChecking = checkingIds.has(t.accountId);
+        const destinationIsChecking = t.destinationAccountId != null && checkingIds.has(t.destinationAccountId);
+        if (sourceIsChecking && !destinationIsChecking)
+            return -t.amount;
+        if (!sourceIsChecking && destinationIsChecking)
+            return t.amount;
+    }
+    return 0;
+}
+/**
+ * Saldo disponível (contas corrente) logo após cada lançamento, na ordem
+ * recebida. Inclui linha futura: quem chama decide o recorte.
+ */
+export function balanceAfterEach(accounts, transactionsAsc) {
+    const checkingIds = new Set(accounts.filter((c) => c.active && c.type === 'checking').map((c) => c.id));
+    let accumulated = accounts
+        .filter((c) => c.active && c.type === 'checking')
+        .reduce((acc, c) => acc + c.openingBalance, 0);
+    const map = new Map();
+    for (const t of transactionsAsc) {
+        accumulated += availableBalanceDelta(t, checkingIds);
+        map.set(t.id, accumulated);
+    }
+    return map;
+}
+//# sourceMappingURL=available-balance.js.map

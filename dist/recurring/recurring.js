@@ -1,0 +1,117 @@
+import { daysInMonth } from '../calendar';
+import { Money } from '../ledger/domain/money';
+export function createRecurring(input) {
+    const recurring = {
+        id: input.id,
+        name: input.name,
+        category: input.category,
+        type: input.type,
+        expectedAmount: Money.from(input.expectedAmount).value,
+        dueDay: input.dueDay,
+        startsOn: input.startsOn,
+        accountId: input.accountId,
+        active: true,
+        statusByMonth: {},
+        createdAt: input.createdAt
+    };
+    if (input.endsOn)
+        recurring.endsOn = input.endsOn;
+    if (input.cardId)
+        recurring.cardId = input.cardId;
+    return recurring;
+}
+export function statusInMonth(recurring, monthRef) {
+    return recurring.statusByMonth[monthRef] === 'paid' ? 'paid' : 'scheduled';
+}
+export function markPaid(recurring, monthRef, transactionId) {
+    return {
+        ...recurring,
+        statusByMonth: { ...recurring.statusByMonth, [monthRef]: 'paid' },
+        paymentsByMonth: { ...recurring.paymentsByMonth, [monthRef]: transactionId }
+    };
+}
+export function markScheduled(recurring, monthRef) {
+    const statusByMonth = { ...recurring.statusByMonth };
+    delete statusByMonth[monthRef];
+    const paymentsByMonth = { ...recurring.paymentsByMonth };
+    delete paymentsByMonth[monthRef];
+    return { ...recurring, statusByMonth, paymentsByMonth };
+}
+/** `null` quando o mês não tem o dia (31 em fevereiro). */
+export function occurrenceDate(recurring, monthRef) {
+    const [year, month] = monthRef.split('-').map(Number);
+    if (recurring.dueDay > daysInMonth(year, month))
+        return null;
+    return `${monthRef}-${String(recurring.dueDay).padStart(2, '0')}`;
+}
+export function appliesInMonth(recurring, monthRef) {
+    const date = occurrenceDate(recurring, monthRef);
+    if (!date)
+        return false;
+    if (date < recurring.startsOn)
+        return false;
+    if (recurring.endsOn && date > recurring.endsOn)
+        return false;
+    return true;
+}
+export function pendingInMonth(recurrings, monthRef) {
+    return recurrings.filter((r) => r.active && appliesInMonth(r, monthRef) && statusInMonth(r, monthRef) === 'scheduled');
+}
+export function unlinkPayment(recurrings, transactionId) {
+    let changed = false;
+    const updated = recurrings.map((recurring) => {
+        const months = Object.entries(recurring.paymentsByMonth ?? {})
+            .filter(([, id]) => id === transactionId)
+            .map(([month]) => month);
+        if (months.length === 0)
+            return recurring;
+        changed = true;
+        return months.reduce((current, month) => markScheduled(current, month), recurring);
+    });
+    return changed ? updated : recurrings;
+}
+/**
+ * Mês já `paid` sem ponteiro ganha o id quando existe exatamente uma linha
+ * compatível. Zero ou mais de um candidato deixa o mês sem ponteiro.
+ */
+export function linkUniquePayments(recurrings, transactions) {
+    const used = new Set();
+    for (const recurring of recurrings) {
+        for (const id of Object.values(recurring.paymentsByMonth ?? {}))
+            used.add(id);
+    }
+    return recurrings.map((recurring) => {
+        const paymentsByMonth = { ...(recurring.paymentsByMonth ?? {}) };
+        let changed = false;
+        for (const [monthRef, status] of Object.entries(recurring.statusByMonth)) {
+            if (status !== 'paid' || paymentsByMonth[monthRef])
+                continue;
+            const candidates = transactions.filter((t) => {
+                if (used.has(t.id))
+                    return false;
+                if (t.date.slice(0, 7) !== monthRef)
+                    return false;
+                if (t.amount !== recurring.expectedAmount)
+                    return false;
+                if (t.category !== recurring.category)
+                    return false;
+                if (recurring.cardId) {
+                    return t.type === 'card-expense' && t.cardId === recurring.cardId;
+                }
+                if (recurring.type === 'income') {
+                    return t.type === 'income' && t.accountId === recurring.accountId;
+                }
+                return ((t.type === 'expense' || t.type === 'invoice-payment') && t.accountId === recurring.accountId);
+            });
+            if (candidates.length !== 1)
+                continue;
+            paymentsByMonth[monthRef] = candidates[0].id;
+            used.add(candidates[0].id);
+            changed = true;
+        }
+        if (!changed)
+            return recurring;
+        return { ...recurring, paymentsByMonth };
+    });
+}
+//# sourceMappingURL=recurring.js.map

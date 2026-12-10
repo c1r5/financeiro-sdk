@@ -1,0 +1,341 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "forecast-value",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"forecast",
+			"add",
+			"--type",
+			"expense",
+			"--frequency",
+			"daily",
+			"--name",
+			"Lunch",
+			"--amount",
+			"3000",
+			"--date",
+			"2026-12-07",
+			"--weekdays",
+			"1",
+			"--category",
+			"alimentacao",
+			"--account",
+			"$checking"
+		],
+		[
+			"forecast",
+			"edit",
+			"--id",
+			"$lunch",
+			"--date",
+			"2026-12-07",
+			"--amount",
+			"6000"
+		],
+		[
+			"forecast",
+			"pay",
+			"--id",
+			"$lunch",
+			"--date",
+			"2026-12-07"
+		],
+		[
+			"forecast",
+			"add",
+			"--type",
+			"expense",
+			"--frequency",
+			"monthly",
+			"--name",
+			"Gym",
+			"--amount",
+			"12000",
+			"--date",
+			"2026-12-18",
+			"--category",
+			"assinaturas",
+			"--account",
+			"$checking"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2026-12-07",
+				"description": "Lunch",
+				"type": "expense",
+				"amount": 6000,
+				"category": "alimentacao",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"forecasts": [
+			{
+				"id": "fc_1",
+				"name": "Gym",
+				"amount": 12000,
+				"type": "expense",
+				"frequency": "monthly",
+				"weekdays": null,
+				"endsOn": null,
+				"statusByDay": "{}",
+				"paymentsByDay": "{}",
+				"amountsByDay": "{}",
+				"excludedDates": "[]",
+				"date": "2026-12-18",
+				"category": "assinaturas",
+				"accountId": "acc_1"
+			},
+			{
+				"id": "fc_2",
+				"name": "Lunch",
+				"amount": 3000,
+				"type": "expense",
+				"frequency": "daily",
+				"weekdays": "[1]",
+				"endsOn": null,
+				"statusByDay": "{\"2026-12-07\":\"paid\"}",
+				"paymentsByDay": "{\"2026-12-07\":\"txn_2\"}",
+				"amountsByDay": "{\"2026-12-07\":6000}",
+				"excludedDates": "[]",
+				"date": "2026-12-07",
+				"category": "alimentacao",
+				"accountId": "acc_1"
+			}
+		],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"basis": "cash",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-15",
+				"cycle 2026-12-05 2027-01-04 21",
+				"basis cash",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 12000",
+				"spent 6000",
+				"remaining 682000",
+				"daily-limit 32476",
+				"commitments",
+				"2026-12-18 forecast 12000 assinaturas Gym fc_1",
+				"expenses",
+				"2026-12-07 transaction 6000 alimentacao Lunch txn_2",
+				"debts"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-15",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 21,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash",
+				"committed": 12000,
+				"spent": 6000,
+				"spentCash": 6000,
+				"spentCard": 0,
+				"remaining": 682000,
+				"warnings": [],
+				"commitments": [
+					{
+						"date": "2026-12-18",
+						"name": "Gym",
+						"amount": 12000,
+						"category": "assinaturas",
+						"source": "forecast",
+						"id": "fc_1"
+					}
+				],
+				"expenses": [
+					{
+						"date": "2026-12-07",
+						"description": "Lunch",
+						"amount": 6000,
+						"category": "alimentacao",
+						"source": "transaction",
+						"id": "txn_2"
+					}
+				]
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"basis": "cash+card",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-15",
+				"cycle 2026-12-05 2027-01-04 21",
+				"basis cash+card",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 12000",
+				"spent 6000",
+				"remaining 682000",
+				"daily-limit 32476",
+				"commitments",
+				"2026-12-18 forecast 12000 assinaturas Gym fc_1",
+				"expenses",
+				"2026-12-07 transaction 6000 alimentacao Lunch txn_2",
+				"debts"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-15",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2027-01-04",
+					"daysRemaining": 21,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 12000,
+				"spent": 6000,
+				"spentCash": 6000,
+				"spentCard": 0,
+				"remaining": 682000,
+				"warnings": [],
+				"commitments": [
+					{
+						"date": "2026-12-18",
+						"name": "Gym",
+						"amount": 12000,
+						"category": "assinaturas",
+						"source": "forecast",
+						"id": "fc_1"
+					}
+				],
+				"expenses": [
+					{
+						"date": "2026-12-07",
+						"description": "Lunch",
+						"amount": 6000,
+						"category": "alimentacao",
+						"source": "transaction",
+						"id": "txn_2"
+					}
+				]
+			}
+		}
+	]
+}
