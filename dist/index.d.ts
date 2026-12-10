@@ -45,6 +45,9 @@ export { categoryConsumption, unbudgetedCategories } from './budget/consumption'
 export type { CategoryBudget, CategoryConsumption, SpentLine } from './budget/consumption';
 export { budgetSummary, budgetText } from './budget/report';
 export type { BudgetSummary } from './budget/report';
+export { rolloverBalance } from './rollover/balance';
+export type { RolloverBalance, RolloverInput, RolloverMode, RolloverMonth } from './rollover/balance';
+export { sweepAmount } from './rollover/sweep';
 export { CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION, BASE_INVOICE_VALUE_DESCRIPTION, advanceReference, invoiceReferenceFor, dueDateFor, createCurrentInvoiceAdjustment, createCard, createBaseValue, findCurrentInvoiceAdjustment, findBaseValue, generateInvoice, generateSummary, listReferences, nextReference, currentReference, registerPurchase, registerInstallmentPurchase, payInvoice, registerOngoingInstallments } from './card/card';
 export type { Card, Invoice, NewCard, CardSummary } from './card/card';
 export { appliesInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';

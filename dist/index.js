@@ -24,6 +24,8 @@ export { collectCommitted, collectRealized } from './band/collect';
 export { CEILING_NEAR_PERCENT, budgetStatus } from './budget/state';
 export { categoryConsumption, unbudgetedCategories } from './budget/consumption';
 export { budgetSummary, budgetText } from './budget/report';
+export { rolloverBalance } from './rollover/balance';
+export { sweepAmount } from './rollover/sweep';
 export { CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION, BASE_INVOICE_VALUE_DESCRIPTION, advanceReference, invoiceReferenceFor, dueDateFor, createCurrentInvoiceAdjustment, createCard, createBaseValue, findCurrentInvoiceAdjustment, findBaseValue, generateInvoice, generateSummary, listReferences, nextReference, currentReference, registerPurchase, registerInstallmentPurchase, payInvoice, registerOngoingInstallments } from './card/card';
 export { appliesInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';
 export { occursInMonth, applyToSeries, countsInProjection, setDayAmount, unlinkForecastPayment, excludeOccurrence, markDayPaid, occursOnDay, revertDay, statusOnDay, amountOnDay } from './forecast/forecast';
