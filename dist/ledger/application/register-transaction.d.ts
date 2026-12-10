@@ -1,0 +1,7 @@
+import { type NewEntry } from '../domain/record-entry';
+import type { Transaction } from '../domain/transaction';
+import type { IdGenerator } from '../ports/id-generator';
+import type { Clock } from '../ports/clock';
+import type { LedgerRepository } from '../ports/ledger-repository';
+export type TransactionInput = Omit<NewEntry, 'id' | 'createdAt'>;
+export declare function registrarTransacao(repository: LedgerRepository, clock: Clock, ids: IdGenerator, input: TransactionInput): Promise<Transaction>;

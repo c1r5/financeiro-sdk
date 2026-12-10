@@ -1,0 +1,1 @@
+{"version":3,"file":"state.js","sourceRoot":"","sources":["../../src/indicators/state.ts"],"names":[],"mappings":"AAEA,MAAM,UAAU,WAAW,CAAC,WAAmB;IAC9C,IAAI,WAAW,GAAG,GAAG;QAAE,OAAO,KAAK,CAAC;IACpC,IAAI,WAAW,GAAG,EAAE;QAAE,OAAO,QAAQ,CAAC;IACtC,OAAO,OAAO,CAAC;AAChB,CAAC;AAED,MAAM,UAAU,aAAa,CAAC,aAAqB;IAClD,OAAO,OAAO,CAAC;AAChB,CAAC"}

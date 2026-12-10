@@ -1,0 +1,1 @@
+{"version":3,"file":"classify-entry.js","sourceRoot":"","sources":["../../../src/ledger/domain/classify-entry.ts"],"names":[],"mappings":"AAEA,MAAM,UAAU,SAAS,CAAC,IAAqB;IAC9C,OAAO,IAAI,KAAK,QAAQ,CAAC;AAC1B,CAAC;AAED,MAAM,UAAU,OAAO,CAAC,IAAqB;IAC5C,OAAO,IAAI,KAAK,SAAS,IAAI,IAAI,KAAK,iBAAiB,CAAC;AACzD,CAAC"}
