@@ -4,10 +4,10 @@ import type { Account } from './account';
 import type { Transaction } from './transaction';
 import { availableBalanceDelta, balanceAfterEach } from './available-balance';
 
-const CHECKING_A = 'conta_a';
-const CHECKING_B = 'conta_b';
-const SAVINGS = 'poupanca';
-const CARD = 'cartao';
+const CHECKING_A = 'acc_a';
+const CHECKING_B = 'acc_b';
+const SAVINGS = 'acc_savings';
+const CARD = 'card_x';
 
 const accounts: Account[] = [
 	{
