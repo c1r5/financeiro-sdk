@@ -31,9 +31,7 @@ export declare function createRecurring(input: {
 export declare function statusInMonth(recurring: Recurring, monthRef: string): 'scheduled' | 'paid';
 export declare function markPaid(recurring: Recurring, monthRef: string, transactionId: string): Recurring;
 export declare function markScheduled(recurring: Recurring, monthRef: string): Recurring;
-/** `null` quando o mês não tem o dia (31 em fevereiro). */
-export declare function occurrenceDate(recurring: Recurring, monthRef: string): string | null;
-export declare function appliesInMonth(recurring: Recurring, monthRef: string): boolean;
+export { dayExistsInMonth, occurrenceDate, appliesInMonth } from './occurrence';
 export declare function pendingInMonth(recurrings: Recurring[], monthRef: string): Recurring[];
 export declare function unlinkPayment(recurrings: Recurring[], transactionId: string): Recurring[];
 /**

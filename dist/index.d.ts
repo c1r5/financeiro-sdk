@@ -34,7 +34,7 @@ export { advanceMonth, utcDate, weekday, daysInMonth, parts, addDays } from './c
 export { lastDayOfMonth, monthsBetween, daysBetween, previousMonth, daysApart, daysUntil, clampDate, weekMonday, billingDays } from './calendar';
 export { CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION, BASE_INVOICE_VALUE_DESCRIPTION, advanceReference, invoiceReferenceFor, dueDateFor, createCurrentInvoiceAdjustment, createCard, createBaseValue, findCurrentInvoiceAdjustment, findBaseValue, generateInvoice, generateSummary, listReferences, nextReference, currentReference, registerPurchase, registerInstallmentPurchase, payInvoice, registerOngoingInstallments } from './card/card';
 export type { Card, Invoice, NewCard, CardSummary } from './card/card';
-export { appliesInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';
+export { appliesInMonth, dayExistsInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';
 export type { Recurring } from './recurring/recurring';
 export { occursInMonth, applyToSeries, countsInProjection, setDayAmount, unlinkForecastPayment, excludeOccurrence, markDayPaid, occursOnDay, revertDay, statusOnDay, amountOnDay } from './forecast/forecast';
 export type { Frequency, Forecast } from './forecast/forecast';
