@@ -3,6 +3,7 @@ export type { Requirement } from './contract';
 export { CivilDate } from './ledger/domain/civil-date';
 export { Money } from './ledger/domain/money';
 export { DomainError } from './ledger/domain/error';
+export type { DomainErrorCode } from './ledger/domain/error';
 export type { AccountCategory, Account, AccountType } from './ledger/domain/account';
 export type {
 	TransactionCategory,
