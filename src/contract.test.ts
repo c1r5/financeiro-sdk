@@ -11,7 +11,8 @@ test('o contrato declara exigências sem repetição', () => {
 		'cycle',
 		'band',
 		'budget',
-		'rollover'
+		'rollover',
+		'balance-after'
 	]);
 });
 
@@ -28,7 +29,7 @@ test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
 	// id desconhecido sem nunca colidir com a lista.
 	expect(conformance(['ledger', 'ledger', 'fund'])).toEqual({
 		ok: false,
-		missing: ['calendar', 'errors', 'cycle', 'band', 'budget', 'rollover']
+		missing: ['calendar', 'errors', 'cycle', 'band', 'budget', 'rollover', 'balance-after']
 	});
 	expect(
 		conformance([
@@ -40,6 +41,7 @@ test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
 			'band',
 			'budget',
 			'rollover',
+			'balance-after',
 			'fund'
 		])
 	).toEqual({
