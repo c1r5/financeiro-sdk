@@ -1,6 +1,12 @@
 import { Money } from '../ledger/domain/money';
 import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
 import { appliesInMonth } from './occurrence';
+import {
+	paidAmount,
+	validPaidOn,
+	withoutEntry,
+	type PaymentInput
+} from '../occurrence/payment';
 
 export interface Recurring {
 	id: string;
@@ -16,6 +22,10 @@ export interface Recurring {
 	active: boolean;
 	statusByMonth: Record<string, 'scheduled' | 'paid'>;
 	paymentsByMonth?: Record<string, string>;
+	/** Data efetiva do pagamento, `YYYY-MM-DD`. Só existe em mês `paid`. */
+	paidOnByMonth?: Record<string, string>;
+	/** Valor pago, magnitude em centavos. Só existe em mês `paid`, nunca expectativa. */
+	paidAmountByMonth?: Record<string, number>;
 	createdAt: string;
 }
 
@@ -57,21 +67,42 @@ export function statusInMonth(recurring: Recurring, monthRef: string): 'schedule
 export function markPaid(
 	recurring: Recurring,
 	monthRef: string,
-	transactionId: string
+	payment: PaymentInput
 ): Recurring {
+	const paidOn = validPaidOn(payment.paidOn, payment.today, recurring.startsOn);
 	return {
 		...recurring,
 		statusByMonth: { ...recurring.statusByMonth, [monthRef]: 'paid' },
-		paymentsByMonth: { ...recurring.paymentsByMonth, [monthRef]: transactionId }
+		paymentsByMonth: { ...recurring.paymentsByMonth, [monthRef]: payment.transactionId },
+		paidOnByMonth: { ...recurring.paidOnByMonth, [monthRef]: paidOn },
+		paidAmountByMonth: {
+			...recurring.paidAmountByMonth,
+			[monthRef]: paidAmount(payment.amount)
+		}
 	};
 }
 
 export function markScheduled(recurring: Recurring, monthRef: string): Recurring {
+	if (
+		recurring.statusByMonth[monthRef] === undefined &&
+		recurring.paymentsByMonth?.[monthRef] === undefined &&
+		recurring.paidOnByMonth?.[monthRef] === undefined &&
+		recurring.paidAmountByMonth?.[monthRef] === undefined
+	) {
+		return recurring;
+	}
 	const statusByMonth = { ...recurring.statusByMonth };
 	delete statusByMonth[monthRef];
 	const paymentsByMonth = { ...recurring.paymentsByMonth };
 	delete paymentsByMonth[monthRef];
-	return { ...recurring, statusByMonth, paymentsByMonth };
+	const next = { ...recurring, statusByMonth, paymentsByMonth };
+	const paidOn = withoutEntry(recurring.paidOnByMonth, monthRef);
+	if (paidOn) next.paidOnByMonth = paidOn;
+	else delete next.paidOnByMonth;
+	const paidAmount = withoutEntry(recurring.paidAmountByMonth, monthRef);
+	if (paidAmount) next.paidAmountByMonth = paidAmount;
+	else delete next.paidAmountByMonth;
+	return next;
 }
 
 export { dayExistsInMonth, occurrenceDate, appliesInMonth } from './occurrence';

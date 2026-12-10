@@ -75,6 +75,7 @@ export {
 	linkUniquePayments
 } from './recurring/recurring';
 export type { Recurring } from './recurring/recurring';
+export type { PaymentInput } from './occurrence/payment';
 export {
 	occursInMonth,
 	applyToSeries,
