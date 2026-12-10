@@ -21,6 +21,7 @@ export { lastDayOfMonth, monthsBetween, daysBetween, previousMonth, daysApart, d
 export { CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION, BASE_INVOICE_VALUE_DESCRIPTION, advanceReference, invoiceReferenceFor, dueDateFor, createCurrentInvoiceAdjustment, createCard, createBaseValue, findCurrentInvoiceAdjustment, findBaseValue, generateInvoice, generateSummary, listReferences, nextReference, currentReference, registerPurchase, registerInstallmentPurchase, payInvoice, registerOngoingInstallments } from './card/card';
 export { invoiceDueInMonth } from './card/competence';
 export { cardUsage } from './card/usage';
+export { installmentImpact } from './card/installment';
 export { appliesInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';
 export { occursInMonth, applyToSeries, countsInProjection, setDayAmount, unlinkForecastPayment, excludeOccurrence, markDayPaid, occursOnDay, revertDay, statusOnDay, amountOnDay } from './forecast/forecast';
 export { NEXT_INCOME_HORIZON_DAYS, DEFAULT_DAILY_WINDOW, applyHypotheticalSpend, crunchDate, invoiceEvents, averageDailyOneOffSpend, dailySpendAvailable, realFlowOnDay, sustainableDailyLimit, dailySpendLimit, projectBalance, nextRelevantIncome, summarizeFlow, availableBalanceUntil } from './projection/projection';
