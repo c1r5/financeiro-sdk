@@ -1,0 +1,17 @@
+{
+	"scenario": "none-default-cap",
+	"mode": "none",
+	"baseCeiling": 60000,
+	"startMonth": "2026-10",
+	"asOfMonth": "2026-12",
+	"history": [
+		{ "month": "2026-10", "spent": 50000, "committed": 0 },
+		{ "month": "2026-11", "spent": 72000, "committed": 0 },
+		{ "month": "2026-12", "spent": 40000, "committed": 0 }
+	],
+	"months": [
+		{ "month": "2026-10", "carryIn": 0, "available": 60000, "carryOut": 0 },
+		{ "month": "2026-11", "carryIn": 0, "available": 60000, "carryOut": 0 },
+		{ "month": "2026-12", "carryIn": 0, "available": 60000, "carryOut": 0 }
+	]
+}

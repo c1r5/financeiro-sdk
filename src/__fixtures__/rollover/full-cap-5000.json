@@ -1,0 +1,18 @@
+{
+	"scenario": "full-cap-5000",
+	"mode": "full",
+	"baseCeiling": 60000,
+	"cap": 5000,
+	"startMonth": "2026-10",
+	"asOfMonth": "2026-12",
+	"history": [
+		{ "month": "2026-10", "spent": 40000, "committed": 0 },
+		{ "month": "2026-11", "spent": 40000, "committed": 0 },
+		{ "month": "2026-12", "spent": 40000, "committed": 0 }
+	],
+	"months": [
+		{ "month": "2026-10", "carryIn": 0, "available": 60000, "carryOut": 20000 },
+		{ "month": "2026-11", "carryIn": 5000, "available": 65000, "carryOut": 25000 },
+		{ "month": "2026-12", "carryIn": 5000, "available": 65000, "carryOut": 25000 }
+	]
+}

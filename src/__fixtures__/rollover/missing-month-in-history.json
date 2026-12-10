@@ -1,0 +1,16 @@
+{
+	"scenario": "missing-month-in-history",
+	"mode": "surplus",
+	"baseCeiling": 60000,
+	"startMonth": "2026-10",
+	"asOfMonth": "2026-12",
+	"history": [
+		{ "month": "2026-10", "spent": 50000, "committed": 0 },
+		{ "month": "2026-12", "spent": 50000, "committed": 0 }
+	],
+	"months": [
+		{ "month": "2026-10", "carryIn": 0, "available": 60000, "carryOut": 10000 },
+		{ "month": "2026-11", "carryIn": 10000, "available": 70000, "carryOut": 70000 },
+		{ "month": "2026-12", "carryIn": 60000, "available": 120000, "carryOut": 70000 }
+	]
+}
