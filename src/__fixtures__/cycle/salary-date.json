@@ -1,0 +1,470 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "salary-date",
+	"seed": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Cash",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--category",
+			"salario"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"expense",
+			"--name",
+			"Rent",
+			"--amount",
+			"200000",
+			"--day",
+			"10",
+			"--start",
+			"2020-01-01",
+			"--category",
+			"moradia"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Cash",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"cardId": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "rec_2",
+				"name": "Rent",
+				"category": "moradia",
+				"type": "expense",
+				"expectedAmount": 200000,
+				"dueDay": 10,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-01",
+			"flags": [
+				"--salary-date",
+				"2026-12-01"
+			],
+			"daily": {
+				"envelope": {
+					"ok": true,
+					"version": "v1",
+					"data": {
+						"month": "2026-12",
+						"asOf": "2026-12-01",
+						"currency": "BRL",
+						"cycle": {
+							"start": "2026-12-01",
+							"end": "2027-01-04",
+							"daysRemaining": 35,
+							"includesToday": true
+						},
+						"basis": "cash+card",
+						"income": {
+							"amount": 1000000,
+							"source": "actual"
+						},
+						"general": {
+							"percent": 70,
+							"ceiling": 700000
+						},
+						"committed": 200000,
+						"spent": 0,
+						"spentCash": 0,
+						"spentCard": 0,
+						"remaining": 500000,
+						"dailyLimit": 14285,
+						"debts": {
+							"total": 0,
+							"ceiling": 200000,
+							"excess": 0
+						},
+						"reserve": {
+							"contributed": 0,
+							"ceiling": 100000,
+							"excess": 0
+						},
+						"netRemaining": 500000,
+						"dailyLimitNet": 14285,
+						"warnings": []
+					}
+				},
+				"lines": [
+					"month 2026-12",
+					"asOf 2026-12-01",
+					"cycle 2026-12-01 2027-01-04 35",
+					"income 1000000 actual",
+					"general 70 700000",
+					"committed 200000",
+					"spent 0",
+					"remaining 500000",
+					"daily-limit 14285"
+				]
+			},
+			"division": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"general": 700000,
+					"debts": 200000,
+					"reserve": 100000,
+					"income": 1000000,
+					"saved": 0
+				}
+			},
+			"overview": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"month": "2026-12",
+					"asOf": "2026-12-10",
+					"currency": "BRL",
+					"available": 1000000,
+					"accounts": [
+						{
+							"name": "Cash",
+							"type": "checking",
+							"balance": 1000000,
+							"category": null
+						}
+					],
+					"cards": [],
+					"recurringPending": [
+						{
+							"name": "Salary",
+							"amount": 1000000,
+							"dueDay": 5,
+							"category": "salario"
+						},
+						{
+							"name": "Rent",
+							"amount": 200000,
+							"dueDay": 10,
+							"category": "moradia"
+						}
+					],
+					"split": {
+						"general": 70,
+						"debts": 20,
+						"reserve": 10,
+						"margin": 10000
+					},
+					"alerts": []
+				}
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"flags": [
+				"--salary-date",
+				"2026-12-01"
+			],
+			"daily": {
+				"envelope": {
+					"ok": true,
+					"version": "v1",
+					"data": {
+						"month": "2026-12",
+						"asOf": "2026-12-15",
+						"currency": "BRL",
+						"cycle": {
+							"start": "2026-12-01",
+							"end": "2027-01-04",
+							"daysRemaining": 21,
+							"includesToday": true
+						},
+						"basis": "cash+card",
+						"income": {
+							"amount": 1000000,
+							"source": "actual"
+						},
+						"general": {
+							"percent": 70,
+							"ceiling": 700000
+						},
+						"committed": 200000,
+						"spent": 0,
+						"spentCash": 0,
+						"spentCard": 0,
+						"remaining": 500000,
+						"dailyLimit": 23809,
+						"debts": {
+							"total": 0,
+							"ceiling": 200000,
+							"excess": 0
+						},
+						"reserve": {
+							"contributed": 0,
+							"ceiling": 100000,
+							"excess": 0
+						},
+						"netRemaining": 500000,
+						"dailyLimitNet": 23809,
+						"warnings": []
+					}
+				},
+				"lines": [
+					"month 2026-12",
+					"asOf 2026-12-15",
+					"cycle 2026-12-01 2027-01-04 21",
+					"income 1000000 actual",
+					"general 70 700000",
+					"committed 200000",
+					"spent 0",
+					"remaining 500000",
+					"daily-limit 23809"
+				]
+			},
+			"division": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"general": 700000,
+					"debts": 200000,
+					"reserve": 100000,
+					"income": 1000000,
+					"saved": 0
+				}
+			},
+			"overview": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"month": "2026-12",
+					"asOf": "2026-12-10",
+					"currency": "BRL",
+					"available": 1000000,
+					"accounts": [
+						{
+							"name": "Cash",
+							"type": "checking",
+							"balance": 1000000,
+							"category": null
+						}
+					],
+					"cards": [],
+					"recurringPending": [
+						{
+							"name": "Salary",
+							"amount": 1000000,
+							"dueDay": 5,
+							"category": "salario"
+						},
+						{
+							"name": "Rent",
+							"amount": 200000,
+							"dueDay": 10,
+							"category": "moradia"
+						}
+					],
+					"split": {
+						"general": 70,
+						"debts": 20,
+						"reserve": 10,
+						"margin": 10000
+					},
+					"alerts": []
+				}
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-31",
+			"flags": [
+				"--salary-date",
+				"2026-12-01"
+			],
+			"daily": {
+				"envelope": {
+					"ok": true,
+					"version": "v1",
+					"data": {
+						"month": "2026-12",
+						"asOf": "2026-12-31",
+						"currency": "BRL",
+						"cycle": {
+							"start": "2026-12-01",
+							"end": "2027-01-04",
+							"daysRemaining": 5,
+							"includesToday": true
+						},
+						"basis": "cash+card",
+						"income": {
+							"amount": 1000000,
+							"source": "actual"
+						},
+						"general": {
+							"percent": 70,
+							"ceiling": 700000
+						},
+						"committed": 200000,
+						"spent": 0,
+						"spentCash": 0,
+						"spentCard": 0,
+						"remaining": 500000,
+						"dailyLimit": 100000,
+						"debts": {
+							"total": 0,
+							"ceiling": 200000,
+							"excess": 0
+						},
+						"reserve": {
+							"contributed": 0,
+							"ceiling": 100000,
+							"excess": 0
+						},
+						"netRemaining": 500000,
+						"dailyLimitNet": 100000,
+						"warnings": []
+					}
+				},
+				"lines": [
+					"month 2026-12",
+					"asOf 2026-12-31",
+					"cycle 2026-12-01 2027-01-04 5",
+					"income 1000000 actual",
+					"general 70 700000",
+					"committed 200000",
+					"spent 0",
+					"remaining 500000",
+					"daily-limit 100000"
+				]
+			},
+			"division": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"general": 700000,
+					"debts": 200000,
+					"reserve": 100000,
+					"income": 1000000,
+					"saved": 0
+				}
+			},
+			"overview": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"month": "2026-12",
+					"asOf": "2026-12-10",
+					"currency": "BRL",
+					"available": 1000000,
+					"accounts": [
+						{
+							"name": "Cash",
+							"type": "checking",
+							"balance": 1000000,
+							"category": null
+						}
+					],
+					"cards": [],
+					"recurringPending": [
+						{
+							"name": "Salary",
+							"amount": 1000000,
+							"dueDay": 5,
+							"category": "salario"
+						},
+						{
+							"name": "Rent",
+							"amount": 200000,
+							"dueDay": 10,
+							"category": "moradia"
+						}
+					],
+					"split": {
+						"general": 70,
+						"debts": 20,
+						"reserve": 10,
+						"margin": 10000
+					},
+					"alerts": []
+				}
+			}
+		}
+	]
+}

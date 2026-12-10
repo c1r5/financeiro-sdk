@@ -1,0 +1,251 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "salary-date-without-income",
+	"seed": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Cash",
+			"--balance",
+			"0"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Cash",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [],
+		"recurrings": [],
+		"forecasts": [],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"flags": [
+				"--salary-date",
+				"2026-12-01"
+			],
+			"daily": {
+				"envelope": {
+					"ok": true,
+					"version": "v1",
+					"data": {
+						"month": "2026-12",
+						"asOf": "2026-12-15",
+						"currency": "BRL",
+						"cycle": {
+							"start": "2026-12-01",
+							"end": "2026-12-31",
+							"daysRemaining": 17,
+							"includesToday": true
+						},
+						"basis": "cash+card",
+						"income": {
+							"amount": 0,
+							"source": "actual"
+						},
+						"general": {
+							"percent": 70,
+							"ceiling": 0
+						},
+						"committed": 0,
+						"spent": 0,
+						"spentCash": 0,
+						"spentCard": 0,
+						"remaining": 0,
+						"dailyLimit": 0,
+						"debts": {
+							"total": 0,
+							"ceiling": 0,
+							"excess": 0
+						},
+						"reserve": {
+							"contributed": 0,
+							"ceiling": 0,
+							"excess": 0
+						},
+						"netRemaining": 0,
+						"dailyLimitNet": 0,
+						"warnings": [
+							"no_income",
+							"no_next_income"
+						]
+					}
+				},
+				"lines": [
+					"month 2026-12",
+					"asOf 2026-12-15",
+					"cycle 2026-12-01 2026-12-31 17",
+					"income 0 actual",
+					"general 70 0",
+					"committed 0",
+					"spent 0",
+					"remaining 0",
+					"daily-limit 0",
+					"warning no_income",
+					"warning no_next_income"
+				]
+			},
+			"division": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"general": 0,
+					"debts": 0,
+					"reserve": 0,
+					"income": 0,
+					"saved": 0
+				}
+			},
+			"overview": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"month": "2026-12",
+					"asOf": "2026-12-10",
+					"currency": "BRL",
+					"available": 0,
+					"accounts": [
+						{
+							"name": "Cash",
+							"type": "checking",
+							"balance": 0,
+							"category": null
+						}
+					],
+					"cards": [],
+					"recurringPending": [],
+					"split": {
+						"general": 70,
+						"debts": 20,
+						"reserve": 10,
+						"margin": 10000
+					},
+					"alerts": []
+				}
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-31",
+			"flags": [
+				"--salary-date",
+				"2026-12-01"
+			],
+			"daily": {
+				"envelope": {
+					"ok": true,
+					"version": "v1",
+					"data": {
+						"month": "2026-12",
+						"asOf": "2026-12-31",
+						"currency": "BRL",
+						"cycle": {
+							"start": "2026-12-01",
+							"end": "2026-12-31",
+							"daysRemaining": 1,
+							"includesToday": true
+						},
+						"basis": "cash+card",
+						"income": {
+							"amount": 0,
+							"source": "actual"
+						},
+						"general": {
+							"percent": 70,
+							"ceiling": 0
+						},
+						"committed": 0,
+						"spent": 0,
+						"spentCash": 0,
+						"spentCard": 0,
+						"remaining": 0,
+						"dailyLimit": 0,
+						"debts": {
+							"total": 0,
+							"ceiling": 0,
+							"excess": 0
+						},
+						"reserve": {
+							"contributed": 0,
+							"ceiling": 0,
+							"excess": 0
+						},
+						"netRemaining": 0,
+						"dailyLimitNet": 0,
+						"warnings": [
+							"no_income",
+							"no_next_income"
+						]
+					}
+				},
+				"lines": [
+					"month 2026-12",
+					"asOf 2026-12-31",
+					"cycle 2026-12-01 2026-12-31 1",
+					"income 0 actual",
+					"general 70 0",
+					"committed 0",
+					"spent 0",
+					"remaining 0",
+					"daily-limit 0",
+					"warning no_income",
+					"warning no_next_income"
+				]
+			},
+			"division": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"general": 0,
+					"debts": 0,
+					"reserve": 0,
+					"income": 0,
+					"saved": 0
+				}
+			},
+			"overview": {
+				"ok": true,
+				"version": "v1",
+				"data": {
+					"month": "2026-12",
+					"asOf": "2026-12-10",
+					"currency": "BRL",
+					"available": 0,
+					"accounts": [
+						{
+							"name": "Cash",
+							"type": "checking",
+							"balance": 0,
+							"category": null
+						}
+					],
+					"cards": [],
+					"recurringPending": [],
+					"split": {
+						"general": 70,
+						"debts": 20,
+						"reserve": 10,
+						"margin": 10000
+					},
+					"alerts": []
+				}
+			}
+		}
+	]
+}
