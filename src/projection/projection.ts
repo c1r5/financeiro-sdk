@@ -4,12 +4,7 @@ import { isExpense } from '../ledger/domain/classify-entry';
 import type { Account } from '../ledger/domain/account';
 import type { Transaction } from '../ledger/domain/transaction';
 import { countsInProjection, amountOnDay, type Forecast } from '../forecast/forecast';
-import {
-	appliesInMonth,
-	occurrenceDate,
-	statusInMonth,
-	type Recurring
-} from '../recurring/recurring';
+import { occurrenceDate, statusInMonth, type Recurring } from '../recurring/recurring';
 
 export const DEFAULT_DAILY_WINDOW = 60;
 export const NEXT_INCOME_HORIZON_DAYS = 62;
@@ -133,7 +128,7 @@ export function projectBalance(params: {
 
 		for (const rec of activeRecurrings) {
 			const recurringDate = occurrenceDate(rec, monthRef);
-			if (!recurringDate || !appliesInMonth(rec, monthRef)) continue;
+			if (!recurringDate) continue;
 			if (statusInMonth(rec, monthRef) !== 'scheduled') continue;
 			const effectiveDate = recurringDate < startsOn ? startsOn : recurringDate;
 			if (effectiveDate !== dateStr) continue;
@@ -332,10 +327,10 @@ export function averageDailyOneOffSpend(params: {
 	for (const rec of recurrings) {
 		if (rec.cardId || rec.type !== 'expense' || !checkingAccounts.has(rec.accountId)) continue;
 		for (const monthRef of touchedMonths) {
-			if (!appliesInMonth(rec, monthRef)) continue;
-			if (statusInMonth(rec, monthRef) !== 'paid') continue;
 			const recurringDate = occurrenceDate(rec, monthRef);
-			if (!recurringDate || recurringDate < startsOn || recurringDate > endsOn) continue;
+			if (!recurringDate) continue;
+			if (statusInMonth(rec, monthRef) !== 'paid') continue;
+			if (recurringDate < startsOn || recurringDate > endsOn) continue;
 			paidRecurringsTotal += rec.expectedAmount;
 		}
 	}
