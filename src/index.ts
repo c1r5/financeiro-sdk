@@ -55,6 +55,12 @@ export { BAND_CATEGORIES, isBandCategory } from './band/basis';
 export type { SpendingBasis } from './band/basis';
 export { collectCommitted, collectRealized } from './band/collect';
 export type { BandCommitment, BandExpense, BandInput, BandItemSource } from './band/collect';
+export { CEILING_NEAR_PERCENT, budgetStatus } from './budget/state';
+export type { BudgetStatus } from './budget/state';
+export { categoryConsumption, unbudgetedCategories } from './budget/consumption';
+export type { CategoryBudget, CategoryConsumption, SpentLine } from './budget/consumption';
+export { budgetSummary, budgetText } from './budget/report';
+export type { BudgetSummary } from './budget/report';
 export {
 	CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION,
 	BASE_INVOICE_VALUE_DESCRIPTION,
