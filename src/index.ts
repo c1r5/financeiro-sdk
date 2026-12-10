@@ -64,6 +64,8 @@ export type { BudgetSummary } from './budget/report';
 export { rolloverBalance } from './rollover/balance';
 export type { RolloverBalance, RolloverInput, RolloverMode, RolloverMonth } from './rollover/balance';
 export { sweepAmount } from './rollover/sweep';
+export { fundAccrual, fundSpend, possibleDuplicate } from './fund/fund';
+export type { Fund, FundMovement } from './fund/fund';
 export { bucket, dailyLimit, excess } from './limit/daily';
 export { netLimit } from './limit/net';
 export { limitWarnings } from './limit/warnings';
