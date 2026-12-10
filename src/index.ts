@@ -42,6 +42,16 @@ export type { AccountOpening } from './account/account';
 export { advanceMonth, utcDate, weekday, daysInMonth, parts, addDays } from './calendar';
 export { lastDayOfMonth, monthsBetween, daysBetween, previousMonth, daysApart, daysUntil, clampDate, weekMonday, billingDays } from './calendar';
 export {
+	baseIncome,
+	cardWindow,
+	nextSalaryDate,
+	openingIncome,
+	resolveCycle,
+	salaryCalendar,
+	salaryDatesInMonth
+} from './cycle/resolve';
+export type { BaseIncome, Cycle, CycleInput, IncomeSource } from './cycle/resolve';
+export {
 	CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION,
 	BASE_INVOICE_VALUE_DESCRIPTION,
 	advanceReference,
