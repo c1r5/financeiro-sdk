@@ -1,6 +1,7 @@
 import { daysInMonth, parts } from '../calendar';
 import { isExcluded, withinWindow } from '../occurrence/window';
 import { matchesWeekdays } from '../occurrence/weekday';
+import { paidAmount, validPaidOn, withoutEntry } from '../occurrence/payment';
 export function amountOnDay(forecast, date) {
     if (forecast.frequency !== 'daily')
         return forecast.amount;
@@ -81,19 +82,39 @@ export function applyToSeries(original, edited) {
     delete series.amountsByDay;
     return series;
 }
-export function markDayPaid(forecast, date, transactionId) {
+export function markDayPaid(forecast, date, payment) {
+    const paidOn = validPaidOn(payment.paidOn, payment.today, date);
     return {
         ...forecast,
         statusByDay: { ...forecast.statusByDay, [date]: 'paid' },
-        paymentsByDay: { ...forecast.paymentsByDay, [date]: transactionId }
+        paymentsByDay: { ...forecast.paymentsByDay, [date]: payment.transactionId },
+        paidOnByDay: { ...forecast.paidOnByDay, [date]: paidOn },
+        paidAmountByDay: { ...forecast.paidAmountByDay, [date]: paidAmount(payment.amount) }
     };
 }
 export function revertDay(forecast, date) {
+    if (forecast.statusByDay?.[date] === undefined &&
+        forecast.paymentsByDay?.[date] === undefined &&
+        forecast.paidOnByDay?.[date] === undefined &&
+        forecast.paidAmountByDay?.[date] === undefined) {
+        return forecast;
+    }
     const statusByDay = { ...forecast.statusByDay };
     const paymentsByDay = { ...forecast.paymentsByDay };
     delete statusByDay[date];
     delete paymentsByDay[date];
-    return { ...forecast, statusByDay, paymentsByDay };
+    const next = { ...forecast, statusByDay, paymentsByDay };
+    const paidOn = withoutEntry(forecast.paidOnByDay, date);
+    if (paidOn)
+        next.paidOnByDay = paidOn;
+    else
+        delete next.paidOnByDay;
+    const paidAmount = withoutEntry(forecast.paidAmountByDay, date);
+    if (paidAmount)
+        next.paidAmountByDay = paidAmount;
+    else
+        delete next.paidAmountByDay;
+    return next;
 }
 export function unlinkForecastPayment(forecasts, transactionId) {
     let changed = false;

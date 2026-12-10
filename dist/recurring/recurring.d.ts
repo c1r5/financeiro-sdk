@@ -1,4 +1,5 @@
 import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
+import { type PaymentInput } from '../occurrence/payment';
 export interface Recurring {
     id: string;
     name: string;
@@ -13,6 +14,10 @@ export interface Recurring {
     active: boolean;
     statusByMonth: Record<string, 'scheduled' | 'paid'>;
     paymentsByMonth?: Record<string, string>;
+    /** Data efetiva do pagamento, `YYYY-MM-DD`. Só existe em mês `paid`. */
+    paidOnByMonth?: Record<string, string>;
+    /** Valor pago, magnitude em centavos. Só existe em mês `paid`, nunca expectativa. */
+    paidAmountByMonth?: Record<string, number>;
     createdAt: string;
 }
 export declare function createRecurring(input: {
@@ -29,7 +34,7 @@ export declare function createRecurring(input: {
     cardId?: string;
 }): Recurring;
 export declare function statusInMonth(recurring: Recurring, monthRef: string): 'scheduled' | 'paid';
-export declare function markPaid(recurring: Recurring, monthRef: string, transactionId: string): Recurring;
+export declare function markPaid(recurring: Recurring, monthRef: string, payment: PaymentInput): Recurring;
 export declare function markScheduled(recurring: Recurring, monthRef: string): Recurring;
 export { dayExistsInMonth, occurrenceDate, appliesInMonth } from './occurrence';
 export declare function pendingInMonth(recurrings: Recurring[], monthRef: string): Recurring[];

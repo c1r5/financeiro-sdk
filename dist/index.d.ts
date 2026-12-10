@@ -36,6 +36,7 @@ export { CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION, BASE_INVOICE_VALUE_DESCRIPTION,
 export type { Card, Invoice, NewCard, CardSummary } from './card/card';
 export { appliesInMonth, dayExistsInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';
 export type { Recurring } from './recurring/recurring';
+export type { PaymentInput } from './occurrence/payment';
 export { occursInMonth, applyToSeries, countsInProjection, setDayAmount, unlinkForecastPayment, excludeOccurrence, markDayPaid, occursOnDay, revertDay, statusOnDay, amountOnDay } from './forecast/forecast';
 export type { Frequency, Forecast } from './forecast/forecast';
 export { NEXT_INCOME_HORIZON_DAYS, DEFAULT_DAILY_WINDOW, applyHypotheticalSpend, crunchDate, invoiceEvents, averageDailyOneOffSpend, dailySpendAvailable, realFlowOnDay, sustainableDailyLimit, dailySpendLimit, projectBalance, nextRelevantIncome, summarizeFlow, availableBalanceUntil } from './projection/projection';
