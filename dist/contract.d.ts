@@ -5,7 +5,7 @@
  * acrescenta o próprio id.
  */
 export declare const CONTRACT = 2;
-export declare const REQUIREMENTS: readonly ["ledger", "calendar", "errors", "recurring-occurrence"];
+export declare const REQUIREMENTS: readonly ["ledger", "calendar", "errors", "recurring-occurrence", "forecast"];
 export type Requirement = (typeof REQUIREMENTS)[number];
 export declare function conformance(covered: readonly string[]): {
     ok: boolean;

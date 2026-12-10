@@ -1,4 +1,6 @@
-import { weekday, daysInMonth, parts } from '../calendar';
+import { daysInMonth, parts } from '../calendar';
+import { isExcluded, withinWindow } from '../occurrence/window';
+import { matchesWeekdays } from '../occurrence/weekday';
 export function amountOnDay(forecast, date) {
     if (forecast.frequency !== 'daily')
         return forecast.amount;
@@ -8,18 +10,17 @@ export function amountOnDay(forecast, date) {
 export function occursOnDay(forecast, date) {
     if (forecast.frequency === 'once')
         return date === forecast.date;
-    if (forecast.excludedDates?.includes(date))
+    if (isExcluded(date, forecast.excludedDates))
         return false;
     if (forecast.frequency === 'monthly') {
-        if (date < forecast.date)
-            return false;
-        if (forecast.endsOn && date > forecast.endsOn)
+        if (!withinWindow(date, forecast.date, forecast.endsOn))
             return false;
         return parts(date).day === parts(forecast.date).day;
     }
-    if (date < forecast.date)
+    // Diário nunca teve limite superior: `endsOn` é ignorado nesse ramo.
+    if (!withinWindow(date, forecast.date, undefined))
         return false;
-    return (forecast.weekdays ?? []).includes(weekday(date));
+    return matchesWeekdays(date, forecast.weekdays);
 }
 /**
  * Entra no saldo projetado. Pontual vencida conta em `startsOn`.
@@ -55,9 +56,9 @@ export function occursInMonth(forecast, monthRef) {
         if (day > daysInMonth(year, month))
             return false;
         const occurrence = `${monthRef}-${forecast.date.slice(-2)}`;
-        if (forecast.endsOn && occurrence > forecast.endsOn)
+        if (!withinWindow(occurrence, forecast.date, forecast.endsOn))
             return false;
-        if (forecast.excludedDates?.includes(occurrence))
+        if (isExcluded(occurrence, forecast.excludedDates))
             return false;
         return true;
     }
