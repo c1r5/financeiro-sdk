@@ -1,9 +1,9 @@
 import { CivilDate } from './civil-date';
 /**
  * Saldo de cada conta ativa. Linha com `date` posterior a `today` permanece no
- * razão e não entra neste saldo. `gasto-cartao` não posta em conta bancária.
+ * razão e não entra neste saldo. `card-expense` não posta em conta bancária.
  */
-export function calcularSaldos(accounts, transactions, today) {
+export function calculateBalances(accounts, transactions, today) {
     const limit = CivilDate.from(today);
     const balanceMap = new Map();
     for (const account of accounts) {

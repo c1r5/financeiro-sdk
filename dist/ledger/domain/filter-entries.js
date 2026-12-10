@@ -1,12 +1,12 @@
-export function filtrarPorMes(transactions, month, year) {
+export function filterByMonth(transactions, month, year) {
     const monthStr = String(month).padStart(2, '0');
     const prefix = `${year}-${monthStr}`;
     return transactions.filter((t) => t.date.startsWith(prefix));
 }
-export function filtrarPorTipo(transactions, type) {
+export function filterByType(transactions, type) {
     return transactions.filter((t) => t.type === type);
 }
-export function buscar(transactions, search) {
+export function searchEntries(transactions, search) {
     const searchLower = search.toLowerCase();
     return transactions.filter((t) => t.description.toLowerCase().includes(searchLower) ||
         t.category.toLowerCase().includes(searchLower));

@@ -1,7 +1,7 @@
-import { calcularSaldos } from '../domain/calculate-balances';
-export async function consultarSaldos(repository, clock) {
-    const accounts = await repository.listarContas();
-    const transactions = await repository.listarTransacoes();
-    return calcularSaldos(accounts, transactions, clock.today());
+import { calculateBalances } from '../domain/calculate-balances';
+export async function queryBalances(repository, clock) {
+    const accounts = await repository.listAccounts();
+    const transactions = await repository.listTransactions();
+    return calculateBalances(accounts, transactions, clock.today());
 }
 //# sourceMappingURL=query-balances.js.map

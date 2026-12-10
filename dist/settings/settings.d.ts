@@ -8,4 +8,4 @@ export interface Settings {
     split: IncomeSplit;
     safetyMargin: number;
 }
-export declare function validarConfiguracao(settings: Settings): Settings;
+export declare function validateSettings(settings: Settings): Settings;

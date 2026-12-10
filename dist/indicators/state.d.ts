@@ -1,3 +1,3 @@
 export type HealthState = 'green' | 'yellow' | 'red';
-export declare function estadoDoUso(usedPercent: number): HealthState;
-export declare function estadoDoSaldo(_balanceCents: number): HealthState;
+export declare function usageState(usedPercent: number): HealthState;
+export declare function balanceState(_balanceCents: number): HealthState;

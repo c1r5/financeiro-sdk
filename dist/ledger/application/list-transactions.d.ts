@@ -6,4 +6,4 @@ export interface TransactionFilter {
     type?: TransactionType;
     text?: string;
 }
-export declare function listarTransacoes(repository: LedgerRepository, filter?: TransactionFilter): Promise<Transaction[]>;
+export declare function listTransactions(repository: LedgerRepository, filter?: TransactionFilter): Promise<Transaction[]>;

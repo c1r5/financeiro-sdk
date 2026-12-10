@@ -15,20 +15,20 @@ export interface Forecast {
     date: string;
     category?: TransactionCategory;
 }
-export declare function valorNoDia(forecast: Forecast, date: string): number;
+export declare function amountOnDay(forecast: Forecast, date: string): number;
 /** Ocorrência de calendário. Dia pago continua na série; dia excluído não. */
-export declare function ocorreNoDia(forecast: Forecast, date: string): boolean;
+export declare function occursOnDay(forecast: Forecast, date: string): boolean;
 /**
  * Entra no saldo projetado. Pontual vencida conta em `startsOn`.
  * Diário já pago não entra de novo.
  */
-export declare function contaNaProjecao(forecast: Forecast, date: string, startsOn: string): boolean;
-export declare function statusNoDia(forecast: Forecast, date: string, today: string): 'paid' | 'scheduled' | 'overdue' | null;
+export declare function countsInProjection(forecast: Forecast, date: string, startsOn: string): boolean;
+export declare function statusOnDay(forecast: Forecast, date: string, today: string): 'paid' | 'scheduled' | 'overdue' | null;
 /** Diário fica de fora: não é um valor mensal único. */
-export declare function aplicavelNoMes(forecast: Forecast, monthRef: string): boolean;
-export declare function excluirOcorrencia(forecast: Forecast, date: string): Forecast;
-export declare function definirValorDoDia(forecast: Forecast, date: string, amount: number): Forecast;
-export declare function aplicarASerie(original: Forecast, edited: Forecast): Forecast;
-export declare function marcarDiaPago(forecast: Forecast, date: string, transactionId: string): Forecast;
-export declare function reverterDia(forecast: Forecast, date: string): Forecast;
-export declare function desvincularPagamento(forecasts: Forecast[], transactionId: string): Forecast[];
+export declare function occursInMonth(forecast: Forecast, monthRef: string): boolean;
+export declare function excludeOccurrence(forecast: Forecast, date: string): Forecast;
+export declare function setDayAmount(forecast: Forecast, date: string, amount: number): Forecast;
+export declare function applyToSeries(original: Forecast, edited: Forecast): Forecast;
+export declare function markDayPaid(forecast: Forecast, date: string, transactionId: string): Forecast;
+export declare function revertDay(forecast: Forecast, date: string): Forecast;
+export declare function unlinkForecastPayment(forecasts: Forecast[], transactionId: string): Forecast[];

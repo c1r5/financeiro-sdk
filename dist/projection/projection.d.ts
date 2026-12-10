@@ -3,8 +3,8 @@ import type { Account } from '../ledger/domain/account';
 import type { Transaction } from '../ledger/domain/transaction';
 import { type Forecast } from '../forecast/forecast';
 import { type Recurring } from '../recurring/recurring';
-export declare const JANELA_GASTO_DIARIO_PADRAO = 60;
-export declare const HORIZONTE_PROXIMA_ENTRADA_DIAS = 62;
+export declare const DEFAULT_DAILY_WINDOW = 60;
+export declare const NEXT_INCOME_HORIZON_DAYS = 62;
 export interface ProjectionEvent {
     name: string;
     amount: number;
@@ -33,7 +33,7 @@ export interface InvoiceEvent {
     cardId: string;
     invoiceReference: string;
 }
-export declare function projetarSaldo(params: {
+export declare function projectBalance(params: {
     currentBalance: number;
     transactions: Transaction[];
     accounts: Account[];
@@ -44,30 +44,30 @@ export declare function projetarSaldo(params: {
     forecasts?: Forecast[];
     retroactiveDays?: number;
 }): ProjectedDay[];
-export declare function calcularEventosFatura(params: {
+export declare function invoiceEvents(params: {
     cards: Card[];
     transactions: Transaction[];
     today: string;
     endDateStr?: string;
 }): InvoiceEvent[];
-export declare function calcularGastoDiarioDisponivel(days: ProjectedDay[], safetyMargin?: number): number[];
-export declare function limiteDiarioSustentavel(days: ProjectedDay[], nextIncomeIndex: number, safetyMargin: number): number;
-export declare function calcularDataDoAperto(params: {
+export declare function dailySpendAvailable(days: ProjectedDay[], safetyMargin?: number): number[];
+export declare function sustainableDailyLimit(days: ProjectedDay[], nextIncomeIndex: number, safetyMargin: number): number;
+export declare function crunchDate(params: {
     days: ProjectedDay[];
     nextIncomeIndex: number;
     currentPace: number;
     dailyLimit: number;
     safetyMargin: number;
 }): CrunchDate;
-export declare function aplicarGastoHipotetico(days: ProjectedDay[], amount: number, startIndex?: number): ProjectedDay[];
-export declare function resumirFluxo(days: ProjectedDay[]): {
+export declare function applyHypotheticalSpend(days: ProjectedDay[], amount: number, startIndex?: number): ProjectedDay[];
+export declare function summarizeFlow(days: ProjectedDay[]): {
     income: number;
     expense: number;
 };
-export declare function limiteGastoDiario(income: number, expense: number, daysInMonth: number): number;
-export declare function proximaEntradaRelevante(days: ProjectedDay[]): NextIncomeEvent | null;
-export declare function saldoDisponivelAteData(days: ProjectedDay[], date: string): number;
-export declare function fluxoRealNoDia(params: {
+export declare function dailySpendLimit(income: number, expense: number, daysInMonth: number): number;
+export declare function nextRelevantIncome(days: ProjectedDay[]): NextIncomeEvent | null;
+export declare function availableBalanceUntil(days: ProjectedDay[], date: string): number;
+export declare function realFlowOnDay(params: {
     transactions: Transaction[];
     accounts: Account[];
     date: string;
@@ -75,7 +75,7 @@ export declare function fluxoRealNoDia(params: {
     income: number;
     expense: number;
 };
-export declare function calcularGastoAvulsoMedioDiario(params: {
+export declare function averageDailyOneOffSpend(params: {
     transactions: Transaction[];
     accounts: Account[];
     recurrings: Recurring[];

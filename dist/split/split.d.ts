@@ -49,14 +49,14 @@ export interface SplitResult {
     debts: number;
     reserve: number;
 }
-export declare function calcularDivisao(params: {
+export declare function calculateSplit(params: {
     recurrings: Recurring[];
     forecasts: Forecast[];
     month: number;
     year: number;
     split: IncomeSplit;
 }): SplitResult;
-export declare function calcularUsoDividas(params: {
+export declare function debtUsage(params: {
     recurrings: Recurring[];
     transactions: Transaction[];
     forecasts: Forecast[];
@@ -65,7 +65,7 @@ export declare function calcularUsoDividas(params: {
     year: number;
     today: string;
 }): DebtUsage;
-export declare function projetarCustoDividas(params: {
+export declare function projectDebtCost(params: {
     recurrings: Recurring[];
     forecasts: Forecast[];
     split: IncomeSplit;
@@ -73,5 +73,5 @@ export declare function projetarCustoDividas(params: {
     year: number;
     horizons?: number[];
 }): DebtCostHorizon[];
-export declare function calcularReservaAcumulada(accounts: Account[], balances: AccountBalance[]): number;
-export declare function calcularEntradasProjetadas(transactions: Transaction[], month: number, year: number): number;
+export declare function accumulatedReserve(accounts: Account[], balances: AccountBalance[]): number;
+export declare function projectedIncome(transactions: Transaction[], month: number, year: number): number;

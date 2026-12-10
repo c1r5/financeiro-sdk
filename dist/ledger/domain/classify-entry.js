@@ -1,7 +1,7 @@
-export function isEntrada(type) {
+export function isIncome(type) {
     return type === 'income';
 }
-export function isSaida(type) {
+export function isExpense(type) {
     return type === 'expense' || type === 'invoice-payment';
 }
 //# sourceMappingURL=classify-entry.js.map

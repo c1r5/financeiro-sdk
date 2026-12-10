@@ -1,11 +1,11 @@
-import { registrarLinha } from '../domain/record-entry';
-export async function registrarTransacao(repository, clock, ids, input) {
-    const transaction = registrarLinha({
+import { recordEntry } from '../domain/record-entry';
+export async function registerTransaction(repository, clock, ids, input) {
+    const transaction = recordEntry({
         ...input,
-        id: ids.novoId(),
-        createdAt: clock.agora()
+        id: ids.newId(),
+        createdAt: clock.now()
     });
-    await repository.incluirTransacao(transaction);
+    await repository.insertTransaction(transaction);
     return transaction;
 }
 //# sourceMappingURL=register-transaction.js.map

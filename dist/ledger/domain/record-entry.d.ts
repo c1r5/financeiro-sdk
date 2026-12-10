@@ -14,4 +14,4 @@ export interface NewEntry {
     installment?: Installment;
     installmentGroupId?: string;
 }
-export declare function registrarLinha(params: NewEntry): Transaction;
+export declare function recordEntry(params: NewEntry): Transaction;

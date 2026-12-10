@@ -1,4 +1,4 @@
-export function ordenar(transactions) {
+export function sortEntries(transactions) {
     return [...transactions].sort((a, b) => {
         const dateOrder = a.date.localeCompare(b.date);
         if (dateOrder !== 0)

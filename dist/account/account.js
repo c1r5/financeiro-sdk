@@ -1,11 +1,11 @@
-import { registrarLinha } from '../ledger/domain/record-entry';
-export function poupancasVinculadas(accounts, checkingId) {
+import { recordEntry } from '../ledger/domain/record-entry';
+export function linkedSavings(accounts, checkingId) {
     return accounts.filter((account) => account.active && account.type === 'savings' && account.linkedAccountId === checkingId);
 }
-export function poupancaDoProposito(accounts, checkingId, purpose) {
-    return poupancasVinculadas(accounts, checkingId).find((account) => account.category === purpose);
+export function purposeSavings(accounts, checkingId, purpose) {
+    return linkedSavings(accounts, checkingId).find((account) => account.category === purpose);
 }
-export function abrirConta(input) {
+export function openAccount(input) {
     const account = {
         id: input.id,
         type: input.type,
@@ -26,7 +26,7 @@ export function abrirConta(input) {
     if (input.linkedAccountId && input.type === 'savings') {
         return {
             account,
-            entry: registrarLinha({
+            entry: recordEntry({
                 id: input.entryId,
                 createdAt: input.createdAt,
                 date: input.today,
@@ -41,7 +41,7 @@ export function abrirConta(input) {
     }
     return {
         account,
-        entry: registrarLinha({
+        entry: recordEntry({
             id: input.entryId,
             createdAt: input.createdAt,
             date: input.today,

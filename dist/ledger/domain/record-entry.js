@@ -1,6 +1,6 @@
 import { CivilDate } from './civil-date';
 import { Money } from './money';
-export function registrarLinha(params) {
+export function recordEntry(params) {
     const transaction = {
         id: params.id,
         date: CivilDate.from(params.date).value,

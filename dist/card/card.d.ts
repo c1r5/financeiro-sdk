@@ -1,6 +1,6 @@
 import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
-export declare const DESCRICAO_AJUSTE_FATURA_ATUAL = "Saldo inicial da fatura";
-export declare const DESCRICAO_VALOR_BASE_FATURA = "Valor base da fatura";
+export declare const CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION = "Saldo inicial da fatura";
+export declare const BASE_INVOICE_VALUE_DESCRIPTION = "Valor base da fatura";
 export interface Card {
     id: string;
     name: string;
@@ -39,18 +39,18 @@ export interface NewCard {
     dueDay: number;
     color: string;
 }
-export declare function criarCartao(input: NewCard): Card;
-export declare function calcularFaturaReferencia(date: string, card: Card): string;
-export declare function avancarReferencia(reference: string, months: number): string;
-export declare function proximaReferencia(reference: string): string;
-export declare function referenciaAtual(card: Card, today: string): string;
-export declare function listarReferencias(today: string): string[];
+export declare function createCard(input: NewCard): Card;
+export declare function invoiceReferenceFor(date: string, card: Card): string;
+export declare function advanceReference(reference: string, months: number): string;
+export declare function nextReference(reference: string): string;
+export declare function currentReference(card: Card, today: string): string;
+export declare function listReferences(today: string): string[];
 /**
  * Vencimento no mês da referência, ou no seguinte quando o dia de vencimento
  * não passa do fechamento. Dia maior que o mês cai no último dia desse mês.
  */
-export declare function calcularVencimento(card: Card, reference: string): string;
-export declare function registrarGasto(input: {
+export declare function dueDateFor(card: Card, reference: string): string;
+export declare function registerPurchase(input: {
     id: string;
     createdAt: string;
     card: Card;
@@ -59,7 +59,7 @@ export declare function registrarGasto(input: {
     amount: number;
     category: TransactionCategory;
 }): Transaction;
-export declare function registrarGastoParcelado(input: {
+export declare function registerInstallmentPurchase(input: {
     groupId: string;
     ids: string[];
     createdAt: string;
@@ -70,7 +70,7 @@ export declare function registrarGastoParcelado(input: {
     totalInstallments: number;
     category: TransactionCategory;
 }): Transaction[];
-export declare function registrarParcelamentoEmAndamento(input: {
+export declare function registerOngoingInstallments(input: {
     groupId: string;
     ids: string[];
     createdAt: string;
@@ -83,7 +83,7 @@ export declare function registrarParcelamentoEmAndamento(input: {
     totalInstallments?: number;
     baseReference?: string;
 }): Transaction[];
-export declare function registrarPagamento(input: {
+export declare function payInvoice(input: {
     id: string;
     createdAt: string;
     card: Card;
@@ -92,16 +92,16 @@ export declare function registrarPagamento(input: {
     amount: number;
     invoiceReference: string;
 }): Transaction;
-export declare function encontrarValorBase(cardId: string, transactions: Transaction[], reference: string): Transaction | undefined;
-export declare function criarValorBase(input: {
+export declare function findBaseValue(cardId: string, transactions: Transaction[], reference: string): Transaction | undefined;
+export declare function createBaseValue(input: {
     id: string;
     createdAt: string;
     card: Card;
     reference: string;
     amount: number;
 }): Transaction;
-export declare function encontrarAjusteFaturaAtual(card: Card, transactions: Transaction[], today: string): Transaction | undefined;
-export declare function criarAjusteFaturaAtual(input: {
+export declare function findCurrentInvoiceAdjustment(card: Card, transactions: Transaction[], today: string): Transaction | undefined;
+export declare function createCurrentInvoiceAdjustment(input: {
     id: string;
     createdAt: string;
     today: string;
@@ -109,5 +109,5 @@ export declare function criarAjusteFaturaAtual(input: {
     amount: number;
 }): Transaction;
 /** No dia de fechamento a fatura já está fechada: `hoje >= data de fechamento`. */
-export declare function gerarFatura(card: Card, transactions: Transaction[], reference: string, today: string): Invoice;
-export declare function gerarResumo(card: Card, transactions: Transaction[], today: string): CardSummary;
+export declare function generateInvoice(card: Card, transactions: Transaction[], reference: string, today: string): Invoice;
+export declare function generateSummary(card: Card, transactions: Transaction[], today: string): CardSummary;

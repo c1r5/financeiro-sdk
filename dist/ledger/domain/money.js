@@ -5,11 +5,11 @@ export class Money {
     constructor(magnitude) {
         this.magnitude = magnitude;
     }
-    static is_valid(amount) {
+    static isValid(amount) {
         return Number.isFinite(amount);
     }
     static from(amount) {
-        if (!Money.is_valid(amount)) {
+        if (!Money.isValid(amount)) {
             throw new DomainError('invalid_amount');
         }
         return new Money(Math.abs(amount));

@@ -1,9 +1,9 @@
 import { isDebt } from '../categories/catalog';
-import { avancarMes } from '../calendar';
-import { filtrarPorMes } from '../ledger/domain/filter-entries';
-import { aplicavelNoMes as previsaoNoMes } from '../forecast/forecast';
-import { calcularEventosFatura } from '../projection/projection';
-import { aplicavelNoMes as recorrenteNoMes, dataDaOcorrencia, statusNoMes } from '../recurring/recurring';
+import { advanceMonth } from '../calendar';
+import { filterByMonth } from '../ledger/domain/filter-entries';
+import { occursInMonth } from '../forecast/forecast';
+import { invoiceEvents } from '../projection/projection';
+import { appliesInMonth, occurrenceDate, statusInMonth } from '../recurring/recurring';
 function byDate(a, b) {
     if (a.date < b.date)
         return -1;
@@ -12,18 +12,18 @@ function byDate(a, b) {
     return 0;
 }
 function monthAt(year, month, offset) {
-    const monthRef = avancarMes(`${year}-${String(month).padStart(2, '0')}`, offset);
+    const monthRef = advanceMonth(`${year}-${String(month).padStart(2, '0')}`, offset);
     const [yearIter, monthIter] = monthRef.split('-').map(Number);
     return { year: yearIter, month: monthIter, monthRef };
 }
-export function calcularDivisao(params) {
+export function calculateSplit(params) {
     const { recurrings, forecasts, month, year, split } = params;
     const monthRef = `${year}-${String(month).padStart(2, '0')}`;
     const totalRecurrings = recurrings
-        .filter((r) => r.active && r.type === 'income' && recorrenteNoMes(r, monthRef))
+        .filter((r) => r.active && r.type === 'income' && appliesInMonth(r, monthRef))
         .reduce((total, r) => total + r.expectedAmount, 0);
     const totalForecasts = forecasts
-        .filter((g) => g.type === 'income' && previsaoNoMes(g, monthRef))
+        .filter((g) => g.type === 'income' && occursInMonth(g, monthRef))
         .reduce((total, g) => total + g.amount, 0);
     const totalIncome = totalRecurrings + totalForecasts;
     const debts = Math.round((totalIncome * split.debts) / 100);
@@ -31,37 +31,37 @@ export function calcularDivisao(params) {
     const general = totalIncome - debts - reserve;
     return { totalIncome, general, debts, reserve };
 }
-export function calcularUsoDividas(params) {
+export function debtUsage(params) {
     const { recurrings, transactions, forecasts, cards, month, year, today } = params;
     const monthRef = `${year}-${String(month).padStart(2, '0')}`;
     const debtRecurrings = recurrings.filter((r) => r.active && r.type === 'expense' && isDebt(r.category));
     const forecastsToPay = forecasts
-        .filter((g) => g.type === 'expense' && isDebt(g.category) && previsaoNoMes(g, monthRef))
+        .filter((g) => g.type === 'expense' && isDebt(g.category) && occursInMonth(g, monthRef))
         .map((g) => {
-        const occurrenceDate = g.frequency === 'monthly' ? `${monthRef}-${g.date.slice(-2)}` : g.date;
+        const lineDate = g.frequency === 'monthly' ? `${monthRef}-${g.date.slice(-2)}` : g.date;
         return {
             id: `prev:${g.id}`,
             description: g.name,
             amount: g.amount,
-            date: occurrenceDate,
+            date: lineDate,
             source: 'forecast',
             actionable: true,
-            ref: { type: 'simulation', item: g, occurrenceDate }
+            ref: { type: 'simulation', item: g, occurrenceDate: lineDate }
         };
     });
     const recurringsToPay = debtRecurrings
-        .filter((r) => recorrenteNoMes(r, monthRef) && statusNoMes(r, monthRef) === 'scheduled')
+        .filter((r) => appliesInMonth(r, monthRef) && statusInMonth(r, monthRef) === 'scheduled')
         .map((r) => ({
         id: `rec:${r.id}`,
         description: r.name,
         amount: r.expectedAmount,
-        date: dataDaOcorrencia(r, monthRef) ?? `${monthRef}-${String(r.dueDay).padStart(2, '0')}`,
+        date: occurrenceDate(r, monthRef) ?? `${monthRef}-${String(r.dueDay).padStart(2, '0')}`,
         source: 'recurring',
         actionable: true,
         ref: { type: 'recurring', recurring: r, monthRef }
     }));
     const recurringPaymentIds = new Set(debtRecurrings.flatMap((r) => Object.values(r.paymentsByMonth ?? {})));
-    const invoicesToPay = calcularEventosFatura({
+    const invoicesToPay = invoiceEvents({
         cards,
         transactions: transactions.filter((t) => !recurringPaymentIds.has(t.id)),
         today
@@ -85,7 +85,7 @@ export function calcularUsoDividas(params) {
     const toPay = [...forecastsToPay, ...recurringsToPay, ...invoicesToPay];
     const transactionsById = new Map(transactions.map((t) => [t.id, t]));
     const paidRecurrings = debtRecurrings
-        .filter((r) => recorrenteNoMes(r, monthRef) && statusNoMes(r, monthRef) === 'paid')
+        .filter((r) => appliesInMonth(r, monthRef) && statusInMonth(r, monthRef) === 'paid')
         .map((r) => {
         const paymentTransactionId = r.paymentsByMonth?.[monthRef];
         const transaction = paymentTransactionId ? transactionsById.get(paymentTransactionId) : undefined;
@@ -94,14 +94,14 @@ export function calcularUsoDividas(params) {
             description: r.name,
             amount: transaction ? transaction.amount : r.expectedAmount,
             date: transaction?.date ??
-                dataDaOcorrencia(r, monthRef) ??
+                occurrenceDate(r, monthRef) ??
                 `${monthRef}-${String(r.dueDay).padStart(2, '0')}`,
             source: 'recurring',
             actionable: true,
             ref: { type: 'recurring', recurring: r, monthRef, paymentTransactionId }
         };
     });
-    const paidOneOffs = filtrarPorMes(transactions, month, year)
+    const paidOneOffs = filterByMonth(transactions, month, year)
         .filter((t) => t.type === 'expense' && isDebt(t.category) && !recurringPaymentIds.has(t.id))
         .map((t) => ({
         id: `txn:${t.id}`,
@@ -121,7 +121,7 @@ export function calcularUsoDividas(params) {
         totalPaid: sum(paid)
     };
 }
-export function projetarCustoDividas(params) {
+export function projectDebtCost(params) {
     const { recurrings, forecasts, split, month, year } = params;
     const horizons = (params.horizons ?? [3, 6, 12]).filter((h) => h > 0);
     if (horizons.length === 0)
@@ -135,13 +135,13 @@ export function projetarCustoDividas(params) {
     for (let i = 0; i < maxMonths; i++) {
         const target = monthAt(year, month, i);
         const recurringsCost = debtRecurrings
-            .filter((r) => recorrenteNoMes(r, target.monthRef))
+            .filter((r) => appliesInMonth(r, target.monthRef))
             .reduce((total, r) => total + r.expectedAmount, 0);
         const forecastsCost = debtForecasts
-            .filter((g) => previsaoNoMes(g, target.monthRef))
+            .filter((g) => occursInMonth(g, target.monthRef))
             .reduce((total, g) => total + g.amount, 0);
         accumulatedCost += recurringsCost + forecastsCost;
-        bucketAccumulated += calcularDivisao({
+        bucketAccumulated += calculateSplit({
             recurrings,
             forecasts,
             month: target.month,
@@ -160,14 +160,14 @@ export function projetarCustoDividas(params) {
     }
     return snapshots;
 }
-export function calcularReservaAcumulada(accounts, balances) {
+export function accumulatedReserve(accounts, balances) {
     const reserveIds = new Set(accounts
         .filter((c) => c.active && c.type === 'savings' && c.category === 'reserve')
         .map((c) => c.id));
     return balances.filter((s) => reserveIds.has(s.account.id)).reduce((total, s) => total + s.balance, 0);
 }
-export function calcularEntradasProjetadas(transactions, month, year) {
-    return filtrarPorMes(transactions, month, year)
+export function projectedIncome(transactions, month, year) {
+    return filterByMonth(transactions, month, year)
         .filter((t) => t.type === 'income')
         .reduce((total, t) => total + t.amount, 0);
 }

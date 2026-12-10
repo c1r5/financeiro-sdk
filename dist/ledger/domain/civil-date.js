@@ -6,7 +6,7 @@ export class CivilDate {
     constructor(iso) {
         this.iso = iso;
     }
-    static is_valid(iso) {
+    static isValid(iso) {
         const match = FORMAT.exec(iso);
         if (!match)
             return false;
@@ -19,7 +19,7 @@ export class CivilDate {
             date.getUTCDate() === day);
     }
     static from(iso) {
-        if (!CivilDate.is_valid(iso)) {
+        if (!CivilDate.isValid(iso)) {
             throw new DomainError('invalid_civil_date');
         }
         return new CivilDate(iso);
@@ -31,7 +31,7 @@ export class CivilDate {
         return this.iso === other.value;
     }
     /** Comparação lexicográfica, válida porque o formato é YYYY-MM-DD. */
-    naoPosteriorA(limit) {
+    notAfter(limit) {
         return this.iso <= limit.value;
     }
 }

@@ -1,4 +1,4 @@
-export async function removerTransacao(repository, id) {
-    await repository.removerTransacao(id);
+export async function removeTransaction(repository, id) {
+    await repository.deleteTransaction(id);
 }
 //# sourceMappingURL=remove-transaction.js.map
