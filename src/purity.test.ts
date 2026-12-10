@@ -7,6 +7,9 @@ const SRC_DIR = import.meta.dir;
 /** Arquivos que podem construir `Date` porque são o único relógio civil do SDK. */
 const DATE_ALLOWED = new Set(['calendar.ts', join('ledger', 'domain', 'civil-date.ts')]);
 
+/** Fixture de teste que compara valores e precisa lançar erro genérico. */
+const THROW_ALLOWED = new Set([join('__fixtures__', 'expect.ts')]);
+
 interface Rule {
 	label: string;
 	pattern: RegExp;
@@ -19,6 +22,7 @@ const RULES: Rule[] = [
 	{ label: 'Math.random', pattern: /\bMath\.random\b/ },
 	{ label: 'process.', pattern: /\bprocess\./ },
 	{ label: 'new Date(', pattern: /\bnew Date\s*\(/, allowed: DATE_ALLOWED },
+	{ label: 'throw new Error', pattern: /\bthrow new Error\b/, allowed: THROW_ALLOWED },
 	{ label: "import de 'node:'", pattern: /(?:from|import)\s*\(?\s*['"]node:/ },
 	{ label: "import de 'bun:'", pattern: /(?:from|import)\s*\(?\s*['"]bun:/ }
 ];
@@ -76,5 +80,12 @@ describe('a guarda de pureza reconhece violações', () => {
 		expect(check('calendar.ts', 'new Date(Date.UTC(2026, 0, 1))')).toEqual([]);
 		expect(check('ledger/domain/civil-date.ts', 'new Date(Date.UTC(2026, 0, 1))')).toEqual([]);
 		expect(check('ledger/domain/sort-entries.ts', 'new Date()')).toEqual(['new Date(']);
+	});
+
+	test('recusa throw new Error fora da fixture de comparação', () => {
+		expect(check('ledger/domain/record-entry.ts', "throw new Error('x')")).toEqual([
+			'throw new Error'
+		]);
+		expect(check(join('__fixtures__', 'expect.ts'), "throw new Error('x')")).toEqual([]);
 	});
 });
