@@ -6,7 +6,7 @@
  */
 export const CONTRACT = 2;
 
-export const REQUIREMENTS = ['ledger', 'calendar', 'errors', 'recurring-occurrence'] as const;
+export const REQUIREMENTS = ['ledger', 'calendar', 'errors', 'recurring-occurrence', 'forecast'] as const;
 
 export type Requirement = (typeof REQUIREMENTS)[number];
 
