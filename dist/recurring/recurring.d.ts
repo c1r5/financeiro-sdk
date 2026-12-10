@@ -12,6 +12,8 @@ export interface Recurring {
     accountId: string;
     cardId?: string;
     active: boolean;
+    /** Data civil da remoção, `YYYY-MM-DD`. Só existe em recorrência removida. */
+    removedAt?: string;
     statusByMonth: Record<string, 'scheduled' | 'paid'>;
     paymentsByMonth?: Record<string, string>;
     /** Data efetiva do pagamento, `YYYY-MM-DD`. Só existe em mês `paid`. */

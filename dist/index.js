@@ -20,6 +20,7 @@ export { advanceMonth, utcDate, weekday, daysInMonth, parts, addDays } from './c
 export { lastDayOfMonth, monthsBetween, daysBetween, previousMonth, daysApart, daysUntil, clampDate, weekMonday, billingDays } from './calendar';
 export { CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION, BASE_INVOICE_VALUE_DESCRIPTION, advanceReference, invoiceReferenceFor, dueDateFor, createCurrentInvoiceAdjustment, createCard, createBaseValue, findCurrentInvoiceAdjustment, findBaseValue, generateInvoice, generateSummary, listReferences, nextReference, currentReference, registerPurchase, registerInstallmentPurchase, payInvoice, registerOngoingInstallments } from './card/card';
 export { appliesInMonth, dayExistsInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';
+export { editRecurring, removeRecurring } from './recurring/edit';
 export { occursInMonth, applyToSeries, countsInProjection, setDayAmount, unlinkForecastPayment, excludeOccurrence, markDayPaid, occursOnDay, revertDay, statusOnDay, amountOnDay } from './forecast/forecast';
 export { NEXT_INCOME_HORIZON_DAYS, DEFAULT_DAILY_WINDOW, applyHypotheticalSpend, crunchDate, invoiceEvents, averageDailyOneOffSpend, dailySpendAvailable, realFlowOnDay, sustainableDailyLimit, dailySpendLimit, projectBalance, nextRelevantIncome, summarizeFlow, availableBalanceUntil } from './projection/projection';
 export { calculateSplit, projectedIncome, accumulatedReserve, debtUsage, projectDebtCost } from './split/split';

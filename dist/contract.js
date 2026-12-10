@@ -4,14 +4,15 @@
  * lista de comportamentos obrigatórios; cada issue que implementa um deles
  * acrescenta o próprio id.
  */
-export const CONTRACT = 3;
+export const CONTRACT = 4;
 export const REQUIREMENTS = [
     'ledger',
     'calendar',
     'errors',
     'recurring-occurrence',
     'forecast',
-    'paid-on'
+    'paid-on',
+    'recurring-edit'
 ];
 export function conformance(covered) {
     const seen = new Set(covered);

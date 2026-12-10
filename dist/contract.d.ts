@@ -4,8 +4,8 @@
  * lista de comportamentos obrigatórios; cada issue que implementa um deles
  * acrescenta o próprio id.
  */
-export declare const CONTRACT = 3;
-export declare const REQUIREMENTS: readonly ["ledger", "calendar", "errors", "recurring-occurrence", "forecast", "paid-on"];
+export declare const CONTRACT = 4;
+export declare const REQUIREMENTS: readonly ["ledger", "calendar", "errors", "recurring-occurrence", "forecast", "paid-on", "recurring-edit"];
 export type Requirement = (typeof REQUIREMENTS)[number];
 export declare function conformance(covered: readonly string[]): {
     ok: boolean;
