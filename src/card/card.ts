@@ -296,6 +296,45 @@ export function createCurrentInvoiceAdjustment(input: {
 	});
 }
 
+/** Linhas e totais de uma fatura. Só depende dos lançamentos, não de `today`. */
+function invoiceLines(
+	cardId: string,
+	transactions: Transaction[],
+	reference: string
+): Pick<Invoice, 'expenses' | 'payments' | 'totalExpenses' | 'totalPayments' | 'balance'> {
+	const expenses = transactions.filter(
+		(t) => t.cardId === cardId && t.invoiceReference === reference && t.type === 'card-expense'
+	);
+	const payments = transactions.filter(
+		(t) => t.cardId === cardId && t.invoiceReference === reference && t.type === 'invoice-payment'
+	);
+	const totalExpenses = expenses.reduce((acc, t) => acc + t.amount, 0);
+	const totalPayments = payments.reduce((acc, t) => acc + t.amount, 0);
+	return { expenses, payments, totalExpenses, totalPayments, balance: totalExpenses - totalPayments };
+}
+
+/** Referências que já têm lançamento do cartão, sem repetição e em ordem. */
+function referencesWithEntries(card: Card, transactions: Transaction[]): string[] {
+	const references = new Set<string>();
+	for (const t of transactions) {
+		if (t.cardId === card.id && t.invoiceReference) references.add(t.invoiceReference);
+	}
+	return [...references].sort();
+}
+
+/**
+ * Limite comprometido: soma dos saldos de todas as faturas com lançamento,
+ * nunca negativa. Parcelas futuras entram enquanto não houver pagamento, como
+ * em `generateSummary`. Não olha o fechamento, então não precisa de `today`.
+ */
+export function usedLimitFor(card: Card, transactions: Transaction[]): number {
+	const total = referencesWithEntries(card, transactions).reduce(
+		(acc, reference) => acc + invoiceLines(card.id, transactions, reference).balance,
+		0
+	);
+	return Math.max(0, total);
+}
+
 /** No dia de fechamento a fatura já está fechada: `hoje >= data de fechamento`. */
 export function generateInvoice(
 	card: Card,
@@ -303,17 +342,7 @@ export function generateInvoice(
 	reference: string,
 	today: string
 ): Invoice {
-	const expenses = transactions.filter(
-		(t) => t.cardId === card.id && t.invoiceReference === reference && t.type === 'card-expense'
-	);
-	const payments = transactions.filter(
-		(t) =>
-			t.cardId === card.id &&
-			t.invoiceReference === reference &&
-			t.type === 'invoice-payment'
-	);
-	const totalExpenses = expenses.reduce((acc, t) => acc + t.amount, 0);
-	const totalPayments = payments.reduce((acc, t) => acc + t.amount, 0);
+	const lines = invoiceLines(card.id, transactions, reference);
 	const [refYear, refMonth] = reference.split('-').map(Number);
 	const closingDate = utcDate(refYear, refMonth, card.closingDay);
 	const base = findBaseValue(card.id, transactions, reference);
@@ -325,11 +354,11 @@ export function generateInvoice(
 	return {
 		cardId: card.id,
 		reference,
-		expenses,
-		payments,
-		totalExpenses,
-		totalPayments,
-		balance: totalExpenses - totalPayments,
+		expenses: lines.expenses,
+		payments: lines.payments,
+		totalExpenses: lines.totalExpenses,
+		totalPayments: lines.totalPayments,
+		balance: lines.balance,
 		closed: today >= closingDate,
 		dueDate: dueDateFor(card, reference),
 		expectedAmount
@@ -347,10 +376,7 @@ export function generateSummary(card: Card, transactions: Transaction[], today: 
 	const invoices = references.map((ref) => generateInvoice(card, transactions, ref, today));
 	const currentInvoice =
 		invoices.find((f) => f.reference === currentRef) ?? generateInvoice(card, transactions, currentRef, today);
-	const usedLimit = Math.max(
-		0,
-		invoices.reduce((acc, f) => acc + f.balance, 0)
-	);
+	const usedLimit = usedLimitFor(card, transactions);
 	return {
 		card,
 		usedLimit,
