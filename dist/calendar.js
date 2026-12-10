@@ -29,4 +29,82 @@ export function advanceMonth(reference, months) {
     const newMonth = index - newYear * 12;
     return `${newYear}-${String(newMonth + 1).padStart(2, '0')}`;
 }
+/** Teto de `monthsBetween`. Intervalo maior é cortado, não rejeitado. */
+const MAX_MONTHS_BETWEEN = 1200;
+/** Último dia civil de `YYYY-MM`, derivado de `daysInMonth`. */
+export function lastDayOfMonth(month) {
+    const [year, monthNumber] = month.split('-').map(Number);
+    return utcDate(year, monthNumber, daysInMonth(year, monthNumber));
+}
+/** Mês anterior a `YYYY-MM`. */
+export function previousMonth(month) {
+    return advanceMonth(month, -1);
+}
+/**
+ * Meses de `start` a `end`, inclusive nas pontas, em ordem ascendente.
+ * `start > end` devolve lista vazia; intervalo acima de 1200 meses é cortado
+ * em 1200 elementos.
+ */
+export function monthsBetween(start, end) {
+    const months = [];
+    if (start > end)
+        return months;
+    let cursor = start;
+    while (cursor <= end && months.length < MAX_MONTHS_BETWEEN) {
+        months.push(cursor);
+        cursor = advanceMonth(cursor, 1);
+    }
+    return months;
+}
+const DAY_MS = 24 * 60 * 60 * 1000;
+/**
+ * Dias civis de `from` até `to`, com sinal: positivo quando `to` é depois.
+ * Serve para saldo e fatura, onde a direção importa; para distância use
+ * `daysApart`.
+ */
+export function daysBetween(from, to) {
+    const start = parts(from);
+    const end = parts(to);
+    const startMs = Date.UTC(start.year, start.month - 1, start.day);
+    const endMs = Date.UTC(end.year, end.month - 1, end.day);
+    return Math.round((endMs - startMs) / DAY_MS);
+}
+/** Distância absoluta em dias entre duas datas civis. */
+export function daysApart(from, to) {
+    return Math.abs(daysBetween(from, to));
+}
+/** Dias de `today` até `limit`, sem sinal: zero quando o limite já passou. */
+export function daysUntil(today, limit) {
+    return Math.max(0, daysBetween(today, limit));
+}
+/** `date` se ela não passar de `limit`, senão `limit`. Comparação lexicográfica. */
+export function clampDate(date, limit) {
+    return date <= limit ? date : limit;
+}
+/**
+ * Segunda-feira da semana de `date`, com a semana começando na segunda.
+ * Domingo (`weekday` 0) volta seis dias, não avança um.
+ */
+export function weekMonday(date) {
+    const delta = (weekday(date) + 6) % 7;
+    return addDays(date, -delta);
+}
+/**
+ * Janela de datas civis da fatura de `month`, com fechamento em `closingDay`:
+ * `[dia seguinte ao fechamento do mês anterior, fechamento deste mês]`.
+ * A convenção é a de `invoiceReferenceFor`, onde a compra feita depois do
+ * fechamento cai na fatura seguinte. `closingDay` acima do último dia do mês
+ * satura nesse último dia.
+ */
+export function billingDays(month, closingDay) {
+    const previous = previousMonth(month);
+    const [previousYear, previousMonthNumber] = previous.split('-').map(Number);
+    const previousClosing = Math.min(closingDay, daysInMonth(previousYear, previousMonthNumber));
+    const [year, monthNumber] = month.split('-').map(Number);
+    const closing = Math.min(closingDay, daysInMonth(year, monthNumber));
+    return {
+        start: addDays(utcDate(previousYear, previousMonthNumber, previousClosing), 1),
+        end: utcDate(year, monthNumber, closing)
+    };
+}
 //# sourceMappingURL=calendar.js.map

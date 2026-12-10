@@ -31,6 +31,7 @@ export type { HealthState } from './indicators/state';
 export { openAccount, purposeSavings, linkedSavings } from './account/account';
 export type { AccountOpening } from './account/account';
 export { advanceMonth, utcDate, weekday, daysInMonth, parts, addDays } from './calendar';
+export { lastDayOfMonth, monthsBetween, daysBetween, previousMonth, daysApart, daysUntil, clampDate, weekMonday, billingDays } from './calendar';
 export { CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION, BASE_INVOICE_VALUE_DESCRIPTION, advanceReference, invoiceReferenceFor, dueDateFor, createCurrentInvoiceAdjustment, createCard, createBaseValue, findCurrentInvoiceAdjustment, findBaseValue, generateInvoice, generateSummary, listReferences, nextReference, currentReference, registerPurchase, registerInstallmentPurchase, payInvoice, registerOngoingInstallments } from './card/card';
 export type { Card, Invoice, NewCard, CardSummary } from './card/card';
 export { appliesInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';
