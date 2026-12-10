@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import {
 	advanceMonth,
+	clampDate,
+	daysApart,
+	daysBetween,
 	daysInMonth,
+	daysUntil,
 	lastDayOfMonth,
 	monthsBetween,
 	parts,
@@ -72,5 +76,42 @@ describe('utcDate e parts', () => {
 		expect(utcDate(2026, 1, 32)).toBe('2026-02-01');
 		expect(utcDate(2026, 13, 1)).toBe('2027-01-01');
 		expect(parts('2026-02-28')).toEqual({ year: 2026, month: 2, day: 28 });
+	});
+});
+
+describe('daysBetween, daysApart e daysUntil', () => {
+	test('daysBetween é assinado', () => {
+		expect(daysBetween('2026-03-01', '2026-03-11')).toBe(10);
+		expect(daysBetween('2026-03-11', '2026-03-01')).toBe(-10);
+		expect(daysBetween('2026-03-01', '2026-03-01')).toBe(0);
+	});
+
+	test('daysBetween conta a virada de ano e o dia extra de fevereiro', () => {
+		expect(daysBetween('2026-12-31', '2027-01-01')).toBe(1);
+		expect(daysBetween('2024-02-28', '2024-03-01')).toBe(2);
+		expect(daysBetween('2025-02-28', '2025-03-01')).toBe(1);
+	});
+
+	test('daysApart é a distância absoluta', () => {
+		expect(daysApart('2026-03-01', '2026-03-11')).toBe(10);
+		expect(daysApart('2026-03-11', '2026-03-01')).toBe(10);
+	});
+
+	test('daysUntil nunca é negativo', () => {
+		expect(daysUntil('2026-03-01', '2026-03-11')).toBe(10);
+		expect(daysUntil('2026-03-11', '2026-03-01')).toBe(0);
+		expect(daysUntil('2026-03-01', '2026-03-01')).toBe(0);
+	});
+});
+
+describe('clampDate', () => {
+	test('mantém a data quando ela não passa do limite', () => {
+		expect(clampDate('2026-03-05', '2026-03-10')).toBe('2026-03-05');
+		expect(clampDate('2026-03-10', '2026-03-10')).toBe('2026-03-10');
+	});
+
+	test('dia 31 corta no limite de um mês de 30 dias', () => {
+		expect(clampDate('2026-05-31', lastDayOfMonth('2026-04'))).toBe('2026-04-30');
+		expect(clampDate('2026-03-31', '2026-04-30')).toBe('2026-03-31');
 	});
 });

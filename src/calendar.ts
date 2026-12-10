@@ -65,3 +65,33 @@ export function monthsBetween(start: string, end: string): string[] {
 	}
 	return months;
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Dias civis de `from` até `to`, com sinal: positivo quando `to` é depois.
+ * Serve para saldo e fatura, onde a direção importa; para distância use
+ * `daysApart`.
+ */
+export function daysBetween(from: string, to: string): number {
+	const start = parts(from);
+	const end = parts(to);
+	const startMs = Date.UTC(start.year, start.month - 1, start.day);
+	const endMs = Date.UTC(end.year, end.month - 1, end.day);
+	return Math.round((endMs - startMs) / DAY_MS);
+}
+
+/** Distância absoluta em dias entre duas datas civis. */
+export function daysApart(from: string, to: string): number {
+	return Math.abs(daysBetween(from, to));
+}
+
+/** Dias de `today` até `limit`, sem sinal: zero quando o limite já passou. */
+export function daysUntil(today: string, limit: string): number {
+	return Math.max(0, daysBetween(today, limit));
+}
+
+/** `date` se ela não passar de `limit`, senão `limit`. Comparação lexicográfica. */
+export function clampDate(date: string, limit: string): string {
+	return date <= limit ? date : limit;
+}
