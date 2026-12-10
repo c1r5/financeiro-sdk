@@ -1,3 +1,4 @@
+import { assertKnownCategory } from '../../categories/catalog';
 import { CivilDate } from './civil-date';
 import { Money } from './money';
 export function recordEntry(params) {
@@ -7,7 +8,7 @@ export function recordEntry(params) {
         description: params.description,
         type: params.type,
         amount: Money.from(params.amount).value,
-        category: params.category,
+        category: assertKnownCategory(params.category),
         accountId: params.accountId,
         createdAt: params.createdAt
     };
