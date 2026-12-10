@@ -1,81 +1,81 @@
-import type { CategoriaConta, Conta, TipoConta } from '../ledger/domain/account';
+import type { AccountCategory, Account, AccountType } from '../ledger/domain/account';
 import { registrarLinha } from '../ledger/domain/record-entry';
-import type { Transacao } from '../ledger/domain/transaction';
+import type { Transaction } from '../ledger/domain/transaction';
 
-export function poupancasVinculadas(contas: Conta[], correnteId: string): Conta[] {
-	return contas.filter(
-		(conta) => conta.ativa && conta.tipo === 'poupanca' && conta.contaVinculadaId === correnteId
+export function poupancasVinculadas(accounts: Account[], checkingId: string): Account[] {
+	return accounts.filter(
+		(account) => account.active && account.type === 'poupanca' && account.linkedAccountId === checkingId
 	);
 }
 
 export function poupancaDoProposito(
-	contas: Conta[],
-	correnteId: string,
-	proposito: CategoriaConta
-): Conta | undefined {
-	return poupancasVinculadas(contas, correnteId).find((conta) => conta.categoria === proposito);
+	accounts: Account[],
+	checkingId: string,
+	purpose: AccountCategory
+): Account | undefined {
+	return poupancasVinculadas(accounts, checkingId).find((account) => account.category === purpose);
 }
 
-export interface AberturaDeConta {
+export interface AccountOpening {
 	id: string;
-	criadoEm: string;
-	hoje: string;
-	tipo: TipoConta;
-	nome: string;
-	descricao: string;
-	saldoInicial: number;
-	contaVinculadaId?: string;
-	categoria?: CategoriaConta;
-	lancamentoId?: string;
+	createdAt: string;
+	today: string;
+	type: AccountType;
+	name: string;
+	description: string;
+	openingBalance: number;
+	linkedAccountId?: string;
+	category?: AccountCategory;
+	entryId?: string;
 }
 
-export function abrirConta(entrada: AberturaDeConta): { conta: Conta; lancamento?: Transacao } {
-	const conta: Conta = {
-		id: entrada.id,
-		tipo: entrada.tipo,
-		nome: entrada.nome,
-		descricao: entrada.descricao,
-		saldoInicial: 0,
-		ativa: true,
-		criadoEm: entrada.criadoEm
+export function abrirConta(input: AccountOpening): { account: Account; entry?: Transaction } {
+	const account: Account = {
+		id: input.id,
+		type: input.type,
+		name: input.name,
+		description: input.description,
+		openingBalance: 0,
+		active: true,
+		createdAt: input.createdAt
 	};
-	if (entrada.tipo === 'poupanca' && entrada.contaVinculadaId) {
-		conta.contaVinculadaId = entrada.contaVinculadaId;
+	if (input.type === 'poupanca' && input.linkedAccountId) {
+		account.linkedAccountId = input.linkedAccountId;
 	}
-	if (entrada.tipo === 'poupanca' && entrada.categoria) conta.categoria = entrada.categoria;
+	if (input.type === 'poupanca' && input.category) account.category = input.category;
 
-	if (entrada.saldoInicial <= 0 || !entrada.lancamentoId) {
-		return { conta };
+	if (input.openingBalance <= 0 || !input.entryId) {
+		return { account };
 	}
 
-	if (entrada.contaVinculadaId && entrada.tipo === 'poupanca') {
+	if (input.linkedAccountId && input.type === 'poupanca') {
 		return {
-			conta,
-			lancamento: registrarLinha({
-				id: entrada.lancamentoId,
-				criadoEm: entrada.criadoEm,
-				data: entrada.hoje,
-				descricao: `Depósito inicial de ${entrada.nome}`,
-				tipo: 'transferencia',
-				valor: entrada.saldoInicial,
-				categoria: 'investimento',
-				contaId: entrada.contaVinculadaId,
-				contaDestinoId: entrada.id
+			account,
+			entry: registrarLinha({
+				id: input.entryId,
+				createdAt: input.createdAt,
+				date: input.today,
+				description: `Depósito inicial de ${input.name}`,
+				type: 'transferencia',
+				amount: input.openingBalance,
+				category: 'investimento',
+				accountId: input.linkedAccountId,
+				destinationAccountId: input.id
 			})
 		};
 	}
 
 	return {
-		conta,
-		lancamento: registrarLinha({
-			id: entrada.lancamentoId,
-			criadoEm: entrada.criadoEm,
-			data: entrada.hoje,
-			descricao: `Saldo inicial de ${entrada.nome}`,
-			tipo: 'entrada',
-			valor: entrada.saldoInicial,
-			categoria: 'outros',
-			contaId: entrada.id
+		account,
+		entry: registrarLinha({
+			id: input.entryId,
+			createdAt: input.createdAt,
+			date: input.today,
+			description: `Saldo inicial de ${input.name}`,
+			type: 'entrada',
+			amount: input.openingBalance,
+			category: 'outros',
+			accountId: input.id
 		})
 	};
 }

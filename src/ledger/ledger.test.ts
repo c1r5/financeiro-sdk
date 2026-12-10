@@ -3,138 +3,138 @@ import { consultarSaldos } from './application/query-balances';
 import { listarTransacoes } from './application/list-transactions';
 import { registrarTransacao } from './application/register-transaction';
 import { removerTransacao } from './application/remove-transaction';
-import type { Conta } from './domain/account';
-import type { Transacao } from './domain/transaction';
-import type { GeradorDeId } from './ports/id-generator';
-import type { Relogio } from './ports/clock';
-import type { RepositorioDoLivro } from './ports/ledger-repository';
+import type { Account } from './domain/account';
+import type { Transaction } from './domain/transaction';
+import type { IdGenerator } from './ports/id-generator';
+import type { Clock } from './ports/clock';
+import type { LedgerRepository } from './ports/ledger-repository';
 
-class LivroEmMemoria implements RepositorioDoLivro {
-	private contas: Conta[] = [];
-	private transacoes: Transacao[] = [];
+class InMemoryLedger implements LedgerRepository {
+	private accounts: Account[] = [];
+	private transactions: Transaction[] = [];
 
-	async listarContas(): Promise<Conta[]> {
-		return [...this.contas];
+	async listarContas(): Promise<Account[]> {
+		return [...this.accounts];
 	}
 
-	async gravarConta(conta: Conta): Promise<void> {
-		this.contas.push(conta);
+	async gravarConta(account: Account): Promise<void> {
+		this.accounts.push(account);
 	}
 
-	async listarTransacoes(): Promise<Transacao[]> {
-		return [...this.transacoes];
+	async listarTransacoes(): Promise<Transaction[]> {
+		return [...this.transactions];
 	}
 
-	async incluirTransacao(transacao: Transacao): Promise<void> {
-		this.transacoes.push(transacao);
+	async incluirTransacao(transaction: Transaction): Promise<void> {
+		this.transactions.push(transaction);
 	}
 
 	async removerTransacao(id: string): Promise<void> {
-		this.transacoes = this.transacoes.filter((t) => t.id !== id);
+		this.transactions = this.transactions.filter((t) => t.id !== id);
 	}
 }
 
 test('o razão registra, lista, calcula saldo e remove', async () => {
-	const livro = new LivroEmMemoria();
-	let instante = 0;
-	const relogio: Relogio = {
-		hoje: () => '2026-11-18',
+	const ledger = new InMemoryLedger();
+	let instant = 0;
+	const clock: Clock = {
+		today: () => '2026-11-18',
 		agora: () => {
-			instante += 1;
-			return `2026-11-18T12:00:0${instante}.000Z`;
+			instant += 1;
+			return `2026-11-18T12:00:0${instant}.000Z`;
 		}
 	};
-	let sequencia = 0;
-	const ids: GeradorDeId = {
+	let sequence = 0;
+	const ids: IdGenerator = {
 		novoId: () => {
-			sequencia += 1;
-			return `id-${sequencia}`;
+			sequence += 1;
+			return `id-${sequence}`;
 		}
 	};
-	const corrente: Conta = {
+	const checking: Account = {
 		id: 'cc',
-		tipo: 'corrente',
-		nome: 'Nubank',
-		descricao: '',
-		saldoInicial: 0,
-		ativa: true,
-		criadoEm: '2026-01-01T00:00:00.000Z'
+		type: 'corrente',
+		name: 'Nubank',
+		description: '',
+		openingBalance: 0,
+		active: true,
+		createdAt: '2026-01-01T00:00:00.000Z'
 	};
-	const poupanca: Conta = {
+	const savings: Account = {
 		id: 'pp',
-		tipo: 'poupanca',
-		nome: 'Reserva',
-		descricao: '',
-		saldoInicial: 0,
-		ativa: true,
-		criadoEm: '2026-01-01T00:00:00.000Z'
+		type: 'poupanca',
+		name: 'Reserva',
+		description: '',
+		openingBalance: 0,
+		active: true,
+		createdAt: '2026-01-01T00:00:00.000Z'
 	};
-	await livro.gravarConta(corrente);
-	await livro.gravarConta(poupanca);
+	await ledger.gravarConta(checking);
+	await ledger.gravarConta(savings);
 
-	const salario = await registrarTransacao(livro, relogio, ids, {
-		data: '2026-11-01',
-		descricao: 'Salário',
-		tipo: 'entrada',
-		valor: -10000,
-		categoria: 'salario',
-		contaId: 'cc'
+	const salary = await registrarTransacao(ledger, clock, ids, {
+		date: '2026-11-01',
+		description: 'Salário',
+		type: 'entrada',
+		amount: -10000,
+		category: 'salario',
+		accountId: 'cc'
 	});
-	await registrarTransacao(livro, relogio, ids, {
-		data: '2026-12-01',
-		descricao: 'Aluguel futuro',
-		tipo: 'saida',
-		valor: 500,
-		categoria: 'moradia',
-		contaId: 'cc'
+	await registrarTransacao(ledger, clock, ids, {
+		date: '2026-12-01',
+		description: 'Aluguel futuro',
+		type: 'saida',
+		amount: 500,
+		category: 'moradia',
+		accountId: 'cc'
 	});
-	await registrarTransacao(livro, relogio, ids, {
-		data: '2026-11-02',
-		descricao: 'Mercado no cartão',
-		tipo: 'gasto-cartao',
-		valor: 2000,
-		categoria: 'mercado',
-		contaId: 'card',
-		cartaoId: 'card',
-		faturaReferencia: '2026-12'
+	await registrarTransacao(ledger, clock, ids, {
+		date: '2026-11-02',
+		description: 'Mercado no cartão',
+		type: 'gasto-cartao',
+		amount: 2000,
+		category: 'mercado',
+		accountId: 'card',
+		cardId: 'card',
+		invoiceReference: '2026-12'
 	});
-	await registrarTransacao(livro, relogio, ids, {
-		data: '2026-11-18',
-		descricao: 'Aporte',
-		tipo: 'entrada',
-		valor: 3000,
-		categoria: 'poupanca',
-		contaId: 'pp'
+	await registrarTransacao(ledger, clock, ids, {
+		date: '2026-11-18',
+		description: 'Aporte',
+		type: 'entrada',
+		amount: 3000,
+		category: 'poupanca',
+		accountId: 'pp'
 	});
 
-	expect(salario.valor).toBe(10000);
-	expect(salario.id).toBe('id-1');
+	expect(salary.amount).toBe(10000);
+	expect(salary.id).toBe('id-1');
 
-	const todas = await listarTransacoes(livro);
-	expect(todas.map((t) => t.descricao)).toEqual([
+	const all = await listarTransacoes(ledger);
+	expect(all.map((t) => t.description)).toEqual([
 		'Salário',
 		'Mercado no cartão',
 		'Aporte',
 		'Aluguel futuro'
 	]);
 
-	const deNovembro = await listarTransacoes(livro, { mes: 11, ano: 2026 });
-	expect(deNovembro.map((t) => t.descricao)).toEqual(['Salário', 'Mercado no cartão', 'Aporte']);
+	const november = await listarTransacoes(ledger, { month: 11, year: 2026 });
+	expect(november.map((t) => t.description)).toEqual(['Salário', 'Mercado no cartão', 'Aporte']);
 
-	const entradas = await listarTransacoes(livro, { tipo: 'entrada' });
-	expect(entradas.map((t) => t.descricao)).toEqual(['Salário', 'Aporte']);
+	const income = await listarTransacoes(ledger, { type: 'entrada' });
+	expect(income.map((t) => t.description)).toEqual(['Salário', 'Aporte']);
 
-	const busca = await listarTransacoes(livro, { texto: 'salá' });
-	expect(busca.map((t) => t.id)).toEqual([salario.id]);
+	const search = await listarTransacoes(ledger, { text: 'salá' });
+	expect(search.map((t) => t.id)).toEqual([salary.id]);
 
-	const saldos = await consultarSaldos(livro, relogio);
-	expect(saldos.totalCorrente).toBe(10000);
-	expect(saldos.totalPoupanca).toBe(3000);
-	expect(saldos.total).toBe(13000);
+	const balances = await consultarSaldos(ledger, clock);
+	expect(balances.totalChecking).toBe(10000);
+	expect(balances.totalSavings).toBe(3000);
+	expect(balances.total).toBe(13000);
 
-	await removerTransacao(livro, salario.id);
-	const depois = await consultarSaldos(livro, relogio);
-	expect(depois.totalCorrente).toBe(0);
-	expect(depois.totalPoupanca).toBe(3000);
-	expect((await listarTransacoes(livro)).some((t) => t.id === salario.id)).toBe(false);
+	await removerTransacao(ledger, salary.id);
+	const after = await consultarSaldos(ledger, clock);
+	expect(after.totalChecking).toBe(0);
+	expect(after.totalSavings).toBe(3000);
+	expect((await listarTransacoes(ledger)).some((t) => t.id === salary.id)).toBe(false);
 });

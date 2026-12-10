@@ -1,11 +1,11 @@
-import type { Conta } from '../domain/account';
-import type { Transacao } from '../domain/transaction';
+import type { Account } from '../domain/account';
+import type { Transaction } from '../domain/transaction';
 
 /** Persistência do razão. O SDK não escolhe o banco. */
-export interface RepositorioDoLivro {
-	listarContas(): Promise<Conta[]>;
-	gravarConta(conta: Conta): Promise<void>;
-	listarTransacoes(): Promise<Transacao[]>;
-	incluirTransacao(transacao: Transacao): Promise<void>;
+export interface LedgerRepository {
+	listarContas(): Promise<Account[]>;
+	gravarConta(account: Account): Promise<void>;
+	listarTransacoes(): Promise<Transaction[]>;
+	incluirTransacao(transaction: Transaction): Promise<void>;
 	removerTransacao(id: string): Promise<void>;
 }

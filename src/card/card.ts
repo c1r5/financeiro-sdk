@@ -1,90 +1,90 @@
 import { avancarMes, dataUtc, diasNoMes, partes } from '../calendar';
-import { Dinheiro } from '../ledger/domain/money';
-import { ErroDeDominio } from '../ledger/domain/error';
+import { Money } from '../ledger/domain/money';
+import { DomainError } from '../ledger/domain/error';
 import { registrarLinha } from '../ledger/domain/record-entry';
-import type { CategoriaTransacao, Transacao } from '../ledger/domain/transaction';
+import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
 
 export const DESCRICAO_AJUSTE_FATURA_ATUAL = 'Saldo inicial da fatura';
 export const DESCRICAO_VALOR_BASE_FATURA = 'Valor base da fatura';
 
-export interface Cartao {
+export interface Card {
 	id: string;
-	nome: string;
-	limite: number;
-	diaFechamento: number;
-	diaVencimento: number;
-	cor: string;
-	ativo: boolean;
-	criadoEm: string;
+	name: string;
+	limit: number;
+	closingDay: number;
+	dueDay: number;
+	color: string;
+	active: boolean;
+	createdAt: string;
 }
 
-export interface Fatura {
-	cartaoId: string;
-	referencia: string;
-	gastos: Transacao[];
-	pagamentos: Transacao[];
-	totalGastos: number;
-	totalPagamentos: number;
-	saldo: number;
-	fechada: boolean;
-	vencimento: string;
-	valorPrevisto?: number;
+export interface Invoice {
+	cardId: string;
+	reference: string;
+	expenses: Transaction[];
+	payments: Transaction[];
+	totalExpenses: number;
+	totalPayments: number;
+	balance: number;
+	closed: boolean;
+	dueDate: string;
+	expectedAmount?: number;
 }
 
-export interface ResumoCartao {
-	cartao: Cartao;
-	limiteUsado: number;
-	limiteDisponivel: number;
-	faturaAtual: Fatura;
-	faturas: Fatura[];
+export interface CardSummary {
+	card: Card;
+	usedLimit: number;
+	availableLimit: number;
+	currentInvoice: Invoice;
+	invoices: Invoice[];
 }
 
-export interface NovoCartao {
+export interface NewCard {
 	id: string;
-	criadoEm: string;
-	nome: string;
-	limite: number;
-	diaFechamento: number;
-	diaVencimento: number;
-	cor: string;
+	createdAt: string;
+	name: string;
+	limit: number;
+	closingDay: number;
+	dueDay: number;
+	color: string;
 }
 
-export function criarCartao(entrada: NovoCartao): Cartao {
+export function criarCartao(input: NewCard): Card {
 	return {
-		id: entrada.id,
-		nome: entrada.nome,
-		limite: Dinheiro.from(entrada.limite).value,
-		diaFechamento: entrada.diaFechamento,
-		diaVencimento: entrada.diaVencimento,
-		cor: entrada.cor,
-		ativo: true,
-		criadoEm: entrada.criadoEm
+		id: input.id,
+		name: input.name,
+		limit: Money.from(input.limit).value,
+		closingDay: input.closingDay,
+		dueDay: input.dueDay,
+		color: input.color,
+		active: true,
+		createdAt: input.createdAt
 	};
 }
 
-export function calcularFaturaReferencia(data: string, cartao: Cartao): string {
-	const { ano, mes, dia } = partes(data);
-	const referencia = `${ano}-${String(mes).padStart(2, '0')}`;
-	if (dia > cartao.diaFechamento) return avancarMes(referencia, 1);
-	return referencia;
+export function calcularFaturaReferencia(date: string, card: Card): string {
+	const { year, month, day } = partes(date);
+	const reference = `${year}-${String(month).padStart(2, '0')}`;
+	if (day > card.closingDay) return avancarMes(reference, 1);
+	return reference;
 }
 
-export function avancarReferencia(referencia: string, meses: number): string {
-	return avancarMes(referencia, meses);
+export function avancarReferencia(reference: string, months: number): string {
+	return avancarMes(reference, months);
 }
 
-export function proximaReferencia(referencia: string): string {
-	return avancarMes(referencia, 1);
+export function proximaReferencia(reference: string): string {
+	return avancarMes(reference, 1);
 }
 
-export function referenciaAtual(cartao: Cartao, hoje: string): string {
-	return calcularFaturaReferencia(hoje, cartao);
+export function referenciaAtual(card: Card, today: string): string {
+	return calcularFaturaReferencia(today, card);
 }
 
-export function listarReferencias(hoje: string): string[] {
-	const mesAtual = hoje.slice(0, 7);
+export function listarReferencias(today: string): string[] {
+	const currentMonth = today.slice(0, 7);
 	const refs: string[] = [];
-	for (let i = -6; i <= 2; i++) refs.push(avancarMes(mesAtual, i));
+	for (let i = -6; i <= 2; i++) refs.push(avancarMes(currentMonth, i));
 	return refs;
 }
 
@@ -92,270 +92,270 @@ export function listarReferencias(hoje: string): string[] {
  * Vencimento no mês da referência, ou no seguinte quando o dia de vencimento
  * não passa do fechamento. Dia maior que o mês cai no último dia desse mês.
  */
-export function calcularVencimento(cartao: Cartao, referencia: string): string {
-	let alvo = referencia;
-	if (cartao.diaVencimento <= cartao.diaFechamento) alvo = avancarMes(referencia, 1);
-	const [ano, mes] = alvo.split('-').map(Number);
-	const dia = Math.min(cartao.diaVencimento, diasNoMes(ano, mes));
-	return `${ano}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+export function calcularVencimento(card: Card, reference: string): string {
+	let target = reference;
+	if (card.dueDay <= card.closingDay) target = avancarMes(reference, 1);
+	const [year, month] = target.split('-').map(Number);
+	const day = Math.min(card.dueDay, diasNoMes(year, month));
+	return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-export function registrarGasto(entrada: {
+export function registrarGasto(input: {
 	id: string;
-	criadoEm: string;
-	cartao: Cartao;
-	data: string;
-	descricao: string;
-	valor: number;
-	categoria: CategoriaTransacao;
-}): Transacao {
+	createdAt: string;
+	card: Card;
+	date: string;
+	description: string;
+	amount: number;
+	category: TransactionCategory;
+}): Transaction {
 	return registrarLinha({
-		id: entrada.id,
-		criadoEm: entrada.criadoEm,
-		data: entrada.data,
-		descricao: entrada.descricao,
-		tipo: 'gasto-cartao',
-		valor: entrada.valor,
-		categoria: entrada.categoria,
-		contaId: entrada.cartao.id,
-		cartaoId: entrada.cartao.id,
-		faturaReferencia: calcularFaturaReferencia(entrada.data, entrada.cartao)
+		id: input.id,
+		createdAt: input.createdAt,
+		date: input.date,
+		description: input.description,
+		type: 'gasto-cartao',
+		amount: input.amount,
+		category: input.category,
+		accountId: input.card.id,
+		cardId: input.card.id,
+		invoiceReference: calcularFaturaReferencia(input.date, input.card)
 	});
 }
 
-export function registrarGastoParcelado(entrada: {
-	grupoId: string;
+export function registrarGastoParcelado(input: {
+	groupId: string;
 	ids: string[];
-	criadoEm: string;
-	cartao: Cartao;
-	data: string;
-	descricao: string;
-	valorTotal: number;
-	totalParcelas: number;
-	categoria: CategoriaTransacao;
-}): Transacao[] {
-	if (entrada.ids.length !== entrada.totalParcelas) {
-		throw new ErroDeDominio('parcelas_sem_id');
+	createdAt: string;
+	card: Card;
+	date: string;
+	description: string;
+	totalAmount: number;
+	totalInstallments: number;
+	category: TransactionCategory;
+}): Transaction[] {
+	if (input.ids.length !== input.totalInstallments) {
+		throw new DomainError('parcelas_sem_id');
 	}
-	const total = entrada.totalParcelas;
-	const valorTotal = Dinheiro.from(entrada.valorTotal).value;
-	const valorParcela = Math.floor(valorTotal / total);
-	const primeira = calcularFaturaReferencia(entrada.data, entrada.cartao);
-	let restante = valorTotal;
-	return entrada.ids.map((id, indice) => {
-		const ultima = indice === total - 1;
-		const valor = ultima ? restante : valorParcela;
-		restante -= valor;
-		const linha = registrarLinha({
+	const total = input.totalInstallments;
+	const totalAmount = Money.from(input.totalAmount).value;
+	const installmentAmount = Math.floor(totalAmount / total);
+	const first = calcularFaturaReferencia(input.date, input.card);
+	let remaining = totalAmount;
+	return input.ids.map((id, index) => {
+		const last = index === total - 1;
+		const amount = last ? remaining : installmentAmount;
+		remaining -= amount;
+		const line = registrarLinha({
 			id,
-			criadoEm: entrada.criadoEm,
-			data: entrada.data,
-			descricao: entrada.descricao,
-			tipo: 'gasto-cartao',
-			valor,
-			categoria: entrada.categoria,
-			contaId: entrada.cartao.id,
-			cartaoId: entrada.cartao.id,
-			faturaReferencia: avancarReferencia(primeira, indice)
+			createdAt: input.createdAt,
+			date: input.date,
+			description: input.description,
+			type: 'gasto-cartao',
+			amount,
+			category: input.category,
+			accountId: input.card.id,
+			cardId: input.card.id,
+			invoiceReference: avancarReferencia(first, index)
 		});
-		linha.parcela = { atual: indice + 1, total };
-		linha.grupoParcelamentoId = entrada.grupoId;
-		return linha;
+		line.installment = { current: index + 1, total };
+		line.installmentGroupId = input.groupId;
+		return line;
 	});
 }
 
-export function registrarParcelamentoEmAndamento(entrada: {
-	grupoId: string;
+export function registrarParcelamentoEmAndamento(input: {
+	groupId: string;
 	ids: string[];
-	criadoEm: string;
-	hoje: string;
-	cartao: Cartao;
-	descricao: string;
-	valorParcela: number;
-	categoria: CategoriaTransacao;
-	parcelasRestantes: number;
-	totalParcelas?: number;
-	referenciaBase?: string;
-}): Transacao[] {
-	if (entrada.ids.length !== entrada.parcelasRestantes) {
-		throw new ErroDeDominio('parcelas_sem_id');
+	createdAt: string;
+	today: string;
+	card: Card;
+	description: string;
+	installmentAmount: number;
+	category: TransactionCategory;
+	remainingInstallments: number;
+	totalInstallments?: number;
+	baseReference?: string;
+}): Transaction[] {
+	if (input.ids.length !== input.remainingInstallments) {
+		throw new DomainError('parcelas_sem_id');
 	}
-	const totalParcelas = entrada.totalParcelas ?? entrada.parcelasRestantes;
-	const parcelaInicial = totalParcelas - entrada.parcelasRestantes + 1;
-	const referenciaBase = entrada.referenciaBase ?? referenciaAtual(entrada.cartao, entrada.hoje);
-	return entrada.ids.map((id, indice) => {
-		const linha = registrarLinha({
+	const totalInstallments = input.totalInstallments ?? input.remainingInstallments;
+	const firstInstallment = totalInstallments - input.remainingInstallments + 1;
+	const baseReference = input.baseReference ?? referenciaAtual(input.card, input.today);
+	return input.ids.map((id, index) => {
+		const line = registrarLinha({
 			id,
-			criadoEm: entrada.criadoEm,
-			data: entrada.hoje,
-			descricao: entrada.descricao,
-			tipo: 'gasto-cartao',
-			valor: entrada.valorParcela,
-			categoria: entrada.categoria,
-			contaId: entrada.cartao.id,
-			cartaoId: entrada.cartao.id,
-			faturaReferencia: avancarReferencia(referenciaBase, indice + 1)
+			createdAt: input.createdAt,
+			date: input.today,
+			description: input.description,
+			type: 'gasto-cartao',
+			amount: input.installmentAmount,
+			category: input.category,
+			accountId: input.card.id,
+			cardId: input.card.id,
+			invoiceReference: avancarReferencia(baseReference, index + 1)
 		});
-		linha.parcela = { atual: parcelaInicial + indice, total: totalParcelas };
-		linha.grupoParcelamentoId = entrada.grupoId;
-		return linha;
+		line.installment = { current: firstInstallment + index, total: totalInstallments };
+		line.installmentGroupId = input.groupId;
+		return line;
 	});
 }
 
-export function registrarPagamento(entrada: {
+export function registrarPagamento(input: {
 	id: string;
-	criadoEm: string;
-	cartao: Cartao;
-	contaId: string;
-	data: string;
-	valor: number;
-	faturaReferencia: string;
-}): Transacao {
+	createdAt: string;
+	card: Card;
+	accountId: string;
+	date: string;
+	amount: number;
+	invoiceReference: string;
+}): Transaction {
 	return registrarLinha({
-		id: entrada.id,
-		criadoEm: entrada.criadoEm,
-		data: entrada.data,
-		descricao: `Pgto fatura ${entrada.cartao.nome} - ${entrada.faturaReferencia}`,
-		tipo: 'pagamento-fatura',
-		valor: entrada.valor,
-		categoria: 'cartao-credito',
-		contaId: entrada.contaId,
-		cartaoId: entrada.cartao.id,
-		faturaReferencia: entrada.faturaReferencia
+		id: input.id,
+		createdAt: input.createdAt,
+		date: input.date,
+		description: `Pgto fatura ${input.card.name} - ${input.invoiceReference}`,
+		type: 'pagamento-fatura',
+		amount: input.amount,
+		category: 'cartao-credito',
+		accountId: input.accountId,
+		cardId: input.card.id,
+		invoiceReference: input.invoiceReference
 	});
 }
 
 export function encontrarValorBase(
-	cartaoId: string,
-	transacoes: Transacao[],
-	referencia: string
-): Transacao | undefined {
-	return transacoes.find(
+	cardId: string,
+	transactions: Transaction[],
+	reference: string
+): Transaction | undefined {
+	return transactions.find(
 		(t) =>
-			t.cartaoId === cartaoId &&
-			t.faturaReferencia === referencia &&
-			t.descricao === DESCRICAO_VALOR_BASE_FATURA &&
-			(t.tipo === 'gasto-cartao' || t.tipo === 'pagamento-fatura')
+			t.cardId === cardId &&
+			t.invoiceReference === reference &&
+			t.description === DESCRICAO_VALOR_BASE_FATURA &&
+			(t.type === 'gasto-cartao' || t.type === 'pagamento-fatura')
 	);
 }
 
-export function criarValorBase(entrada: {
+export function criarValorBase(input: {
 	id: string;
-	criadoEm: string;
-	cartao: Cartao;
-	referencia: string;
-	valor: number;
-}): Transacao {
+	createdAt: string;
+	card: Card;
+	reference: string;
+	amount: number;
+}): Transaction {
 	return registrarLinha({
-		id: entrada.id,
-		criadoEm: entrada.criadoEm,
-		data: `${entrada.referencia}-01`,
-		descricao: DESCRICAO_VALOR_BASE_FATURA,
-		tipo: 'gasto-cartao',
-		valor: entrada.valor,
-		categoria: 'cartao-credito',
-		contaId: entrada.cartao.id,
-		cartaoId: entrada.cartao.id,
-		faturaReferencia: entrada.referencia
+		id: input.id,
+		createdAt: input.createdAt,
+		date: `${input.reference}-01`,
+		description: DESCRICAO_VALOR_BASE_FATURA,
+		type: 'gasto-cartao',
+		amount: input.amount,
+		category: 'cartao-credito',
+		accountId: input.card.id,
+		cardId: input.card.id,
+		invoiceReference: input.reference
 	});
 }
 
 export function encontrarAjusteFaturaAtual(
-	cartao: Cartao,
-	transacoes: Transacao[],
-	hoje: string
-): Transacao | undefined {
-	const referencia = referenciaAtual(cartao, hoje);
-	return transacoes.find(
+	card: Card,
+	transactions: Transaction[],
+	today: string
+): Transaction | undefined {
+	const reference = referenciaAtual(card, today);
+	return transactions.find(
 		(t) =>
-			t.cartaoId === cartao.id &&
-			t.faturaReferencia === referencia &&
-			t.tipo === 'gasto-cartao' &&
-			t.descricao === DESCRICAO_AJUSTE_FATURA_ATUAL
+			t.cardId === card.id &&
+			t.invoiceReference === reference &&
+			t.type === 'gasto-cartao' &&
+			t.description === DESCRICAO_AJUSTE_FATURA_ATUAL
 	);
 }
 
-export function criarAjusteFaturaAtual(entrada: {
+export function criarAjusteFaturaAtual(input: {
 	id: string;
-	criadoEm: string;
-	hoje: string;
-	cartao: Cartao;
-	valor: number;
-}): Transacao {
+	createdAt: string;
+	today: string;
+	card: Card;
+	amount: number;
+}): Transaction {
 	return registrarLinha({
-		id: entrada.id,
-		criadoEm: entrada.criadoEm,
-		data: entrada.hoje,
-		descricao: DESCRICAO_AJUSTE_FATURA_ATUAL,
-		tipo: 'gasto-cartao',
-		valor: entrada.valor,
-		categoria: 'cartao-credito',
-		contaId: entrada.cartao.id,
-		cartaoId: entrada.cartao.id,
-		faturaReferencia: referenciaAtual(entrada.cartao, entrada.hoje)
+		id: input.id,
+		createdAt: input.createdAt,
+		date: input.today,
+		description: DESCRICAO_AJUSTE_FATURA_ATUAL,
+		type: 'gasto-cartao',
+		amount: input.amount,
+		category: 'cartao-credito',
+		accountId: input.card.id,
+		cardId: input.card.id,
+		invoiceReference: referenciaAtual(input.card, input.today)
 	});
 }
 
 /** No dia de fechamento a fatura já está fechada: `hoje >= data de fechamento`. */
 export function gerarFatura(
-	cartao: Cartao,
-	transacoes: Transacao[],
-	referencia: string,
-	hoje: string
-): Fatura {
-	const gastos = transacoes.filter(
-		(t) => t.cartaoId === cartao.id && t.faturaReferencia === referencia && t.tipo === 'gasto-cartao'
+	card: Card,
+	transactions: Transaction[],
+	reference: string,
+	today: string
+): Invoice {
+	const expenses = transactions.filter(
+		(t) => t.cardId === card.id && t.invoiceReference === reference && t.type === 'gasto-cartao'
 	);
-	const pagamentos = transacoes.filter(
+	const payments = transactions.filter(
 		(t) =>
-			t.cartaoId === cartao.id &&
-			t.faturaReferencia === referencia &&
-			t.tipo === 'pagamento-fatura'
+			t.cardId === card.id &&
+			t.invoiceReference === reference &&
+			t.type === 'pagamento-fatura'
 	);
-	const totalGastos = gastos.reduce((acc, t) => acc + t.valor, 0);
-	const totalPagamentos = pagamentos.reduce((acc, t) => acc + t.valor, 0);
-	const [refAno, refMes] = referencia.split('-').map(Number);
-	const dataFechamento = dataUtc(refAno, refMes, cartao.diaFechamento);
-	const base = encontrarValorBase(cartao.id, transacoes, referencia);
-	const valorPrevisto = base
-		? base.tipo === 'pagamento-fatura'
-			? -base.valor
-			: base.valor
+	const totalExpenses = expenses.reduce((acc, t) => acc + t.amount, 0);
+	const totalPayments = payments.reduce((acc, t) => acc + t.amount, 0);
+	const [refYear, refMonth] = reference.split('-').map(Number);
+	const closingDate = dataUtc(refYear, refMonth, card.closingDay);
+	const base = encontrarValorBase(card.id, transactions, reference);
+	const expectedAmount = base
+		? base.type === 'pagamento-fatura'
+			? -base.amount
+			: base.amount
 		: undefined;
 	return {
-		cartaoId: cartao.id,
-		referencia,
-		gastos,
-		pagamentos,
-		totalGastos,
-		totalPagamentos,
-		saldo: totalGastos - totalPagamentos,
-		fechada: hoje >= dataFechamento,
-		vencimento: calcularVencimento(cartao, referencia),
-		valorPrevisto
+		cardId: card.id,
+		reference,
+		expenses,
+		payments,
+		totalExpenses,
+		totalPayments,
+		balance: totalExpenses - totalPayments,
+		closed: today >= closingDate,
+		dueDate: calcularVencimento(card, reference),
+		expectedAmount
 	};
 }
 
-export function gerarResumo(cartao: Cartao, transacoes: Transacao[], hoje: string): ResumoCartao {
-	const doCartao = transacoes.filter((t) => t.cartaoId === cartao.id);
-	const refAtual = referenciaAtual(cartao, hoje);
-	const referencias = [
-		...new Set(doCartao.map((t) => t.faturaReferencia).filter((ref): ref is string => Boolean(ref)))
+export function gerarResumo(card: Card, transactions: Transaction[], today: string): CardSummary {
+	const cardTransactions = transactions.filter((t) => t.cardId === card.id);
+	const currentRef = referenciaAtual(card, today);
+	const references = [
+		...new Set(cardTransactions.map((t) => t.invoiceReference).filter((ref): ref is string => Boolean(ref)))
 	];
-	if (!referencias.includes(refAtual)) referencias.push(refAtual);
-	referencias.sort();
-	const faturas = referencias.map((ref) => gerarFatura(cartao, transacoes, ref, hoje));
-	const faturaAtual =
-		faturas.find((f) => f.referencia === refAtual) ?? gerarFatura(cartao, transacoes, refAtual, hoje);
-	const limiteUsado = Math.max(
+	if (!references.includes(currentRef)) references.push(currentRef);
+	references.sort();
+	const invoices = references.map((ref) => gerarFatura(card, transactions, ref, today));
+	const currentInvoice =
+		invoices.find((f) => f.reference === currentRef) ?? gerarFatura(card, transactions, currentRef, today);
+	const usedLimit = Math.max(
 		0,
-		faturas.reduce((acc, f) => acc + f.saldo, 0)
+		invoices.reduce((acc, f) => acc + f.balance, 0)
 	);
 	return {
-		cartao,
-		limiteUsado,
-		limiteDisponivel: cartao.limite - limiteUsado,
-		faturaAtual,
-		faturas
+		card,
+		usedLimit,
+		availableLimit: card.limit - usedLimit,
+		currentInvoice,
+		invoices
 	};
 }

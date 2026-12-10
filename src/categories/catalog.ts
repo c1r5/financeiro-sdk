@@ -1,38 +1,38 @@
-import type { CategoriaTransacao } from '../ledger/domain/transaction';
+import type { TransactionCategory } from '../ledger/domain/transaction';
 
-export type FluxoCategoria = 'entrada' | 'saida';
+export type CategoryFlow = 'entrada' | 'saida';
 
-export interface Categoria {
-	value: CategoriaTransacao;
+export interface Category {
+	value: TransactionCategory;
 	label: string;
-	fluxo: FluxoCategoria[];
-	grupo?: 'divida';
+	flow: CategoryFlow[];
+	group?: 'divida';
 }
 
-const META: Record<CategoriaTransacao, Omit<Categoria, 'value'>> = {
-	salario: { label: 'Salário', fluxo: ['entrada'] },
-	freelance: { label: 'Freelance', fluxo: ['entrada'] },
-	rendimentos: { label: 'Rendimentos', fluxo: ['entrada'] },
-	alimentacao: { label: 'Alimentação', fluxo: ['saida'] },
-	mercado: { label: 'Mercado', fluxo: ['saida'] },
-	farmacia: { label: 'Farmácia', fluxo: ['saida'] },
-	saude: { label: 'Saúde', fluxo: ['saida'] },
-	transporte: { label: 'Transporte', fluxo: ['saida'] },
-	moradia: { label: 'Moradia', fluxo: ['saida'] },
-	contas: { label: 'Contas & Consumo', fluxo: ['saida'] },
-	assinaturas: { label: 'Assinaturas', fluxo: ['saida'] },
-	lazer: { label: 'Lazer', fluxo: ['saida'] },
-	educacao: { label: 'Educação', fluxo: ['saida'] },
-	investimento: { label: 'Investimento', fluxo: ['saida'] },
-	poupanca: { label: 'Poupança', fluxo: ['saida'] },
-	divida: { label: 'Dívida', fluxo: ['saida'], grupo: 'divida' },
-	impostos: { label: 'Impostos', fluxo: ['saida'], grupo: 'divida' },
-	outros: { label: 'Outros', fluxo: ['entrada', 'saida'] },
-	transferencia: { label: 'Transferência', fluxo: [] },
-	'cartao-credito': { label: 'Cartão de Crédito', fluxo: [] }
+const META: Record<TransactionCategory, Omit<Category, 'value'>> = {
+	salario: { label: 'Salário', flow: ['entrada'] },
+	freelance: { label: 'Freelance', flow: ['entrada'] },
+	rendimentos: { label: 'Rendimentos', flow: ['entrada'] },
+	alimentacao: { label: 'Alimentação', flow: ['saida'] },
+	mercado: { label: 'Mercado', flow: ['saida'] },
+	farmacia: { label: 'Farmácia', flow: ['saida'] },
+	saude: { label: 'Saúde', flow: ['saida'] },
+	transporte: { label: 'Transporte', flow: ['saida'] },
+	moradia: { label: 'Moradia', flow: ['saida'] },
+	contas: { label: 'Contas & Consumo', flow: ['saida'] },
+	assinaturas: { label: 'Assinaturas', flow: ['saida'] },
+	lazer: { label: 'Lazer', flow: ['saida'] },
+	educacao: { label: 'Educação', flow: ['saida'] },
+	investimento: { label: 'Investimento', flow: ['saida'] },
+	poupanca: { label: 'Poupança', flow: ['saida'] },
+	divida: { label: 'Dívida', flow: ['saida'], group: 'divida' },
+	impostos: { label: 'Impostos', flow: ['saida'], group: 'divida' },
+	outros: { label: 'Outros', flow: ['entrada', 'saida'] },
+	transferencia: { label: 'Transferência', flow: [] },
+	'cartao-credito': { label: 'Cartão de Crédito', flow: [] }
 };
 
-const ORDEM: CategoriaTransacao[] = [
+const ORDER: TransactionCategory[] = [
 	'salario',
 	'freelance',
 	'rendimentos',
@@ -55,16 +55,16 @@ const ORDEM: CategoriaTransacao[] = [
 	'cartao-credito'
 ];
 
-export const CATEGORIAS: Categoria[] = ORDEM.map((value) => ({ value, ...META[value] }));
+export const CATEGORIAS: Category[] = ORDER.map((value) => ({ value, ...META[value] }));
 
-export function categoriasPorFluxo(fluxo: FluxoCategoria): Categoria[] {
-	return CATEGORIAS.filter((categoria) => categoria.fluxo.includes(fluxo));
+export function categoriasPorFluxo(flow: CategoryFlow): Category[] {
+	return CATEGORIAS.filter((category) => category.flow.includes(flow));
 }
 
-export function labelCategoria(categoria: CategoriaTransacao): string {
+export function labelCategoria(categoria: TransactionCategory): string {
 	return META[categoria]?.label ?? categoria;
 }
 
-export function ehDivida(categoria: CategoriaTransacao | undefined): boolean {
-	return categoria !== undefined && META[categoria]?.grupo === 'divida';
+export function ehDivida(category: TransactionCategory | undefined): boolean {
+	return category !== undefined && META[category]?.group === 'divida';
 }

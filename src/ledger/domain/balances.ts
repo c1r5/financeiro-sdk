@@ -1,13 +1,13 @@
-import type { Conta } from './account';
+import type { Account } from './account';
 
-export interface SaldoConta {
-	conta: Conta;
-	saldo: number;
+export interface AccountBalance {
+	account: Account;
+	balance: number;
 }
 
-export interface Saldos {
-	contas: SaldoConta[];
-	totalCorrente: number;
-	totalPoupanca: number;
+export interface Balances {
+	accounts: AccountBalance[];
+	totalChecking: number;
+	totalSavings: number;
 	total: number;
 }

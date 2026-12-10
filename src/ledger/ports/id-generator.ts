@@ -1,3 +1,3 @@
-export interface GeradorDeId {
+export interface IdGenerator {
 	novoId(): string;
 }

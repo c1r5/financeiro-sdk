@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import { criarCartao, registrarGasto } from '../card/card';
-import type { Conta } from '../ledger/domain/account';
+import type { Account } from '../ledger/domain/account';
 import { registrarLinha } from '../ledger/domain/record-entry';
-import type { Previsao } from '../forecast/forecast';
+import type { Forecast } from '../forecast/forecast';
 import { criarRecorrente, marcarComoPaga } from '../recurring/recurring';
 import {
 	HORIZONTE_PROXIMA_ENTRADA_DIAS,
@@ -18,262 +18,262 @@ import {
 	proximaEntradaRelevante,
 	resumirFluxo,
 	saldoDisponivelAteData,
-	type DiaProjetado
+	type ProjectedDay
 } from './projection';
 
 test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rateio', () => {
 	expect(JANELA_GASTO_DIARIO_PADRAO).toBe(60);
 	expect(HORIZONTE_PROXIMA_ENTRADA_DIAS).toBe(62);
 
-	const criadoEm = '2026-03-01T12:00:00.000Z';
-	const corrente: Conta = {
+	const createdAt = '2026-03-01T12:00:00.000Z';
+	const checking: Account = {
 		id: 'cc',
-		tipo: 'corrente',
-		nome: 'Nubank',
-		descricao: '',
-		saldoInicial: 0,
-		ativa: true,
-		criadoEm
+		type: 'corrente',
+		name: 'Nubank',
+		description: '',
+		openingBalance: 0,
+		active: true,
+		createdAt
 	};
-	const poupanca: Conta = {
+	const savings: Account = {
 		id: 'pp',
-		tipo: 'poupanca',
-		nome: 'Reserva',
-		descricao: '',
-		saldoInicial: 0,
-		ativa: true,
-		criadoEm
+		type: 'poupanca',
+		name: 'Reserva',
+		description: '',
+		openingBalance: 0,
+		active: true,
+		createdAt
 	};
 	const nubank = criarCartao({
 		id: 'nubank',
-		criadoEm,
-		nome: 'Nubank',
-		limite: 500000,
-		diaFechamento: 20,
-		diaVencimento: 25,
-		cor: '#3B82F6'
+		createdAt,
+		name: 'Nubank',
+		limit: 500000,
+		closingDay: 20,
+		dueDay: 25,
+		color: '#3B82F6'
 	});
 	const visa = criarCartao({
 		id: 'visa',
-		criadoEm,
-		nome: 'Visa',
-		limite: 200000,
-		diaFechamento: 5,
-		diaVencimento: 3,
-		cor: '#111111'
+		createdAt,
+		name: 'Visa',
+		limit: 200000,
+		closingDay: 5,
+		dueDay: 3,
+		color: '#111111'
 	});
 	const internet = criarRecorrente({
 		id: 'internet',
-		criadoEm,
-		nome: 'Internet',
-		categoria: 'contas',
-		tipo: 'saida',
-		valorEsperado: 10000,
-		diaVencimento: 5,
-		dataInicio: '2026-01-01',
-		contaId: 'cc'
+		createdAt,
+		name: 'Internet',
+		category: 'contas',
+		type: 'saida',
+		expectedAmount: 10000,
+		dueDay: 5,
+		startsOn: '2026-01-01',
+		accountId: 'cc'
 	});
-	const aluguel = criarRecorrente({
+	const rent = criarRecorrente({
 		id: 'aluguel',
-		criadoEm,
-		nome: 'Aluguel',
-		categoria: 'moradia',
-		tipo: 'saida',
-		valorEsperado: 30000,
-		diaVencimento: 15,
-		dataInicio: '2026-01-01',
-		contaId: 'cc'
+		createdAt,
+		name: 'Aluguel',
+		category: 'moradia',
+		type: 'saida',
+		expectedAmount: 30000,
+		dueDay: 15,
+		startsOn: '2026-01-01',
+		accountId: 'cc'
 	});
-	const noCartao = criarRecorrente({
+	const onCard = criarRecorrente({
 		id: 'assinatura',
-		criadoEm,
-		nome: 'Assinatura',
-		categoria: 'assinaturas',
-		tipo: 'saida',
-		valorEsperado: 90000,
-		diaVencimento: 10,
-		dataInicio: '2026-01-01',
-		contaId: 'cc',
-		cartaoId: 'nubank'
+		createdAt,
+		name: 'Assinatura',
+		category: 'assinaturas',
+		type: 'saida',
+		expectedAmount: 90000,
+		dueDay: 10,
+		startsOn: '2026-01-01',
+		accountId: 'cc',
+		cardId: 'nubank'
 	});
-	const naPoupanca = criarRecorrente({
+	const onSavings = criarRecorrente({
 		id: 'objetivo',
-		criadoEm,
-		nome: 'Objetivo',
-		categoria: 'poupanca',
-		tipo: 'saida',
-		valorEsperado: 90000,
-		diaVencimento: 10,
-		dataInicio: '2026-01-01',
-		contaId: 'pp'
+		createdAt,
+		name: 'Objetivo',
+		category: 'poupanca',
+		type: 'saida',
+		expectedAmount: 90000,
+		dueDay: 10,
+		startsOn: '2026-01-01',
+		accountId: 'pp'
 	});
-	const ontem = registrarLinha({
+	const yesterday = registrarLinha({
 		id: 'ontem',
-		criadoEm,
-		data: '2026-03-09',
-		descricao: 'Mercado',
-		tipo: 'saida',
-		valor: 5000,
-		categoria: 'mercado',
-		contaId: 'cc'
+		createdAt,
+		date: '2026-03-09',
+		description: 'Mercado',
+		type: 'saida',
+		amount: 5000,
+		category: 'mercado',
+		accountId: 'cc'
 	});
 	const freelance = registrarLinha({
 		id: 'freela',
-		criadoEm,
-		data: '2026-03-12',
-		descricao: 'Freelance',
-		tipo: 'entrada',
-		valor: 20000,
-		categoria: 'freelance',
-		contaId: 'cc'
+		createdAt,
+		date: '2026-03-12',
+		description: 'Freelance',
+		type: 'entrada',
+		amount: 20000,
+		category: 'freelance',
+		accountId: 'cc'
 	});
-	const reserva = registrarLinha({
+	const reserve = registrarLinha({
 		id: 'reserva',
-		criadoEm,
-		data: '2026-03-12',
-		descricao: 'Guardar',
-		tipo: 'saida',
-		valor: 50000,
-		categoria: 'poupanca',
-		contaId: 'pp'
+		createdAt,
+		date: '2026-03-12',
+		description: 'Guardar',
+		type: 'saida',
+		amount: 50000,
+		category: 'poupanca',
+		accountId: 'pp'
 	});
-	const compraNubank = registrarGasto({
+	const nubankPurchase = registrarGasto({
 		id: 'compra-nubank',
-		criadoEm,
-		cartao: nubank,
-		data: '2026-03-05',
-		descricao: 'Mercado no cartão',
-		valor: 40000,
-		categoria: 'mercado'
+		createdAt,
+		card: nubank,
+		date: '2026-03-05',
+		description: 'Mercado no cartão',
+		amount: 40000,
+		category: 'mercado'
 	});
-	const compraVisa = registrarGasto({
+	const visaPurchase = registrarGasto({
 		id: 'compra-visa',
-		criadoEm,
-		cartao: visa,
-		data: '2026-02-01',
-		descricao: 'Compra antiga',
-		valor: 8000,
-		categoria: 'lazer'
+		createdAt,
+		card: visa,
+		date: '2026-02-01',
+		description: 'Compra antiga',
+		amount: 8000,
+		category: 'lazer'
 	});
-	const conserto: Previsao = {
+	const repair: Forecast = {
 		id: 'conserto',
-		nome: 'Conserto',
-		valor: 7000,
-		tipo: 'saida',
-		frequencia: 'pontual',
-		data: '2026-03-01'
+		name: 'Conserto',
+		amount: 7000,
+		type: 'saida',
+		frequency: 'pontual',
+		date: '2026-03-01'
 	};
-	const almoco: Previsao = {
+	const lunch: Forecast = {
 		id: 'almoco',
-		nome: 'Almoço',
-		valor: 1500,
-		tipo: 'saida',
-		frequencia: 'diario',
-		diasSemana: [2],
-		data: '2026-03-01'
+		name: 'Almoço',
+		amount: 1500,
+		type: 'saida',
+		frequency: 'diario',
+		weekdays: [2],
+		date: '2026-03-01'
 	};
-	const cafe: Previsao = {
-		...almoco,
+	const coffee: Forecast = {
+		...lunch,
 		id: 'cafe',
-		nome: 'Café',
-		valor: 9999,
-		statusPorDia: {
+		name: 'Café',
+		amount: 9999,
+		statusByDay: {
 			'2026-03-10': 'paga',
 			'2026-03-17': 'paga',
 			'2026-03-24': 'paga'
 		}
 	};
 
-	const dias = projetarSaldo({
-		saldoAtual: 100000,
-		transacoes: [ontem, freelance, reserva, compraNubank, compraVisa],
-		contas: [corrente, poupanca],
-		dataInicio: '2026-03-10',
-		horizonteDias: 20,
-		recorrentes: [internet, aluguel, noCartao, naPoupanca],
-		cartoes: [nubank, visa],
-		previsoes: [conserto, almoco, cafe],
-		diasRetroativos: 1
+	const days = projetarSaldo({
+		currentBalance: 100000,
+		transactions: [yesterday, freelance, reserve, nubankPurchase, visaPurchase],
+		accounts: [checking, savings],
+		startsOn: '2026-03-10',
+		horizonDays: 20,
+		recurrings: [internet, rent, onCard, onSavings],
+		cards: [nubank, visa],
+		forecasts: [repair, lunch, coffee],
+		retroactiveDays: 1
 	});
-	const porData = (data: string) => dias.find((d) => d.data === data);
-	const nomes = (data: string) => porData(data)?.eventos.map((e) => e.nome) ?? [];
+	const byDate = (date: string) => days.find((d) => d.date === date);
+	const names = (date: string) => byDate(date)?.events.map((e) => e.name) ?? [];
 
-	expect(porData('2026-03-09')?.saldoProjetado).toBe(100000);
-	expect(nomes('2026-03-09')).toEqual(['Mercado']);
-	expect(porData('2026-03-10')?.saldoProjetado).toBe(73500);
-	expect(nomes('2026-03-10')).toEqual(['Internet', 'Conserto', 'Almoço', 'Fatura Visa']);
-	expect(nomes('2026-03-12')).toEqual(['Freelance']);
-	expect(porData('2026-03-12')?.saldoProjetado).toBe(93500);
-	expect(porData('2026-03-15')?.saldoProjetado).toBe(63500);
-	expect(porData('2026-03-17')?.saldoProjetado).toBe(62000);
-	expect(porData('2026-03-24')?.saldoProjetado).toBe(60500);
-	expect(nomes('2026-03-25')).toEqual(['Fatura Nubank']);
-	expect(porData('2026-03-25')?.saldoProjetado).toBe(20500);
-	expect(dias.flatMap((d) => d.eventos.map((e) => e.nome))).not.toContain('Guardar');
-	expect(dias.flatMap((d) => d.eventos.map((e) => e.nome))).not.toContain('Café');
-	expect(dias.flatMap((d) => d.eventos.map((e) => e.nome))).not.toContain('Mercado no cartão');
+	expect(byDate('2026-03-09')?.projectedBalance).toBe(100000);
+	expect(names('2026-03-09')).toEqual(['Mercado']);
+	expect(byDate('2026-03-10')?.projectedBalance).toBe(73500);
+	expect(names('2026-03-10')).toEqual(['Internet', 'Conserto', 'Almoço', 'Fatura Visa']);
+	expect(names('2026-03-12')).toEqual(['Freelance']);
+	expect(byDate('2026-03-12')?.projectedBalance).toBe(93500);
+	expect(byDate('2026-03-15')?.projectedBalance).toBe(63500);
+	expect(byDate('2026-03-17')?.projectedBalance).toBe(62000);
+	expect(byDate('2026-03-24')?.projectedBalance).toBe(60500);
+	expect(names('2026-03-25')).toEqual(['Fatura Nubank']);
+	expect(byDate('2026-03-25')?.projectedBalance).toBe(20500);
+	expect(days.flatMap((d) => d.events.map((e) => e.name))).not.toContain('Guardar');
+	expect(days.flatMap((d) => d.events.map((e) => e.name))).not.toContain('Café');
+	expect(days.flatMap((d) => d.events.map((e) => e.name))).not.toContain('Mercado no cartão');
 
-	const serie: DiaProjetado[] = [
-		{ data: '2026-03-01', saldoProjetado: 10000, eventos: [] },
+	const series: ProjectedDay[] = [
+		{ date: '2026-03-01', projectedBalance: 10000, events: [] },
 		{
-			data: '2026-03-02',
-			saldoProjetado: 10000,
-			eventos: [{ nome: 'Salário', valor: 1000, tipo: 'entrada' }]
+			date: '2026-03-02',
+			projectedBalance: 10000,
+			events: [{ name: 'Salário', amount: 1000, type: 'entrada' }]
 		},
-		{ data: '2026-03-03', saldoProjetado: 7000, eventos: [] }
+		{ date: '2026-03-03', projectedBalance: 7000, events: [] }
 	];
-	expect(calcularGastoDiarioDisponivel(serie, 1000)).toEqual([2000, 3000, 6000]);
-	expect(limiteDiarioSustentavel(serie, 2, 1000)).toBe(4500);
-	expect(limiteDiarioSustentavel(serie, 0, 1000)).toBe(9000);
+	expect(calcularGastoDiarioDisponivel(series, 1000)).toEqual([2000, 3000, 6000]);
+	expect(limiteDiarioSustentavel(series, 2, 1000)).toBe(4500);
+	expect(limiteDiarioSustentavel(series, 0, 1000)).toBe(9000);
 	expect(
 		calcularDataDoAperto({
-			dias: serie,
-			indiceProximaEntrada: 2,
-			ritmoAtual: 5000,
-			limiteDiario: 2000,
-			margemSeguranca: 1000
+			days: series,
+			nextIncomeIndex: 2,
+			currentPace: 5000,
+			dailyLimit: 2000,
+			safetyMargin: 1000
 		})
-	).toEqual({ data: '2026-03-02', diasConfortaveis: 1, reducaoDiariaNecessaria: 3000 });
-	expect(aplicarGastoHipotetico(serie, 100, 1)[0].saldoProjetado).toBe(10000);
-	expect(aplicarGastoHipotetico(serie, 100, 1)[1].saldoProjetado).toBe(9900);
-	expect(resumirFluxo(serie)).toEqual({ entradas: 1000, saidas: 0 });
+	).toEqual({ date: '2026-03-02', comfortableDays: 1, dailyReductionNeeded: 3000 });
+	expect(aplicarGastoHipotetico(series, 100, 1)[0].projectedBalance).toBe(10000);
+	expect(aplicarGastoHipotetico(series, 100, 1)[1].projectedBalance).toBe(9900);
+	expect(resumirFluxo(series)).toEqual({ income: 1000, expense: 0 });
 	expect(limiteGastoDiario(300, 100, 30)).toBe(7);
-	expect(proximaEntradaRelevante(serie)).toEqual({
-		data: '2026-03-02',
-		nome: 'Salário',
-		valor: 1000
+	expect(proximaEntradaRelevante(series)).toEqual({
+		date: '2026-03-02',
+		name: 'Salário',
+		amount: 1000
 	});
-	expect(saldoDisponivelAteData(serie, '2026-03-02')).toBe(9000);
+	expect(saldoDisponivelAteData(series, '2026-03-02')).toBe(9000);
 	expect(
 		fluxoRealNoDia({
-			transacoes: [ontem, reserva, compraNubank],
-			contas: [corrente, poupanca],
-			data: '2026-03-09'
+			transactions: [yesterday, reserve, nubankPurchase],
+			accounts: [checking, savings],
+			date: '2026-03-09'
 		})
-	).toEqual({ entradas: 0, saidas: 5000 });
+	).toEqual({ income: 0, expense: 5000 });
 
-	const paga = marcarComoPaga(
+	const paidOne = marcarComoPaga(
 		criarRecorrente({
 			id: 'padaria',
-			criadoEm,
-			nome: 'Padaria',
-			categoria: 'alimentacao',
-			tipo: 'saida',
-			valorEsperado: 2000,
-			diaVencimento: 5,
-			dataInicio: '2026-01-01',
-			contaId: 'cc'
+			createdAt,
+			name: 'Padaria',
+			category: 'alimentacao',
+			type: 'saida',
+			expectedAmount: 2000,
+			dueDay: 5,
+			startsOn: '2026-01-01',
+			accountId: 'cc'
 		}),
 		'2026-03',
 		'ontem'
 	);
 	expect(
 		calcularGastoAvulsoMedioDiario({
-			transacoes: [ontem, reserva],
-			contas: [corrente, poupanca],
-			recorrentes: [paga],
-			dataFim: '2026-03-10',
-			diasJanela: 10
+			transactions: [yesterday, reserve],
+			accounts: [checking, savings],
+			recurrings: [paidOne],
+			endsOn: '2026-03-10',
+			windowDays: 10
 		})
 	).toBe(300);
 });

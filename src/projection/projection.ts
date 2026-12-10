@@ -1,344 +1,344 @@
 import { somarDias } from '../calendar';
-import { gerarResumo, type Cartao } from '../card/card';
+import { gerarResumo, type Card } from '../card/card';
 import { isSaida } from '../ledger/domain/classify-entry';
-import type { Conta } from '../ledger/domain/account';
-import type { Transacao } from '../ledger/domain/transaction';
-import { contaNaProjecao, valorNoDia, type Previsao } from '../forecast/forecast';
+import type { Account } from '../ledger/domain/account';
+import type { Transaction } from '../ledger/domain/transaction';
+import { contaNaProjecao, valorNoDia, type Forecast } from '../forecast/forecast';
 import {
 	aplicavelNoMes,
 	dataDaOcorrencia,
 	statusNoMes,
-	type Recorrente
+	type Recurring
 } from '../recurring/recurring';
 
 export const JANELA_GASTO_DIARIO_PADRAO = 60;
 export const HORIZONTE_PROXIMA_ENTRADA_DIAS = 62;
 
-export interface EventoProjecao {
-	nome: string;
-	valor: number;
-	tipo: 'entrada' | 'saida';
-	simulado?: boolean;
+export interface ProjectionEvent {
+	name: string;
+	amount: number;
+	type: 'entrada' | 'saida';
+	simulated?: boolean;
 }
 
-export interface DiaProjetado {
-	data: string;
-	saldoProjetado: number;
-	eventos: EventoProjecao[];
+export interface ProjectedDay {
+	date: string;
+	projectedBalance: number;
+	events: ProjectionEvent[];
 }
 
-export interface EventoProximaEntrada {
-	data: string;
-	nome: string;
-	valor: number;
+export interface NextIncomeEvent {
+	date: string;
+	name: string;
+	amount: number;
 }
 
-export interface DataDoAperto {
-	data: string | null;
-	diasConfortaveis: number | null;
-	reducaoDiariaNecessaria: number;
+export interface CrunchDate {
+	date: string | null;
+	comfortableDays: number | null;
+	dailyReductionNeeded: number;
 }
 
-export interface EventoFatura {
-	data: string;
-	nome: string;
-	valor: number;
-	cartaoId: string;
-	faturaReferencia: string;
+export interface InvoiceEvent {
+	date: string;
+	name: string;
+	amount: number;
+	cardId: string;
+	invoiceReference: string;
 }
 
-function menorTaxaConstante(
-	dias: DiaProjetado[],
-	inicio: number,
-	fim: number,
-	margemSeguranca: number
+function smallestConstantRate(
+	days: ProjectedDay[],
+	start: number,
+	end: number,
+	safetyMargin: number
 ): number {
-	let minimo = Infinity;
-	for (let i = inicio; i <= fim; i++) {
-		const taxa = (dias[i].saldoProjetado - margemSeguranca) / (i - inicio + 1);
-		if (taxa < minimo) minimo = taxa;
+	let minimum = Infinity;
+	for (let i = start; i <= end; i++) {
+		const rate = (days[i].projectedBalance - safetyMargin) / (i - start + 1);
+		if (rate < minimum) minimum = rate;
 	}
-	return Math.round(minimo);
+	return Math.round(minimum);
 }
 
-function contasCorrenteAtivas(contas: Conta[]): Set<string> {
-	return new Set(contas.filter((c) => c.ativa && c.tipo === 'corrente').map((c) => c.id));
+function activeCheckingAccounts(accounts: Account[]): Set<string> {
+	return new Set(accounts.filter((c) => c.active && c.type === 'corrente').map((c) => c.id));
 }
 
 export function projetarSaldo(params: {
-	saldoAtual: number;
-	transacoes: Transacao[];
-	contas: Conta[];
-	dataInicio: string;
-	horizonteDias: number;
-	recorrentes?: Recorrente[];
-	cartoes?: Cartao[];
-	previsoes?: Previsao[];
-	diasRetroativos?: number;
-}): DiaProjetado[] {
+	currentBalance: number;
+	transactions: Transaction[];
+	accounts: Account[];
+	startsOn: string;
+	horizonDays: number;
+	recurrings?: Recurring[];
+	cards?: Card[];
+	forecasts?: Forecast[];
+	retroactiveDays?: number;
+}): ProjectedDay[] {
 	const {
-		saldoAtual,
-		transacoes,
-		contas,
-		dataInicio,
-		horizonteDias,
-		recorrentes = [],
-		cartoes = [],
-		previsoes = [],
-		diasRetroativos = 0
+		currentBalance,
+		transactions,
+		accounts,
+		startsOn,
+		horizonDays,
+		recurrings = [],
+		cards = [],
+		forecasts = [],
+		retroactiveDays = 0
 	} = params;
 
-	const contasCorrente = contasCorrenteAtivas(contas);
-	const ativas = recorrentes.filter(
-		(r) => r.ativa && !r.cartaoId && contasCorrente.has(r.contaId)
+	const checkingAccounts = activeCheckingAccounts(accounts);
+	const activeRecurrings = recurrings.filter(
+		(r) => r.active && !r.cardId && checkingAccounts.has(r.accountId)
 	);
-	const pontuaisFuturas = transacoes.filter(
+	const futureOneOffs = transactions.filter(
 		(t) =>
-			t.data > dataInicio &&
-			contasCorrente.has(t.contaId) &&
-			(t.tipo === 'entrada' || isSaida(t.tipo))
+			t.date > startsOn &&
+			checkingAccounts.has(t.accountId) &&
+			(t.type === 'entrada' || isSaida(t.type))
 	);
-	const dataFimStr = somarDias(dataInicio, horizonteDias);
-	const eventosFatura = calcularEventosFatura({ cartoes, transacoes, hoje: dataInicio, dataFimStr });
-	const transacoesReais = transacoes.filter(
-		(t) => contasCorrente.has(t.contaId) && (t.tipo === 'entrada' || isSaida(t.tipo))
+	const endDateStr = somarDias(startsOn, horizonDays);
+	const invoiceEvents = calcularEventosFatura({ cards, transactions, today: startsOn, endDateStr });
+	const realTransactions = transactions.filter(
+		(t) => checkingAccounts.has(t.accountId) && (t.type === 'entrada' || isSaida(t.type))
 	);
 
-	const historico: DiaProjetado[] = [];
-	if (diasRetroativos > 0) {
-		const dataInicioJanela = somarDias(dataInicio, -diasRetroativos);
-		const somaJanela = transacoesReais
-			.filter((t) => t.data >= dataInicioJanela && t.data <= dataInicio)
-			.reduce((acc, t) => acc + (t.tipo === 'entrada' ? t.valor : -t.valor), 0);
-		let saldoHistorico = saldoAtual - somaJanela;
-		for (let i = -diasRetroativos; i < 0; i++) {
-			const dataStr = somarDias(dataInicio, i);
-			const eventos: EventoProjecao[] = [];
-			for (const t of transacoesReais) {
-				if (t.data !== dataStr) continue;
-				const tipo = t.tipo === 'entrada' ? 'entrada' : 'saida';
-				eventos.push({ nome: t.descricao, valor: t.valor, tipo });
-				saldoHistorico += tipo === 'entrada' ? t.valor : -t.valor;
+	const history: ProjectedDay[] = [];
+	if (retroactiveDays > 0) {
+		const windowStart = somarDias(startsOn, -retroactiveDays);
+		const windowSum = realTransactions
+			.filter((t) => t.date >= windowStart && t.date <= startsOn)
+			.reduce((acc, t) => acc + (t.type === 'entrada' ? t.amount : -t.amount), 0);
+		let historicalBalance = currentBalance - windowSum;
+		for (let i = -retroactiveDays; i < 0; i++) {
+			const dateStr = somarDias(startsOn, i);
+			const events: ProjectionEvent[] = [];
+			for (const t of realTransactions) {
+				if (t.date !== dateStr) continue;
+				const type = t.type === 'entrada' ? 'entrada' : 'saida';
+				events.push({ name: t.description, amount: t.amount, type });
+				historicalBalance += type === 'entrada' ? t.amount : -t.amount;
 			}
-			historico.push({ data: dataStr, saldoProjetado: saldoHistorico, eventos });
+			history.push({ date: dateStr, projectedBalance: historicalBalance, events });
 		}
 	}
 
-	const resultado: DiaProjetado[] = [];
-	let saldoAcumulado = saldoAtual;
-	for (let i = 0; i <= horizonteDias; i++) {
-		const dataStr = somarDias(dataInicio, i);
-		const mesRef = dataStr.slice(0, 7);
-		const eventos: EventoProjecao[] = [];
+	const result: ProjectedDay[] = [];
+	let accumulatedBalance = currentBalance;
+	for (let i = 0; i <= horizonDays; i++) {
+		const dateStr = somarDias(startsOn, i);
+		const monthRef = dateStr.slice(0, 7);
+		const events: ProjectionEvent[] = [];
 
-		for (const rec of ativas) {
-			const dataOcorrencia = dataDaOcorrencia(rec, mesRef);
-			if (!dataOcorrencia || !aplicavelNoMes(rec, mesRef)) continue;
-			if (statusNoMes(rec, mesRef) !== 'prevista') continue;
-			const dataEfetiva = dataOcorrencia < dataInicio ? dataInicio : dataOcorrencia;
-			if (dataEfetiva !== dataStr) continue;
-			eventos.push({ nome: rec.nome, valor: rec.valorEsperado, tipo: rec.tipo, simulado: true });
-			saldoAcumulado += rec.tipo === 'entrada' ? rec.valorEsperado : -rec.valorEsperado;
+		for (const rec of activeRecurrings) {
+			const occurrenceDate = dataDaOcorrencia(rec, monthRef);
+			if (!occurrenceDate || !aplicavelNoMes(rec, monthRef)) continue;
+			if (statusNoMes(rec, monthRef) !== 'prevista') continue;
+			const effectiveDate = occurrenceDate < startsOn ? startsOn : occurrenceDate;
+			if (effectiveDate !== dateStr) continue;
+			events.push({ name: rec.name, amount: rec.expectedAmount, type: rec.type, simulated: true });
+			accumulatedBalance += rec.type === 'entrada' ? rec.expectedAmount : -rec.expectedAmount;
 		}
 
-		for (const t of pontuaisFuturas) {
-			if (t.data !== dataStr) continue;
-			const tipo = t.tipo === 'entrada' ? 'entrada' : 'saida';
-			eventos.push({ nome: t.descricao, valor: t.valor, tipo });
-			saldoAcumulado += tipo === 'entrada' ? t.valor : -t.valor;
+		for (const t of futureOneOffs) {
+			if (t.date !== dateStr) continue;
+			const type = t.type === 'entrada' ? 'entrada' : 'saida';
+			events.push({ name: t.description, amount: t.amount, type });
+			accumulatedBalance += type === 'entrada' ? t.amount : -t.amount;
 		}
 
-		for (const previsao of previsoes) {
-			if (!contaNaProjecao(previsao, dataStr, dataInicio)) continue;
-			const valorEvento = valorNoDia(previsao, dataStr);
-			eventos.push({
-				nome: previsao.nome,
-				valor: valorEvento,
-				tipo: previsao.tipo,
-				simulado: true
+		for (const forecast of forecasts) {
+			if (!contaNaProjecao(forecast, dateStr, startsOn)) continue;
+			const eventAmount = valorNoDia(forecast, dateStr);
+			events.push({
+				name: forecast.name,
+				amount: eventAmount,
+				type: forecast.type,
+				simulated: true
 			});
-			saldoAcumulado += previsao.tipo === 'entrada' ? valorEvento : -valorEvento;
+			accumulatedBalance += forecast.type === 'entrada' ? eventAmount : -eventAmount;
 		}
 
-		for (const ev of eventosFatura) {
-			if (ev.data !== dataStr) continue;
-			eventos.push({ nome: ev.nome, valor: ev.valor, tipo: 'saida', simulado: true });
-			saldoAcumulado -= ev.valor;
+		for (const ev of invoiceEvents) {
+			if (ev.date !== dateStr) continue;
+			events.push({ name: ev.name, amount: ev.amount, type: 'saida', simulated: true });
+			accumulatedBalance -= ev.amount;
 		}
 
-		resultado.push({ data: dataStr, saldoProjetado: saldoAcumulado, eventos });
+		result.push({ date: dateStr, projectedBalance: accumulatedBalance, events });
 	}
 
-	return [...historico, ...resultado];
+	return [...history, ...result];
 }
 
 export function calcularEventosFatura(params: {
-	cartoes: Cartao[];
-	transacoes: Transacao[];
-	hoje: string;
-	dataFimStr?: string;
-}): EventoFatura[] {
-	const { cartoes, transacoes, hoje, dataFimStr } = params;
-	const transacoesParaFatura = dataFimStr
-		? transacoes.filter((t) => !(t.tipo === 'pagamento-fatura' && t.data > dataFimStr))
-		: transacoes;
-	const eventos: EventoFatura[] = [];
-	for (const cartao of cartoes.filter((c) => c.ativo)) {
-		for (const fatura of gerarResumo(cartao, transacoesParaFatura, hoje).faturas) {
-			if (fatura.saldo <= 0) continue;
-			const dataEfetiva = fatura.vencimento < hoje ? hoje : fatura.vencimento;
-			if (dataFimStr && dataEfetiva > dataFimStr) continue;
-			eventos.push({
-				data: dataEfetiva,
-				nome: `Fatura ${cartao.nome}`,
-				valor: fatura.saldo,
-				cartaoId: cartao.id,
-				faturaReferencia: fatura.referencia
+	cards: Card[];
+	transactions: Transaction[];
+	today: string;
+	endDateStr?: string;
+}): InvoiceEvent[] {
+	const { cards, transactions, today, endDateStr } = params;
+	const transactionsForInvoice = endDateStr
+		? transactions.filter((t) => !(t.type === 'pagamento-fatura' && t.date > endDateStr))
+		: transactions;
+	const events: InvoiceEvent[] = [];
+	for (const card of cards.filter((c) => c.active)) {
+		for (const invoice of gerarResumo(card, transactionsForInvoice, today).invoices) {
+			if (invoice.balance <= 0) continue;
+			const effectiveDate = invoice.dueDate < today ? today : invoice.dueDate;
+			if (endDateStr && effectiveDate > endDateStr) continue;
+			events.push({
+				date: effectiveDate,
+				name: `Fatura ${card.name}`,
+				amount: invoice.balance,
+				cardId: card.id,
+				invoiceReference: invoice.reference
 			});
 		}
 	}
-	return eventos;
+	return events;
 }
 
-export function calcularGastoDiarioDisponivel(dias: DiaProjetado[], margemSeguranca = 0): number[] {
-	return dias.map((diaInicial, k) => {
-		const mesRef = diaInicial.data.slice(0, 7);
-		let ultimoIndice = k;
-		for (let i = k; i < dias.length && dias[i].data.slice(0, 7) === mesRef; i++) {
-			ultimoIndice = i;
+export function calcularGastoDiarioDisponivel(days: ProjectedDay[], safetyMargin = 0): number[] {
+	return days.map((initialDay, k) => {
+		const monthRef = initialDay.date.slice(0, 7);
+		let lastIndex = k;
+		for (let i = k; i < days.length && days[i].date.slice(0, 7) === monthRef; i++) {
+			lastIndex = i;
 		}
-		return menorTaxaConstante(dias, k, ultimoIndice, margemSeguranca);
+		return smallestConstantRate(days, k, lastIndex, safetyMargin);
 	});
 }
 
 export function limiteDiarioSustentavel(
-	dias: DiaProjetado[],
-	indiceProximaEntrada: number,
-	margemSeguranca: number
+	days: ProjectedDay[],
+	nextIncomeIndex: number,
+	safetyMargin: number
 ): number {
-	if (indiceProximaEntrada === 0) {
-		return Math.round(dias[0].saldoProjetado - margemSeguranca);
+	if (nextIncomeIndex === 0) {
+		return Math.round(days[0].projectedBalance - safetyMargin);
 	}
-	return menorTaxaConstante(dias, 0, indiceProximaEntrada - 1, margemSeguranca);
+	return smallestConstantRate(days, 0, nextIncomeIndex - 1, safetyMargin);
 }
 
 export function calcularDataDoAperto(params: {
-	dias: DiaProjetado[];
-	indiceProximaEntrada: number;
-	ritmoAtual: number;
-	limiteDiario: number;
-	margemSeguranca: number;
-}): DataDoAperto {
-	const { dias, indiceProximaEntrada, ritmoAtual, limiteDiario, margemSeguranca } = params;
-	const reducaoDiariaNecessaria = Math.min(ritmoAtual, Math.max(0, ritmoAtual - limiteDiario));
-	if (ritmoAtual <= limiteDiario) {
-		return { data: null, diasConfortaveis: null, reducaoDiariaNecessaria: 0 };
+	days: ProjectedDay[];
+	nextIncomeIndex: number;
+	currentPace: number;
+	dailyLimit: number;
+	safetyMargin: number;
+}): CrunchDate {
+	const { days, nextIncomeIndex, currentPace, dailyLimit, safetyMargin } = params;
+	const dailyReductionNeeded = Math.min(currentPace, Math.max(0, currentPace - dailyLimit));
+	if (currentPace <= dailyLimit) {
+		return { date: null, comfortableDays: null, dailyReductionNeeded: 0 };
 	}
-	for (let i = 0; i < indiceProximaEntrada; i++) {
-		const saldoSimulado = dias[i].saldoProjetado - ritmoAtual * (i + 1);
-		if (saldoSimulado < margemSeguranca) {
-			return { data: dias[i].data, diasConfortaveis: i, reducaoDiariaNecessaria };
+	for (let i = 0; i < nextIncomeIndex; i++) {
+		const simulatedBalance = days[i].projectedBalance - currentPace * (i + 1);
+		if (simulatedBalance < safetyMargin) {
+			return { date: days[i].date, comfortableDays: i, dailyReductionNeeded };
 		}
 	}
-	return { data: null, diasConfortaveis: null, reducaoDiariaNecessaria };
+	return { date: null, comfortableDays: null, dailyReductionNeeded };
 }
 
 export function aplicarGastoHipotetico(
-	dias: DiaProjetado[],
-	valor: number,
-	indiceInicio = 0
-): DiaProjetado[] {
-	return dias.map((d, i) =>
-		i < indiceInicio ? d : { ...d, saldoProjetado: d.saldoProjetado - valor }
+	days: ProjectedDay[],
+	amount: number,
+	startIndex = 0
+): ProjectedDay[] {
+	return days.map((d, i) =>
+		i < startIndex ? d : { ...d, projectedBalance: d.projectedBalance - amount }
 	);
 }
 
-export function resumirFluxo(dias: DiaProjetado[]): { entradas: number; saidas: number } {
-	let entradas = 0;
-	let saidas = 0;
-	for (const dia of dias) {
-		for (const evento of dia.eventos) {
-			if (evento.tipo === 'entrada') entradas += evento.valor;
-			else saidas += evento.valor;
+export function resumirFluxo(days: ProjectedDay[]): { income: number; expense: number } {
+	let income = 0;
+	let expense = 0;
+	for (const day of days) {
+		for (const event of day.events) {
+			if (event.type === 'entrada') income += event.amount;
+			else expense += event.amount;
 		}
 	}
-	return { entradas, saidas };
+	return { income, expense };
 }
 
-export function limiteGastoDiario(entradas: number, saidas: number, diasNoMes: number): number {
-	if (diasNoMes <= 0) return 0;
-	return Math.round((entradas - saidas) / diasNoMes);
+export function limiteGastoDiario(income: number, expense: number, daysInMonth: number): number {
+	if (daysInMonth <= 0) return 0;
+	return Math.round((income - expense) / daysInMonth);
 }
 
-export function proximaEntradaRelevante(dias: DiaProjetado[]): EventoProximaEntrada | null {
-	for (const dia of dias) {
-		const entrada = dia.eventos.find((e) => e.tipo === 'entrada');
-		if (entrada) return { data: dia.data, nome: entrada.nome, valor: entrada.valor };
+export function proximaEntradaRelevante(days: ProjectedDay[]): NextIncomeEvent | null {
+	for (const day of days) {
+		const incomeEvent = day.events.find((e) => e.type === 'entrada');
+		if (incomeEvent) return { date: day.date, name: incomeEvent.name, amount: incomeEvent.amount };
 	}
 	return null;
 }
 
-export function saldoDisponivelAteData(dias: DiaProjetado[], data: string): number {
-	const dia = dias.find((d) => d.data === data);
-	if (!dia) return 0;
-	const totalEntradas = dia.eventos
-		.filter((e) => e.tipo === 'entrada')
-		.reduce((total, e) => total + e.valor, 0);
-	return dia.saldoProjetado - totalEntradas;
+export function saldoDisponivelAteData(days: ProjectedDay[], date: string): number {
+	const day = days.find((d) => d.date === date);
+	if (!day) return 0;
+	const totalIncome = day.events
+		.filter((e) => e.type === 'entrada')
+		.reduce((total, e) => total + e.amount, 0);
+	return day.projectedBalance - totalIncome;
 }
 
 export function fluxoRealNoDia(params: {
-	transacoes: Transacao[];
-	contas: Conta[];
-	data: string;
-}): { entradas: number; saidas: number } {
-	const contasCorrente = contasCorrenteAtivas(params.contas);
-	let entradas = 0;
-	let saidas = 0;
-	for (const t of params.transacoes) {
-		if (t.data !== params.data || !contasCorrente.has(t.contaId)) continue;
-		if (t.tipo === 'entrada') entradas += t.valor;
-		else if (isSaida(t.tipo)) saidas += t.valor;
+	transactions: Transaction[];
+	accounts: Account[];
+	date: string;
+}): { income: number; expense: number } {
+	const checkingAccounts = activeCheckingAccounts(params.accounts);
+	let income = 0;
+	let expense = 0;
+	for (const t of params.transactions) {
+		if (t.date !== params.date || !checkingAccounts.has(t.accountId)) continue;
+		if (t.type === 'entrada') income += t.amount;
+		else if (isSaida(t.type)) expense += t.amount;
 	}
-	return { entradas, saidas };
+	return { income, expense };
 }
 
 export function calcularGastoAvulsoMedioDiario(params: {
-	transacoes: Transacao[];
-	contas: Conta[];
-	recorrentes: Recorrente[];
-	dataFim: string;
-	diasJanela: number;
+	transactions: Transaction[];
+	accounts: Account[];
+	recurrings: Recurring[];
+	endsOn: string;
+	windowDays: number;
 }): number {
-	const { transacoes, contas, recorrentes, dataFim, diasJanela } = params;
-	const dataInicio = somarDias(dataFim, -diasJanela + 1);
-	const contasCorrente = contasCorrenteAtivas(contas);
-	const totalSaidasReais = transacoes
+	const { transactions, accounts, recurrings, endsOn, windowDays } = params;
+	const startsOn = somarDias(endsOn, -windowDays + 1);
+	const checkingAccounts = activeCheckingAccounts(accounts);
+	const realExpensesTotal = transactions
 		.filter(
 			(t) =>
-				t.tipo === 'saida' &&
-				contasCorrente.has(t.contaId) &&
-				t.data >= dataInicio &&
-				t.data <= dataFim
+				t.type === 'saida' &&
+				checkingAccounts.has(t.accountId) &&
+				t.date >= startsOn &&
+				t.date <= endsOn
 		)
-		.reduce((acc, t) => acc + t.valor, 0);
+		.reduce((acc, t) => acc + t.amount, 0);
 
-	const mesesTocados = new Set<string>();
-	for (let data = dataInicio; data <= dataFim; data = somarDias(data, 1)) {
-		mesesTocados.add(data.slice(0, 7));
+	const touchedMonths = new Set<string>();
+	for (let date = startsOn; date <= endsOn; date = somarDias(date, 1)) {
+		touchedMonths.add(date.slice(0, 7));
 	}
 
-	let totalRecorrentesPagas = 0;
-	for (const rec of recorrentes) {
-		if (rec.cartaoId || rec.tipo !== 'saida' || !contasCorrente.has(rec.contaId)) continue;
-		for (const mesRef of mesesTocados) {
-			if (!aplicavelNoMes(rec, mesRef)) continue;
-			if (statusNoMes(rec, mesRef) !== 'paga') continue;
-			const dataOcorrencia = dataDaOcorrencia(rec, mesRef);
-			if (!dataOcorrencia || dataOcorrencia < dataInicio || dataOcorrencia > dataFim) continue;
-			totalRecorrentesPagas += rec.valorEsperado;
+	let paidRecurringsTotal = 0;
+	for (const rec of recurrings) {
+		if (rec.cardId || rec.type !== 'saida' || !checkingAccounts.has(rec.accountId)) continue;
+		for (const monthRef of touchedMonths) {
+			if (!aplicavelNoMes(rec, monthRef)) continue;
+			if (statusNoMes(rec, monthRef) !== 'paga') continue;
+			const occurrenceDate = dataDaOcorrencia(rec, monthRef);
+			if (!occurrenceDate || occurrenceDate < startsOn || occurrenceDate > endsOn) continue;
+			paidRecurringsTotal += rec.expectedAmount;
 		}
 	}
 
-	return Math.round(Math.max(0, totalSaidasReais - totalRecorrentesPagas) / diasJanela);
+	return Math.round(Math.max(0, realExpensesTotal - paidRecurringsTotal) / windowDays);
 }

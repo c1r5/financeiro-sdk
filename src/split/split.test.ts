@@ -1,9 +1,9 @@
 import { expect, test } from 'bun:test';
 import { criarCartao, registrarGasto } from '../card/card';
-import type { Conta } from '../ledger/domain/account';
+import type { Account } from '../ledger/domain/account';
 import { registrarLinha } from '../ledger/domain/record-entry';
-import type { SaldoConta } from '../ledger/domain/balances';
-import type { Previsao } from '../forecast/forecast';
+import type { AccountBalance } from '../ledger/domain/balances';
+import type { Forecast } from '../forecast/forecast';
 import { criarRecorrente, marcarComoPaga } from '../recurring/recurring';
 import {
 	calcularDivisao,
@@ -14,261 +14,261 @@ import {
 } from './split';
 
 test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () => {
-	const criadoEm = '2026-03-01T12:00:00.000Z';
-	const divisao = { geral: 70, dividas: 20, reserva: 10 };
-	const salario = criarRecorrente({
+	const createdAt = '2026-03-01T12:00:00.000Z';
+	const split = { general: 70, debts: 20, reserve: 10 };
+	const salary = criarRecorrente({
 		id: 'salario',
-		criadoEm,
-		nome: 'Salário',
-		categoria: 'salario',
-		tipo: 'entrada',
-		valorEsperado: 10001,
-		diaVencimento: 5,
-		dataInicio: '2026-01-01',
-		contaId: 'cc'
+		createdAt,
+		name: 'Salário',
+		category: 'salario',
+		type: 'entrada',
+		expectedAmount: 10001,
+		dueDay: 5,
+		startsOn: '2026-01-01',
+		accountId: 'cc'
 	});
-	const diario: Previsao = {
+	const daily: Forecast = {
 		id: 'diario',
-		nome: 'Extra diário',
-		valor: 99999,
-		tipo: 'entrada',
-		frequencia: 'diario',
-		diasSemana: [1, 2, 3, 4, 5],
-		data: '2026-03-01'
+		name: 'Extra diário',
+		amount: 99999,
+		type: 'entrada',
+		frequency: 'diario',
+		weekdays: [1, 2, 3, 4, 5],
+		date: '2026-03-01'
 	};
 	expect(
 		calcularDivisao({
-			recorrentes: [salario],
-			previsoes: [diario],
-			mes: 3,
-			ano: 2026,
-			divisao
+			recurrings: [salary],
+			forecasts: [daily],
+			month: 3,
+			year: 2026,
+			split
 		})
-	).toEqual({ totalEntradas: 10001, geral: 7001, dividas: 2000, reserva: 1000 });
+	).toEqual({ totalIncome: 10001, general: 7001, debts: 2000, reserve: 1000 });
 
 	const nubank = criarCartao({
 		id: 'nubank',
-		criadoEm,
-		nome: 'Nubank',
-		limite: 500000,
-		diaFechamento: 10,
-		diaVencimento: 20,
-		cor: '#3B82F6'
+		createdAt,
+		name: 'Nubank',
+		limit: 500000,
+		closingDay: 10,
+		dueDay: 20,
+		color: '#3B82F6'
 	});
-	const anuidadeCartao = criarCartao({
+	const annuityCard = criarCartao({
 		id: 'anuidade-cartao',
-		criadoEm,
-		nome: 'Anuidade',
-		limite: 100000,
-		diaFechamento: 10,
-		diaVencimento: 20,
-		cor: '#111111'
+		createdAt,
+		name: 'Anuidade',
+		limit: 100000,
+		closingDay: 10,
+		dueDay: 20,
+		color: '#111111'
 	});
-	const fatura = registrarGasto({
+	const invoice = registrarGasto({
 		id: 'fatura',
-		criadoEm,
-		cartao: nubank,
-		data: '2026-03-05',
-		descricao: 'Compra',
-		valor: 5000,
-		categoria: 'lazer'
+		createdAt,
+		card: nubank,
+		date: '2026-03-05',
+		description: 'Compra',
+		amount: 5000,
+		category: 'lazer'
 	});
-	const gastoAnuidade = registrarGasto({
+	const annuityExpense = registrarGasto({
 		id: 'gasto-anuidade',
-		criadoEm,
-		cartao: anuidadeCartao,
-		data: '2026-03-05',
-		descricao: 'Anuidade',
-		valor: 2000,
-		categoria: 'divida'
+		createdAt,
+		card: annuityCard,
+		date: '2026-03-05',
+		description: 'Anuidade',
+		amount: 2000,
+		category: 'divida'
 	});
-	const emprestimo = criarRecorrente({
+	const loan = criarRecorrente({
 		id: 'emprestimo',
-		criadoEm,
-		nome: 'Empréstimo',
-		categoria: 'divida',
-		tipo: 'saida',
-		valorEsperado: 4000,
-		diaVencimento: 2,
-		dataInicio: '2026-01-01',
-		contaId: 'cc'
+		createdAt,
+		name: 'Empréstimo',
+		category: 'divida',
+		type: 'saida',
+		expectedAmount: 4000,
+		dueDay: 2,
+		startsOn: '2026-01-01',
+		accountId: 'cc'
 	});
-	const mercado = criarRecorrente({
+	const groceries = criarRecorrente({
 		id: 'mercado',
-		criadoEm,
-		nome: 'Mercado',
-		categoria: 'alimentacao',
-		tipo: 'saida',
-		valorEsperado: 9000,
-		diaVencimento: 2,
-		dataInicio: '2026-01-01',
-		contaId: 'cc'
+		createdAt,
+		name: 'Mercado',
+		category: 'alimentacao',
+		type: 'saida',
+		expectedAmount: 9000,
+		dueDay: 2,
+		startsOn: '2026-01-01',
+		accountId: 'cc'
 	});
-	const pagamento = registrarLinha({
+	const payment = registrarLinha({
 		id: 'pagamento',
-		criadoEm,
-		data: '2026-03-08',
-		descricao: 'Consignado',
-		tipo: 'saida',
-		valor: 1500,
-		categoria: 'divida',
-		contaId: 'cc'
+		createdAt,
+		date: '2026-03-08',
+		description: 'Consignado',
+		type: 'saida',
+		amount: 1500,
+		category: 'divida',
+		accountId: 'cc'
 	});
-	const consignado = marcarComoPaga(
+	const payrollLoan = marcarComoPaga(
 		criarRecorrente({
 			id: 'consignado',
-			criadoEm,
-			nome: 'Consignado',
-			categoria: 'divida',
-			tipo: 'saida',
-			valorEsperado: 9999,
-			diaVencimento: 8,
-			dataInicio: '2026-01-01',
-			contaId: 'cc'
+			createdAt,
+			name: 'Consignado',
+			category: 'divida',
+			type: 'saida',
+			expectedAmount: 9999,
+			dueDay: 8,
+			startsOn: '2026-01-01',
+			accountId: 'cc'
 		}),
 		'2026-03',
 		'pagamento'
 	);
-	const anuidade = marcarComoPaga(
+	const annuity = marcarComoPaga(
 		criarRecorrente({
 			id: 'anuidade',
-			criadoEm,
-			nome: 'Anuidade',
-			categoria: 'divida',
-			tipo: 'saida',
-			valorEsperado: 2000,
-			diaVencimento: 5,
-			dataInicio: '2026-01-01',
-			contaId: 'cc',
-			cartaoId: 'anuidade-cartao'
+			createdAt,
+			name: 'Anuidade',
+			category: 'divida',
+			type: 'saida',
+			expectedAmount: 2000,
+			dueDay: 5,
+			startsOn: '2026-01-01',
+			accountId: 'cc',
+			cardId: 'anuidade-cartao'
 		}),
 		'2026-03',
 		'gasto-anuidade'
 	);
-	const multa = registrarLinha({
+	const fine = registrarLinha({
 		id: 'multa',
-		criadoEm,
-		data: '2026-03-04',
-		descricao: 'Multa',
-		tipo: 'saida',
-		valor: 800,
-		categoria: 'impostos',
-		contaId: 'cc'
+		createdAt,
+		date: '2026-03-04',
+		description: 'Multa',
+		type: 'saida',
+		amount: 800,
+		category: 'impostos',
+		accountId: 'cc'
 	});
-	const iptu: Previsao = {
+	const iptu: Forecast = {
 		id: 'iptu',
-		nome: 'IPTU',
-		valor: 3000,
-		tipo: 'saida',
-		frequencia: 'pontual',
-		data: '2026-03-10',
-		categoria: 'impostos'
+		name: 'IPTU',
+		amount: 3000,
+		type: 'saida',
+		frequency: 'pontual',
+		date: '2026-03-10',
+		category: 'impostos'
 	};
-	const almocoDivida: Previsao = {
+	const lunchDebt: Forecast = {
 		id: 'almoco',
-		nome: 'Almoço',
-		valor: 99999,
-		tipo: 'saida',
-		frequencia: 'diario',
-		diasSemana: [1],
-		data: '2026-03-01',
-		categoria: 'divida'
+		name: 'Almoço',
+		amount: 99999,
+		type: 'saida',
+		frequency: 'diario',
+		weekdays: [1],
+		date: '2026-03-01',
+		category: 'divida'
 	};
 
-	const uso = calcularUsoDividas({
-		recorrentes: [emprestimo, mercado, consignado, anuidade],
-		transacoes: [fatura, gastoAnuidade, pagamento, multa],
-		previsoes: [iptu, almocoDivida],
-		cartoes: [nubank, anuidadeCartao],
-		mes: 3,
-		ano: 2026,
-		hoje: '2026-03-01'
+	const usage = calcularUsoDividas({
+		recurrings: [loan, groceries, payrollLoan, annuity],
+		transactions: [invoice, annuityExpense, payment, fine],
+		forecasts: [iptu, lunchDebt],
+		cards: [nubank, annuityCard],
+		month: 3,
+		year: 2026,
+		today: '2026-03-01'
 	});
-	expect(uso.aPagar.map((l) => l.descricao)).toEqual(['Empréstimo', 'IPTU', 'Fatura Nubank']);
-	expect(uso.aPagar.map((l) => l.data)).toEqual(['2026-03-02', '2026-03-10', '2026-03-20']);
-	expect(uso.totalAPagar).toBe(12000);
-	expect(uso.pagas.map((l) => [l.descricao, l.valor, l.data])).toEqual([
+	expect(usage.toPay.map((l) => l.description)).toEqual(['Empréstimo', 'IPTU', 'Fatura Nubank']);
+	expect(usage.toPay.map((l) => l.date)).toEqual(['2026-03-02', '2026-03-10', '2026-03-20']);
+	expect(usage.totalToPay).toBe(12000);
+	expect(usage.paid.map((l) => [l.description, l.amount, l.date])).toEqual([
 		['Multa', 800, '2026-03-04'],
 		['Anuidade', 2000, '2026-03-05'],
 		['Consignado', 1500, '2026-03-08']
 	]);
-	expect(uso.totalPagas).toBe(4300);
-	expect(uso.aPagar.some((l) => l.descricao === 'Fatura Anuidade')).toBe(false);
-	expect(uso.pagas.some((l) => l.id === 'txn:pagamento')).toBe(false);
+	expect(usage.totalPaid).toBe(4300);
+	expect(usage.toPay.some((l) => l.description === 'Fatura Anuidade')).toBe(false);
+	expect(usage.paid.some((l) => l.id === 'txn:pagamento')).toBe(false);
 
-	const renda = criarRecorrente({
+	const incomeBase = criarRecorrente({
 		id: 'renda',
-		criadoEm,
-		nome: 'Renda',
-		categoria: 'salario',
-		tipo: 'entrada',
-		valorEsperado: 10000,
-		diaVencimento: 5,
-		dataInicio: '2026-01-01',
-		contaId: 'cc'
+		createdAt,
+		name: 'Renda',
+		category: 'salario',
+		type: 'entrada',
+		expectedAmount: 10000,
+		dueDay: 5,
+		startsOn: '2026-01-01',
+		accountId: 'cc'
 	});
-	const parcela = criarRecorrente({
+	const installment = criarRecorrente({
 		id: 'parcela',
-		criadoEm,
-		nome: 'Parcela',
-		categoria: 'divida',
-		tipo: 'saida',
-		valorEsperado: 5000,
-		diaVencimento: 10,
-		dataInicio: '2026-01-01',
-		contaId: 'cc'
+		createdAt,
+		name: 'Parcela',
+		category: 'divida',
+		type: 'saida',
+		expectedAmount: 5000,
+		dueDay: 10,
+		startsOn: '2026-01-01',
+		accountId: 'cc'
 	});
-	const aVista: Previsao = {
+	const cashPurchase: Forecast = {
 		id: 'avista',
-		nome: 'À vista',
-		valor: 500,
-		tipo: 'saida',
-		frequencia: 'pontual',
-		data: '2026-03-12',
-		categoria: 'divida'
+		name: 'À vista',
+		amount: 500,
+		type: 'saida',
+		frequency: 'pontual',
+		date: '2026-03-12',
+		category: 'divida'
 	};
 	expect(
 		projetarCustoDividas({
-			recorrentes: [renda, parcela],
-			previsoes: [aVista, almocoDivida],
-			divisao,
-			mes: 3,
-			ano: 2026,
-			horizontes: [1, 3]
+			recurrings: [incomeBase, installment],
+			forecasts: [cashPurchase, lunchDebt],
+			split,
+			month: 3,
+			year: 2026,
+			horizons: [1, 3]
 		})
 	).toEqual([
-		{ meses: 1, custoDividas: 5500, baldeAcumulado: 2000, excedente: 3500 },
-		{ meses: 3, custoDividas: 15500, baldeAcumulado: 6000, excedente: 9500 }
+		{ months: 1, debtCost: 5500, bucketAccumulated: 2000, excess: 3500 },
+		{ months: 3, debtCost: 15500, bucketAccumulated: 6000, excess: 9500 }
 	]);
 
-	const reserva: Conta = {
+	const reserve: Account = {
 		id: 'reserva',
-		tipo: 'poupanca',
-		nome: 'Reserva',
-		descricao: '',
-		saldoInicial: 0,
-		ativa: true,
-		categoria: 'reserva',
-		criadoEm
+		type: 'poupanca',
+		name: 'Reserva',
+		description: '',
+		openingBalance: 0,
+		active: true,
+		category: 'reserva',
+		createdAt
 	};
-	const objetivo: Conta = { ...reserva, id: 'objetivo', categoria: 'objetivo' };
-	const corrente: Conta = { ...reserva, id: 'cc', tipo: 'corrente', categoria: undefined };
-	const saldos: SaldoConta[] = [
-		{ conta: reserva, saldo: 7000 },
-		{ conta: objetivo, saldo: 3000 },
-		{ conta: corrente, saldo: 10000 }
+	const goal: Account = { ...reserve, id: 'objetivo', category: 'objetivo' };
+	const checking: Account = { ...reserve, id: 'cc', type: 'corrente', category: undefined };
+	const balances: AccountBalance[] = [
+		{ account: reserve, balance: 7000 },
+		{ account: goal, balance: 3000 },
+		{ account: checking, balance: 10000 }
 	];
-	expect(calcularReservaAcumulada([reserva, objetivo, corrente], saldos)).toBe(7000);
+	expect(calcularReservaAcumulada([reserve, goal, checking], balances)).toBe(7000);
 
-	const entrada = registrarLinha({
+	const freelanceEntry = registrarLinha({
 		id: 'entrada',
-		criadoEm,
-		data: '2026-03-05',
-		descricao: 'Pix',
-		tipo: 'entrada',
-		valor: 2500,
-		categoria: 'freelance',
-		contaId: 'cc'
+		createdAt,
+		date: '2026-03-05',
+		description: 'Pix',
+		type: 'entrada',
+		amount: 2500,
+		category: 'freelance',
+		accountId: 'cc'
 	});
-	expect(calcularEntradasProjetadas([entrada, multa], 3, 2026)).toBe(2500);
+	expect(calcularEntradasProjetadas([freelanceEntry, fine], 3, 2026)).toBe(2500);
 });

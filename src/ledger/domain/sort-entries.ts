@@ -1,9 +1,9 @@
-import type { Transacao } from './transaction';
+import type { Transaction } from './transaction';
 
-export function ordenar(transacoes: Transacao[]): Transacao[] {
-	return [...transacoes].sort((a, b) => {
-		const cmpData = a.data.localeCompare(b.data);
-		if (cmpData !== 0) return cmpData;
-		return a.criadoEm.localeCompare(b.criadoEm);
+export function ordenar(transactions: Transaction[]): Transaction[] {
+	return [...transactions].sort((a, b) => {
+		const dateOrder = a.date.localeCompare(b.date);
+		if (dateOrder !== 0) return dateOrder;
+		return a.createdAt.localeCompare(b.createdAt);
 	});
 }

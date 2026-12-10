@@ -1,70 +1,70 @@
-import type { Conta } from './account';
-import { DataCivil } from './civil-date';
-import type { Saldos, SaldoConta } from './balances';
-import type { Transacao } from './transaction';
+import type { Account } from './account';
+import { CivilDate } from './civil-date';
+import type { Balances, AccountBalance } from './balances';
+import type { Transaction } from './transaction';
 
 /**
- * Saldo de cada conta ativa. Linha com data posterior a `hoje` permanece no
+ * Saldo de cada conta ativa. Linha com `date` posterior a `today` permanece no
  * razão e não entra neste saldo. `gasto-cartao` não posta em conta bancária.
  */
-export function calcularSaldos(contas: Conta[], transacoes: Transacao[], hoje: string): Saldos {
-	const limite = DataCivil.from(hoje);
-	const saldoMap = new Map<string, number>();
-	for (const conta of contas) {
-		if (conta.ativa) {
-			saldoMap.set(conta.id, conta.saldoInicial);
+export function calcularSaldos(accounts: Account[], transactions: Transaction[], today: string): Balances {
+	const limit = CivilDate.from(today);
+	const balanceMap = new Map<string, number>();
+	for (const account of accounts) {
+		if (account.active) {
+			balanceMap.set(account.id, account.openingBalance);
 		}
 	}
 
-	const ordenadas = [...transacoes]
-		.filter((t) => t.data <= limite.value)
+	const sorted = [...transactions]
+		.filter((t) => t.date <= limit.value)
 		.sort((a, b) => {
-			const cmpData = a.data.localeCompare(b.data);
-			if (cmpData !== 0) return cmpData;
-			return a.criadoEm.localeCompare(b.criadoEm);
+			const dateOrder = a.date.localeCompare(b.date);
+			if (dateOrder !== 0) return dateOrder;
+			return a.createdAt.localeCompare(b.createdAt);
 		});
 
-	for (const t of ordenadas) {
-		const saldoAtual = saldoMap.get(t.contaId) ?? 0;
+	for (const t of sorted) {
+		const currentBalance = balanceMap.get(t.accountId) ?? 0;
 
-		switch (t.tipo) {
+		switch (t.type) {
 			case 'entrada':
-				saldoMap.set(t.contaId, saldoAtual + t.valor);
+				balanceMap.set(t.accountId, currentBalance + t.amount);
 				break;
 			case 'saida':
 			case 'pagamento-fatura':
-				saldoMap.set(t.contaId, saldoAtual - t.valor);
+				balanceMap.set(t.accountId, currentBalance - t.amount);
 				break;
 			case 'gasto-cartao':
 				break;
 			case 'transferencia':
-				saldoMap.set(t.contaId, saldoAtual - t.valor);
-				if (t.contaDestinoId) {
-					const saldoDestino = saldoMap.get(t.contaDestinoId) ?? 0;
-					saldoMap.set(t.contaDestinoId, saldoDestino + t.valor);
+				balanceMap.set(t.accountId, currentBalance - t.amount);
+				if (t.destinationAccountId) {
+					const destinationBalance = balanceMap.get(t.destinationAccountId) ?? 0;
+					balanceMap.set(t.destinationAccountId, destinationBalance + t.amount);
 				}
 				break;
 		}
 	}
 
-	const contasAtivas = contas.filter((c) => c.ativa);
-	const saldosContas: SaldoConta[] = contasAtivas.map((conta) => ({
-		conta,
-		saldo: saldoMap.get(conta.id) ?? 0
+	const activeAccounts = accounts.filter((c) => c.active);
+	const accountBalances: AccountBalance[] = activeAccounts.map((account) => ({
+		account,
+		balance: balanceMap.get(account.id) ?? 0
 	}));
 
-	const totalCorrente = saldosContas
-		.filter((s) => s.conta.tipo === 'corrente')
-		.reduce((acc, s) => acc + s.saldo, 0);
+	const totalChecking = accountBalances
+		.filter((s) => s.account.type === 'corrente')
+		.reduce((acc, s) => acc + s.balance, 0);
 
-	const totalPoupanca = saldosContas
-		.filter((s) => s.conta.tipo === 'poupanca')
-		.reduce((acc, s) => acc + s.saldo, 0);
+	const totalSavings = accountBalances
+		.filter((s) => s.account.type === 'poupanca')
+		.reduce((acc, s) => acc + s.balance, 0);
 
 	return {
-		contas: saldosContas,
-		totalCorrente,
-		totalPoupanca,
-		total: totalCorrente + totalPoupanca
+		accounts: accountBalances,
+		totalChecking,
+		totalSavings,
+		total: totalChecking + totalSavings
 	};
 }

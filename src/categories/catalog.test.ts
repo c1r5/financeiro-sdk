@@ -7,10 +7,10 @@ test('o catálogo separa fluxo e dívida', () => {
 	expect(ehDivida('alimentacao')).toBe(false);
 	expect(ehDivida(undefined)).toBe(false);
 
-	const transferencia = CATEGORIAS.find((c) => c.value === 'transferencia');
+	const transfer = CATEGORIAS.find((c) => c.value === 'transferencia');
 	const cartao = CATEGORIAS.find((c) => c.value === 'cartao-credito');
-	expect(transferencia?.fluxo).toEqual([]);
-	expect(cartao?.fluxo).toEqual([]);
+	expect(transfer?.flow).toEqual([]);
+	expect(cartao?.flow).toEqual([]);
 
 	expect(categoriasPorFluxo('entrada').map((c) => c.value)).toEqual([
 		'salario',

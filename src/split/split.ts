@@ -1,278 +1,278 @@
 import { ehDivida } from '../categories/catalog';
 import { avancarMes } from '../calendar';
-import type { Cartao } from '../card/card';
-import type { DivisaoRenda } from '../settings/settings';
+import type { Card } from '../card/card';
+import type { IncomeSplit } from '../settings/settings';
 import { filtrarPorMes } from '../ledger/domain/filter-entries';
-import type { Conta } from '../ledger/domain/account';
-import type { SaldoConta } from '../ledger/domain/balances';
-import type { Transacao } from '../ledger/domain/transaction';
-import { aplicavelNoMes as previsaoNoMes, type Previsao } from '../forecast/forecast';
+import type { Account } from '../ledger/domain/account';
+import type { AccountBalance } from '../ledger/domain/balances';
+import type { Transaction } from '../ledger/domain/transaction';
+import { aplicavelNoMes as previsaoNoMes, type Forecast } from '../forecast/forecast';
 import { calcularEventosFatura } from '../projection/projection';
 import {
 	aplicavelNoMes as recorrenteNoMes,
 	dataDaOcorrencia,
 	statusNoMes,
-	type Recorrente
+	type Recurring
 } from '../recurring/recurring';
 
-export type OrigemUsoDivida = 'Previsão' | 'Recorrente' | 'Transação' | 'Fatura';
+export type DebtUsageSource = 'Previsão' | 'Recorrente' | 'Transação' | 'Fatura';
 
-export type RefLinhaDivida =
-	| { tipo: 'recorrente'; recorrente: Recorrente; mesRef: string; transacaoPagamentoId?: string }
-	| { tipo: 'simulacao'; item: Previsao; dataOcorrencia: string }
+export type DebtLineRef =
+	| { type: 'recorrente'; recurring: Recurring; monthRef: string; paymentTransactionId?: string }
+	| { type: 'simulacao'; item: Forecast; occurrenceDate: string }
 	| {
-			tipo: 'fatura';
-			cartaoId: string;
-			faturaReferencia: string;
-			valor: number;
-			vencimento: string;
+			type: 'fatura';
+			cardId: string;
+			invoiceReference: string;
+			amount: number;
+			dueDate: string;
 	  };
 
-export interface LinhaDivida {
+export interface DebtLine {
 	id: string;
-	descricao: string;
-	valor: number;
-	data: string;
-	origem: OrigemUsoDivida;
-	acionavel: boolean;
-	ref: RefLinhaDivida | null;
+	description: string;
+	amount: number;
+	date: string;
+	source: DebtUsageSource;
+	actionable: boolean;
+	ref: DebtLineRef | null;
 }
 
-export interface HorizonteCustoDividas {
-	meses: number;
-	custoDividas: number;
-	baldeAcumulado: number;
-	excedente: number;
+export interface DebtCostHorizon {
+	months: number;
+	debtCost: number;
+	bucketAccumulated: number;
+	excess: number;
 }
 
-export interface UsoDividas {
-	aPagar: LinhaDivida[];
-	pagas: LinhaDivida[];
-	totalAPagar: number;
-	totalPagas: number;
+export interface DebtUsage {
+	toPay: DebtLine[];
+	paid: DebtLine[];
+	totalToPay: number;
+	totalPaid: number;
 }
 
-export interface ResultadoDivisao {
-	totalEntradas: number;
-	geral: number;
-	dividas: number;
-	reserva: number;
+export interface SplitResult {
+	totalIncome: number;
+	general: number;
+	debts: number;
+	reserve: number;
 }
 
-function porData(a: LinhaDivida, b: LinhaDivida): number {
-	if (a.data < b.data) return -1;
-	if (a.data > b.data) return 1;
+function byDate(a: DebtLine, b: DebtLine): number {
+	if (a.date < b.date) return -1;
+	if (a.date > b.date) return 1;
 	return 0;
 }
 
-function mesEm(
-	ano: number,
-	mes: number,
-	deslocamento: number
-): { ano: number; mes: number; mesRef: string } {
-	const mesRef = avancarMes(`${ano}-${String(mes).padStart(2, '0')}`, deslocamento);
-	const [anoIter, mesIter] = mesRef.split('-').map(Number);
-	return { ano: anoIter, mes: mesIter, mesRef };
+function monthAt(
+	year: number,
+	month: number,
+	offset: number
+): { year: number; month: number; monthRef: string } {
+	const monthRef = avancarMes(`${year}-${String(month).padStart(2, '0')}`, offset);
+	const [yearIter, monthIter] = monthRef.split('-').map(Number);
+	return { year: yearIter, month: monthIter, monthRef };
 }
 
 export function calcularDivisao(params: {
-	recorrentes: Recorrente[];
-	previsoes: Previsao[];
-	mes: number;
-	ano: number;
-	divisao: DivisaoRenda;
-}): ResultadoDivisao {
-	const { recorrentes, previsoes, mes, ano, divisao } = params;
-	const mesRef = `${ano}-${String(mes).padStart(2, '0')}`;
-	const totalRecorrentes = recorrentes
-		.filter((r) => r.ativa && r.tipo === 'entrada' && recorrenteNoMes(r, mesRef))
-		.reduce((total, r) => total + r.valorEsperado, 0);
-	const totalPrevisoes = previsoes
-		.filter((g) => g.tipo === 'entrada' && previsaoNoMes(g, mesRef))
-		.reduce((total, g) => total + g.valor, 0);
-	const totalEntradas = totalRecorrentes + totalPrevisoes;
-	const dividas = Math.round((totalEntradas * divisao.dividas) / 100);
-	const reserva = Math.round((totalEntradas * divisao.reserva) / 100);
-	const geral = totalEntradas - dividas - reserva;
-	return { totalEntradas, geral, dividas, reserva };
+	recurrings: Recurring[];
+	forecasts: Forecast[];
+	month: number;
+	year: number;
+	split: IncomeSplit;
+}): SplitResult {
+	const { recurrings, forecasts, month, year, split } = params;
+	const monthRef = `${year}-${String(month).padStart(2, '0')}`;
+	const totalRecurrings = recurrings
+		.filter((r) => r.active && r.type === 'entrada' && recorrenteNoMes(r, monthRef))
+		.reduce((total, r) => total + r.expectedAmount, 0);
+	const totalForecasts = forecasts
+		.filter((g) => g.type === 'entrada' && previsaoNoMes(g, monthRef))
+		.reduce((total, g) => total + g.amount, 0);
+	const totalIncome = totalRecurrings + totalForecasts;
+	const debts = Math.round((totalIncome * split.debts) / 100);
+	const reserve = Math.round((totalIncome * split.reserve) / 100);
+	const general = totalIncome - debts - reserve;
+	return { totalIncome, general, debts, reserve };
 }
 
 export function calcularUsoDividas(params: {
-	recorrentes: Recorrente[];
-	transacoes: Transacao[];
-	previsoes: Previsao[];
-	cartoes: Cartao[];
-	mes: number;
-	ano: number;
-	hoje: string;
-}): UsoDividas {
-	const { recorrentes, transacoes, previsoes, cartoes, mes, ano, hoje } = params;
-	const mesRef = `${ano}-${String(mes).padStart(2, '0')}`;
-	const recorrentesDivida = recorrentes.filter(
-		(r) => r.ativa && r.tipo === 'saida' && ehDivida(r.categoria)
+	recurrings: Recurring[];
+	transactions: Transaction[];
+	forecasts: Forecast[];
+	cards: Card[];
+	month: number;
+	year: number;
+	today: string;
+}): DebtUsage {
+	const { recurrings, transactions, forecasts, cards, month, year, today } = params;
+	const monthRef = `${year}-${String(month).padStart(2, '0')}`;
+	const debtRecurrings = recurrings.filter(
+		(r) => r.active && r.type === 'saida' && ehDivida(r.category)
 	);
 
-	const previsoesAPagar: LinhaDivida[] = previsoes
-		.filter((g) => g.tipo === 'saida' && ehDivida(g.categoria) && previsaoNoMes(g, mesRef))
+	const forecastsToPay: DebtLine[] = forecasts
+		.filter((g) => g.type === 'saida' && ehDivida(g.category) && previsaoNoMes(g, monthRef))
 		.map((g) => {
-			const dataOcorrencia = g.frequencia === 'mensal' ? `${mesRef}-${g.data.slice(-2)}` : g.data;
+			const occurrenceDate = g.frequency === 'mensal' ? `${monthRef}-${g.date.slice(-2)}` : g.date;
 			return {
 				id: `prev:${g.id}`,
-				descricao: g.nome,
-				valor: g.valor,
-				data: dataOcorrencia,
-				origem: 'Previsão',
-				acionavel: true,
-				ref: { tipo: 'simulacao', item: g, dataOcorrencia }
+				description: g.name,
+				amount: g.amount,
+				date: occurrenceDate,
+				source: 'Previsão',
+				actionable: true,
+				ref: { type: 'simulacao', item: g, occurrenceDate }
 			};
 		});
 
-	const recorrentesAPagar: LinhaDivida[] = recorrentesDivida
-		.filter((r) => recorrenteNoMes(r, mesRef) && statusNoMes(r, mesRef) === 'prevista')
+	const recurringsToPay: DebtLine[] = debtRecurrings
+		.filter((r) => recorrenteNoMes(r, monthRef) && statusNoMes(r, monthRef) === 'prevista')
 		.map((r) => ({
 			id: `rec:${r.id}`,
-			descricao: r.nome,
-			valor: r.valorEsperado,
-			data: dataDaOcorrencia(r, mesRef) ?? `${mesRef}-${String(r.diaVencimento).padStart(2, '0')}`,
-			origem: 'Recorrente',
-			acionavel: true,
-			ref: { tipo: 'recorrente', recorrente: r, mesRef }
+			description: r.name,
+			amount: r.expectedAmount,
+			date: dataDaOcorrencia(r, monthRef) ?? `${monthRef}-${String(r.dueDay).padStart(2, '0')}`,
+			source: 'Recorrente',
+			actionable: true,
+			ref: { type: 'recorrente', recurring: r, monthRef }
 		}));
 
-	const idsPagamentoRecorrente = new Set(
-		recorrentesDivida.flatMap((r) => Object.values(r.pagamentosPorMes ?? {}))
+	const recurringPaymentIds = new Set(
+		debtRecurrings.flatMap((r) => Object.values(r.paymentsByMonth ?? {}))
 	);
 
-	const faturasAPagar: LinhaDivida[] = calcularEventosFatura({
-		cartoes,
-		transacoes: transacoes.filter((t) => !idsPagamentoRecorrente.has(t.id)),
-		hoje
+	const invoicesToPay: DebtLine[] = calcularEventosFatura({
+		cards,
+		transactions: transactions.filter((t) => !recurringPaymentIds.has(t.id)),
+		today
 	})
-		.filter((ev) => ev.data.slice(0, 7) === mesRef)
+		.filter((ev) => ev.date.slice(0, 7) === monthRef)
 		.map((ev) => ({
-			id: `fat:${ev.cartaoId}:${ev.data}`,
-			descricao: ev.nome,
-			valor: ev.valor,
-			data: ev.data,
-			origem: 'Fatura' as const,
-			acionavel: true,
+			id: `fat:${ev.cardId}:${ev.date}`,
+			description: ev.name,
+			amount: ev.amount,
+			date: ev.date,
+			source: 'Fatura' as const,
+			actionable: true,
 			ref: {
-				tipo: 'fatura' as const,
-				cartaoId: ev.cartaoId,
-				faturaReferencia: ev.faturaReferencia,
-				valor: ev.valor,
-				vencimento: ev.data
+				type: 'fatura' as const,
+				cardId: ev.cardId,
+				invoiceReference: ev.invoiceReference,
+				amount: ev.amount,
+				dueDate: ev.date
 			}
 		}));
 
-	const aPagar = [...previsoesAPagar, ...recorrentesAPagar, ...faturasAPagar];
-	const transacoesPorId = new Map(transacoes.map((t) => [t.id, t]));
+	const toPay = [...forecastsToPay, ...recurringsToPay, ...invoicesToPay];
+	const transactionsById = new Map(transactions.map((t) => [t.id, t]));
 
-	const recorrentesPagas: LinhaDivida[] = recorrentesDivida
-		.filter((r) => recorrenteNoMes(r, mesRef) && statusNoMes(r, mesRef) === 'paga')
+	const paidRecurrings: DebtLine[] = debtRecurrings
+		.filter((r) => recorrenteNoMes(r, monthRef) && statusNoMes(r, monthRef) === 'paga')
 		.map((r) => {
-			const transacaoPagamentoId = r.pagamentosPorMes?.[mesRef];
-			const transacao = transacaoPagamentoId ? transacoesPorId.get(transacaoPagamentoId) : undefined;
+			const paymentTransactionId = r.paymentsByMonth?.[monthRef];
+			const transaction = paymentTransactionId ? transactionsById.get(paymentTransactionId) : undefined;
 			return {
 				id: `rec:${r.id}`,
-				descricao: r.nome,
-				valor: transacao ? transacao.valor : r.valorEsperado,
-				data:
-					transacao?.data ??
-					dataDaOcorrencia(r, mesRef) ??
-					`${mesRef}-${String(r.diaVencimento).padStart(2, '0')}`,
-				origem: 'Recorrente' as const,
-				acionavel: true,
-				ref: { tipo: 'recorrente' as const, recorrente: r, mesRef, transacaoPagamentoId }
+				description: r.name,
+				amount: transaction ? transaction.amount : r.expectedAmount,
+				date:
+					transaction?.date ??
+					dataDaOcorrencia(r, monthRef) ??
+					`${monthRef}-${String(r.dueDay).padStart(2, '0')}`,
+				source: 'Recorrente' as const,
+				actionable: true,
+				ref: { type: 'recorrente' as const, recurring: r, monthRef, paymentTransactionId }
 			};
 		});
 
-	const avulsasPagas: LinhaDivida[] = filtrarPorMes(transacoes, mes, ano)
-		.filter((t) => t.tipo === 'saida' && ehDivida(t.categoria) && !idsPagamentoRecorrente.has(t.id))
+	const paidOneOffs: DebtLine[] = filtrarPorMes(transactions, month, year)
+		.filter((t) => t.type === 'saida' && ehDivida(t.category) && !recurringPaymentIds.has(t.id))
 		.map((t) => ({
 			id: `txn:${t.id}`,
-			descricao: t.descricao,
-			valor: t.valor,
-			data: t.data,
-			origem: 'Transação' as const,
-			acionavel: false,
+			description: t.description,
+			amount: t.amount,
+			date: t.date,
+			source: 'Transação' as const,
+			actionable: false,
 			ref: null
 		}));
 
-	const pagas = [...recorrentesPagas, ...avulsasPagas];
-	const soma = (linhas: LinhaDivida[]) => linhas.reduce((total, l) => total + l.valor, 0);
+	const paid = [...paidRecurrings, ...paidOneOffs];
+	const sum = (lines: DebtLine[]) => lines.reduce((total, l) => total + l.amount, 0);
 	return {
-		aPagar: [...aPagar].sort(porData),
-		pagas: [...pagas].sort(porData),
-		totalAPagar: soma(aPagar),
-		totalPagas: soma(pagas)
+		toPay: [...toPay].sort(byDate),
+		paid: [...paid].sort(byDate),
+		totalToPay: sum(toPay),
+		totalPaid: sum(paid)
 	};
 }
 
 export function projetarCustoDividas(params: {
-	recorrentes: Recorrente[];
-	previsoes: Previsao[];
-	divisao: DivisaoRenda;
-	mes: number;
-	ano: number;
-	horizontes?: number[];
-}): HorizonteCustoDividas[] {
-	const { recorrentes, previsoes, divisao, mes, ano } = params;
-	const horizontes = (params.horizontes ?? [3, 6, 12]).filter((h) => h > 0);
-	if (horizontes.length === 0) return [];
-	const maxMeses = Math.max(...horizontes);
-	const recorrentesDivida = recorrentes.filter(
-		(r) => r.ativa && r.tipo === 'saida' && ehDivida(r.categoria)
+	recurrings: Recurring[];
+	forecasts: Forecast[];
+	split: IncomeSplit;
+	month: number;
+	year: number;
+	horizons?: number[];
+}): DebtCostHorizon[] {
+	const { recurrings, forecasts, split, month, year } = params;
+	const horizons = (params.horizons ?? [3, 6, 12]).filter((h) => h > 0);
+	if (horizons.length === 0) return [];
+	const maxMonths = Math.max(...horizons);
+	const debtRecurrings = recurrings.filter(
+		(r) => r.active && r.type === 'saida' && ehDivida(r.category)
 	);
-	const previsoesDivida = previsoes.filter((g) => g.tipo === 'saida' && ehDivida(g.categoria));
+	const debtForecasts = forecasts.filter((g) => g.type === 'saida' && ehDivida(g.category));
 
-	let custoAcumulado = 0;
-	let baldeAcumulado = 0;
-	const snapshots: HorizonteCustoDividas[] = [];
-	for (let i = 0; i < maxMeses; i++) {
-		const alvo = mesEm(ano, mes, i);
-		const custoRecorrentes = recorrentesDivida
-			.filter((r) => recorrenteNoMes(r, alvo.mesRef))
-			.reduce((total, r) => total + r.valorEsperado, 0);
-		const custoPrevisoes = previsoesDivida
-			.filter((g) => previsaoNoMes(g, alvo.mesRef))
-			.reduce((total, g) => total + g.valor, 0);
-		custoAcumulado += custoRecorrentes + custoPrevisoes;
-		baldeAcumulado += calcularDivisao({
-			recorrentes,
-			previsoes,
-			mes: alvo.mes,
-			ano: alvo.ano,
-			divisao
-		}).dividas;
-		const meses = i + 1;
-		if (horizontes.includes(meses)) {
+	let accumulatedCost = 0;
+	let bucketAccumulated = 0;
+	const snapshots: DebtCostHorizon[] = [];
+	for (let i = 0; i < maxMonths; i++) {
+		const target = monthAt(year, month, i);
+		const recurringsCost = debtRecurrings
+			.filter((r) => recorrenteNoMes(r, target.monthRef))
+			.reduce((total, r) => total + r.expectedAmount, 0);
+		const forecastsCost = debtForecasts
+			.filter((g) => previsaoNoMes(g, target.monthRef))
+			.reduce((total, g) => total + g.amount, 0);
+		accumulatedCost += recurringsCost + forecastsCost;
+		bucketAccumulated += calcularDivisao({
+			recurrings,
+			forecasts,
+			month: target.month,
+			year: target.year,
+			split
+		}).debts;
+		const months = i + 1;
+		if (horizons.includes(months)) {
 			snapshots.push({
-				meses,
-				custoDividas: custoAcumulado,
-				baldeAcumulado,
-				excedente: Math.max(0, custoAcumulado - baldeAcumulado)
+				months,
+				debtCost: accumulatedCost,
+				bucketAccumulated,
+				excess: Math.max(0, accumulatedCost - bucketAccumulated)
 			});
 		}
 	}
 	return snapshots;
 }
 
-export function calcularReservaAcumulada(contas: Conta[], saldos: SaldoConta[]): number {
-	const idsReserva = new Set(
-		contas
-			.filter((c) => c.ativa && c.tipo === 'poupanca' && c.categoria === 'reserva')
+export function calcularReservaAcumulada(accounts: Account[], balances: AccountBalance[]): number {
+	const reserveIds = new Set(
+		accounts
+			.filter((c) => c.active && c.type === 'poupanca' && c.category === 'reserva')
 			.map((c) => c.id)
 	);
-	return saldos.filter((s) => idsReserva.has(s.conta.id)).reduce((total, s) => total + s.saldo, 0);
+	return balances.filter((s) => reserveIds.has(s.account.id)).reduce((total, s) => total + s.balance, 0);
 }
 
 export function calcularEntradasProjetadas(
-	transacoes: Transacao[],
-	mes: number,
-	ano: number
+	transactions: Transaction[],
+	month: number,
+	year: number
 ): number {
-	return filtrarPorMes(transacoes, mes, ano)
-		.filter((t) => t.tipo === 'entrada')
-		.reduce((total, t) => total + t.valor, 0);
+	return filtrarPorMes(transactions, month, year)
+		.filter((t) => t.type === 'entrada')
+		.reduce((total, t) => total + t.amount, 0);
 }

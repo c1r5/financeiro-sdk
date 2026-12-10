@@ -1,22 +1,22 @@
 import { diaDaSemana, diasNoMes, partes } from '../calendar';
-import type { CategoriaTransacao } from '../ledger/domain/transaction';
+import type { TransactionCategory } from '../ledger/domain/transaction';
 
-export type Frequencia = 'pontual' | 'diario' | 'mensal';
+export type Frequency = 'pontual' | 'diario' | 'mensal';
 
-export interface Previsao {
+export interface Forecast {
 	id: string;
-	nome: string;
-	valor: number;
-	tipo: 'entrada' | 'saida';
-	frequencia: Frequencia;
-	diasSemana?: number[];
-	dataFim?: string;
-	statusPorDia?: Record<string, 'paga'>;
-	pagamentosPorDia?: Record<string, string>;
-	valoresPorDia?: Record<string, number>;
-	ocorrenciasExcluidas?: string[];
-	data: string;
-	categoria?: CategoriaTransacao;
+	name: string;
+	amount: number;
+	type: 'entrada' | 'saida';
+	frequency: Frequency;
+	weekdays?: number[];
+	endsOn?: string;
+	statusByDay?: Record<string, 'paga'>;
+	paymentsByDay?: Record<string, string>;
+	amountsByDay?: Record<string, number>;
+	excludedDates?: string[];
+	date: string;
+	category?: TransactionCategory;
 }
 
 export function rotuloDiasSemana(diasSemana: number[]): string {
@@ -26,109 +26,109 @@ export function rotuloDiasSemana(diasSemana: number[]): string {
 	return 'Diário';
 }
 
-export function valorNoDia(previsao: Previsao, data: string): number {
-	if (previsao.frequencia !== 'diario') return previsao.valor;
-	return previsao.valoresPorDia?.[data] ?? previsao.valor;
+export function valorNoDia(forecast: Forecast, date: string): number {
+	if (forecast.frequency !== 'diario') return forecast.amount;
+	return forecast.amountsByDay?.[date] ?? forecast.amount;
 }
 
 /** Ocorrência de calendário. Dia pago continua na série; dia excluído não. */
-export function ocorreNoDia(previsao: Previsao, data: string): boolean {
-	if (previsao.frequencia === 'pontual') return data === previsao.data;
-	if (previsao.ocorrenciasExcluidas?.includes(data)) return false;
-	if (previsao.frequencia === 'mensal') {
-		if (data < previsao.data) return false;
-		if (previsao.dataFim && data > previsao.dataFim) return false;
-		return partes(data).dia === partes(previsao.data).dia;
+export function ocorreNoDia(forecast: Forecast, date: string): boolean {
+	if (forecast.frequency === 'pontual') return date === forecast.date;
+	if (forecast.excludedDates?.includes(date)) return false;
+	if (forecast.frequency === 'mensal') {
+		if (date < forecast.date) return false;
+		if (forecast.endsOn && date > forecast.endsOn) return false;
+		return partes(date).day === partes(forecast.date).day;
 	}
-	if (data < previsao.data) return false;
-	return (previsao.diasSemana ?? []).includes(diaDaSemana(data));
+	if (date < forecast.date) return false;
+	return (forecast.weekdays ?? []).includes(diaDaSemana(date));
 }
 
 /**
- * Entra no saldo projetado. Pontual vencida conta em `dataInicio`.
+ * Entra no saldo projetado. Pontual vencida conta em `startsOn`.
  * Diário já pago não entra de novo.
  */
-export function contaNaProjecao(previsao: Previsao, data: string, dataInicio: string): boolean {
-	if (previsao.frequencia === 'pontual') {
-		const efetiva = previsao.data < dataInicio ? dataInicio : previsao.data;
-		return data === efetiva;
+export function contaNaProjecao(forecast: Forecast, date: string, startsOn: string): boolean {
+	if (forecast.frequency === 'pontual') {
+		const effective = forecast.date < startsOn ? startsOn : forecast.date;
+		return date === effective;
 	}
-	if (previsao.frequencia === 'diario' && previsao.statusPorDia?.[data] === 'paga') return false;
-	return ocorreNoDia(previsao, data);
+	if (forecast.frequency === 'diario' && forecast.statusByDay?.[date] === 'paga') return false;
+	return ocorreNoDia(forecast, date);
 }
 
 export function statusNoDia(
-	previsao: Previsao,
-	data: string,
-	hoje: string
+	forecast: Forecast,
+	date: string,
+	today: string
 ): 'paga' | 'prevista' | 'atrasada' | null {
-	if (!ocorreNoDia(previsao, data)) return null;
-	if (previsao.frequencia === 'diario' && previsao.statusPorDia?.[data] === 'paga') return 'paga';
-	if (data < hoje) return 'atrasada';
+	if (!ocorreNoDia(forecast, date)) return null;
+	if (forecast.frequency === 'diario' && forecast.statusByDay?.[date] === 'paga') return 'paga';
+	if (date < today) return 'atrasada';
 	return 'prevista';
 }
 
 /** Diário fica de fora: não é um valor mensal único. */
-export function aplicavelNoMes(previsao: Previsao, mesRef: string): boolean {
-	if (previsao.frequencia === 'diario') return false;
-	if (previsao.frequencia === 'mensal') {
-		if (mesRef < previsao.data.slice(0, 7)) return false;
-		const [ano, mes] = mesRef.split('-').map(Number);
-		const dia = partes(previsao.data).dia;
-		if (dia > diasNoMes(ano, mes)) return false;
-		const ocorrencia = `${mesRef}-${previsao.data.slice(-2)}`;
-		if (previsao.dataFim && ocorrencia > previsao.dataFim) return false;
-		if (previsao.ocorrenciasExcluidas?.includes(ocorrencia)) return false;
+export function aplicavelNoMes(forecast: Forecast, monthRef: string): boolean {
+	if (forecast.frequency === 'diario') return false;
+	if (forecast.frequency === 'mensal') {
+		if (monthRef < forecast.date.slice(0, 7)) return false;
+		const [year, month] = monthRef.split('-').map(Number);
+		const day = partes(forecast.date).day;
+		if (day > diasNoMes(year, month)) return false;
+		const occurrence = `${monthRef}-${forecast.date.slice(-2)}`;
+		if (forecast.endsOn && occurrence > forecast.endsOn) return false;
+		if (forecast.excludedDates?.includes(occurrence)) return false;
 		return true;
 	}
-	return previsao.data.slice(0, 7) === mesRef;
+	return forecast.date.slice(0, 7) === monthRef;
 }
 
-export function excluirOcorrencia(previsao: Previsao, data: string): Previsao {
+export function excluirOcorrencia(forecast: Forecast, date: string): Forecast {
 	return {
-		...previsao,
-		ocorrenciasExcluidas: [...(previsao.ocorrenciasExcluidas ?? []), data]
+		...forecast,
+		excludedDates: [...(forecast.excludedDates ?? []), date]
 	};
 }
 
-export function definirValorDoDia(previsao: Previsao, data: string, valor: number): Previsao {
+export function definirValorDoDia(forecast: Forecast, date: string, amount: number): Forecast {
 	return {
-		...previsao,
-		valoresPorDia: { ...previsao.valoresPorDia, [data]: valor }
+		...forecast,
+		amountsByDay: { ...forecast.amountsByDay, [date]: amount }
 	};
 }
 
-export function aplicarASerie(original: Previsao, editado: Previsao): Previsao {
-	const serie: Previsao = { ...editado, id: original.id };
-	delete serie.valoresPorDia;
-	return serie;
+export function aplicarASerie(original: Forecast, edited: Forecast): Forecast {
+	const series: Forecast = { ...edited, id: original.id };
+	delete series.amountsByDay;
+	return series;
 }
 
-export function marcarDiaPago(previsao: Previsao, data: string, transacaoId: string): Previsao {
+export function marcarDiaPago(forecast: Forecast, date: string, transactionId: string): Forecast {
 	return {
-		...previsao,
-		statusPorDia: { ...previsao.statusPorDia, [data]: 'paga' },
-		pagamentosPorDia: { ...previsao.pagamentosPorDia, [data]: transacaoId }
+		...forecast,
+		statusByDay: { ...forecast.statusByDay, [date]: 'paga' },
+		paymentsByDay: { ...forecast.paymentsByDay, [date]: transactionId }
 	};
 }
 
-export function reverterDia(previsao: Previsao, data: string): Previsao {
-	const statusPorDia = { ...previsao.statusPorDia };
-	const pagamentosPorDia = { ...previsao.pagamentosPorDia };
-	delete statusPorDia[data];
-	delete pagamentosPorDia[data];
-	return { ...previsao, statusPorDia, pagamentosPorDia };
+export function reverterDia(forecast: Forecast, date: string): Forecast {
+	const statusByDay = { ...forecast.statusByDay };
+	const paymentsByDay = { ...forecast.paymentsByDay };
+	delete statusByDay[date];
+	delete paymentsByDay[date];
+	return { ...forecast, statusByDay, paymentsByDay };
 }
 
-export function desvincularPagamento(previsoes: Previsao[], transacaoId: string): Previsao[] {
-	let mudou = false;
-	const novas = previsoes.map((item) => {
-		const dias = Object.entries(item.pagamentosPorDia ?? {})
-			.filter(([, id]) => id === transacaoId)
-			.map(([dia]) => dia);
-		if (dias.length === 0) return item;
-		mudou = true;
-		return dias.reduce((atual, dia) => reverterDia(atual, dia), item);
+export function desvincularPagamento(forecasts: Forecast[], transactionId: string): Forecast[] {
+	let changed = false;
+	const updated = forecasts.map((item) => {
+		const days = Object.entries(item.paymentsByDay ?? {})
+			.filter(([, id]) => id === transactionId)
+			.map(([day]) => day);
+		if (days.length === 0) return item;
+		changed = true;
+		return days.reduce((current, day) => reverterDia(current, day), item);
 	});
-	return mudou ? novas : previsoes;
+	return changed ? updated : forecasts;
 }

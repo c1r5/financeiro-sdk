@@ -1,111 +1,111 @@
 import { diasNoMes } from '../calendar';
-import { Dinheiro } from '../ledger/domain/money';
-import type { CategoriaTransacao, Transacao } from '../ledger/domain/transaction';
+import { Money } from '../ledger/domain/money';
+import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
 
-export interface Recorrente {
+export interface Recurring {
 	id: string;
-	nome: string;
-	categoria: CategoriaTransacao;
-	tipo: 'entrada' | 'saida';
-	valorEsperado: number;
-	diaVencimento: number;
-	dataInicio: string;
-	dataFim?: string;
-	contaId: string;
-	cartaoId?: string;
-	ativa: boolean;
-	statusPorMes: Record<string, 'prevista' | 'paga'>;
-	pagamentosPorMes?: Record<string, string>;
-	criadoEm: string;
+	name: string;
+	category: TransactionCategory;
+	type: 'entrada' | 'saida';
+	expectedAmount: number;
+	dueDay: number;
+	startsOn: string;
+	endsOn?: string;
+	accountId: string;
+	cardId?: string;
+	active: boolean;
+	statusByMonth: Record<string, 'prevista' | 'paga'>;
+	paymentsByMonth?: Record<string, string>;
+	createdAt: string;
 }
 
-export function criarRecorrente(entrada: {
+export function criarRecorrente(input: {
 	id: string;
-	criadoEm: string;
-	nome: string;
-	categoria: CategoriaTransacao;
-	tipo: 'entrada' | 'saida';
-	valorEsperado: number;
-	diaVencimento: number;
-	dataInicio: string;
-	dataFim?: string;
-	contaId: string;
-	cartaoId?: string;
-}): Recorrente {
-	const recorrente: Recorrente = {
-		id: entrada.id,
-		nome: entrada.nome,
-		categoria: entrada.categoria,
-		tipo: entrada.tipo,
-		valorEsperado: Dinheiro.from(entrada.valorEsperado).value,
-		diaVencimento: entrada.diaVencimento,
-		dataInicio: entrada.dataInicio,
-		contaId: entrada.contaId,
-		ativa: true,
-		statusPorMes: {},
-		criadoEm: entrada.criadoEm
+	createdAt: string;
+	name: string;
+	category: TransactionCategory;
+	type: 'entrada' | 'saida';
+	expectedAmount: number;
+	dueDay: number;
+	startsOn: string;
+	endsOn?: string;
+	accountId: string;
+	cardId?: string;
+}): Recurring {
+	const recurring: Recurring = {
+		id: input.id,
+		name: input.name,
+		category: input.category,
+		type: input.type,
+		expectedAmount: Money.from(input.expectedAmount).value,
+		dueDay: input.dueDay,
+		startsOn: input.startsOn,
+		accountId: input.accountId,
+		active: true,
+		statusByMonth: {},
+		createdAt: input.createdAt
 	};
-	if (entrada.dataFim) recorrente.dataFim = entrada.dataFim;
-	if (entrada.cartaoId) recorrente.cartaoId = entrada.cartaoId;
-	return recorrente;
+	if (input.endsOn) recurring.endsOn = input.endsOn;
+	if (input.cardId) recurring.cardId = input.cardId;
+	return recurring;
 }
 
-export function statusNoMes(recorrente: Recorrente, mesRef: string): 'prevista' | 'paga' {
-	return recorrente.statusPorMes[mesRef] === 'paga' ? 'paga' : 'prevista';
+export function statusNoMes(recurring: Recurring, monthRef: string): 'prevista' | 'paga' {
+	return recurring.statusByMonth[monthRef] === 'paga' ? 'paga' : 'prevista';
 }
 
 export function marcarComoPaga(
-	recorrente: Recorrente,
-	mesRef: string,
-	transacaoId: string
-): Recorrente {
+	recurring: Recurring,
+	monthRef: string,
+	transactionId: string
+): Recurring {
 	return {
-		...recorrente,
-		statusPorMes: { ...recorrente.statusPorMes, [mesRef]: 'paga' },
-		pagamentosPorMes: { ...recorrente.pagamentosPorMes, [mesRef]: transacaoId }
+		...recurring,
+		statusByMonth: { ...recurring.statusByMonth, [monthRef]: 'paga' },
+		paymentsByMonth: { ...recurring.paymentsByMonth, [monthRef]: transactionId }
 	};
 }
 
-export function marcarComoPrevista(recorrente: Recorrente, mesRef: string): Recorrente {
-	const statusPorMes = { ...recorrente.statusPorMes };
-	delete statusPorMes[mesRef];
-	const pagamentosPorMes = { ...recorrente.pagamentosPorMes };
-	delete pagamentosPorMes[mesRef];
-	return { ...recorrente, statusPorMes, pagamentosPorMes };
+export function marcarComoPrevista(recurring: Recurring, monthRef: string): Recurring {
+	const statusByMonth = { ...recurring.statusByMonth };
+	delete statusByMonth[monthRef];
+	const paymentsByMonth = { ...recurring.paymentsByMonth };
+	delete paymentsByMonth[monthRef];
+	return { ...recurring, statusByMonth, paymentsByMonth };
 }
 
 /** `null` quando o mês não tem o dia (31 em fevereiro). */
-export function dataDaOcorrencia(recorrente: Recorrente, mesRef: string): string | null {
-	const [ano, mes] = mesRef.split('-').map(Number);
-	if (recorrente.diaVencimento > diasNoMes(ano, mes)) return null;
-	return `${mesRef}-${String(recorrente.diaVencimento).padStart(2, '0')}`;
+export function dataDaOcorrencia(recurring: Recurring, monthRef: string): string | null {
+	const [year, month] = monthRef.split('-').map(Number);
+	if (recurring.dueDay > diasNoMes(year, month)) return null;
+	return `${monthRef}-${String(recurring.dueDay).padStart(2, '0')}`;
 }
 
-export function aplicavelNoMes(recorrente: Recorrente, mesRef: string): boolean {
-	const data = dataDaOcorrencia(recorrente, mesRef);
-	if (!data) return false;
-	if (data < recorrente.dataInicio) return false;
-	if (recorrente.dataFim && data > recorrente.dataFim) return false;
+export function aplicavelNoMes(recurring: Recurring, monthRef: string): boolean {
+	const date = dataDaOcorrencia(recurring, monthRef);
+	if (!date) return false;
+	if (date < recurring.startsOn) return false;
+	if (recurring.endsOn && date > recurring.endsOn) return false;
 	return true;
 }
 
-export function listarPendentesNoMes(recorrentes: Recorrente[], mesRef: string): Recorrente[] {
-	return recorrentes.filter(
-		(r) => r.ativa && aplicavelNoMes(r, mesRef) && statusNoMes(r, mesRef) === 'prevista'
+export function listarPendentesNoMes(recurrings: Recurring[], monthRef: string): Recurring[] {
+	return recurrings.filter(
+		(r) => r.active && aplicavelNoMes(r, monthRef) && statusNoMes(r, monthRef) === 'prevista'
 	);
 }
 
-export function desvincularPagamento(recorrentes: Recorrente[], transacaoId: string): Recorrente[] {
-	let mudou = false;
-	const novas = recorrentes.map((recorrente) => {
-		const meses = Object.entries(recorrente.pagamentosPorMes ?? {})
-			.filter(([, id]) => id === transacaoId)
-			.map(([mes]) => mes);
-		if (meses.length === 0) return recorrente;
-		mudou = true;
-		return meses.reduce((atual, mes) => marcarComoPrevista(atual, mes), recorrente);
+export function desvincularPagamento(recurrings: Recurring[], transactionId: string): Recurring[] {
+	let changed = false;
+	const updated = recurrings.map((recurring) => {
+		const months = Object.entries(recurring.paymentsByMonth ?? {})
+			.filter(([, id]) => id === transactionId)
+			.map(([month]) => month);
+		if (months.length === 0) return recurring;
+		changed = true;
+		return months.reduce((current, month) => marcarComoPrevista(current, month), recurring);
 	});
-	return mudou ? novas : recorrentes;
+	return changed ? updated : recurrings;
 }
 
 /**
@@ -113,44 +113,44 @@ export function desvincularPagamento(recorrentes: Recorrente[], transacaoId: str
  * compatível. Zero ou mais de um candidato deixa o mês sem ponteiro.
  */
 export function vincularPagamentosUnicos(
-	recorrentes: Recorrente[],
-	transacoes: Transacao[]
-): Recorrente[] {
-	const usados = new Set<string>();
-	for (const recorrente of recorrentes) {
-		for (const id of Object.values(recorrente.pagamentosPorMes ?? {})) usados.add(id);
+	recurrings: Recurring[],
+	transactions: Transaction[]
+): Recurring[] {
+	const used = new Set<string>();
+	for (const recurring of recurrings) {
+		for (const id of Object.values(recurring.paymentsByMonth ?? {})) used.add(id);
 	}
 
-	return recorrentes.map((recorrente) => {
-		const pagamentosPorMes = { ...(recorrente.pagamentosPorMes ?? {}) };
-		let mudou = false;
+	return recurrings.map((recurring) => {
+		const paymentsByMonth = { ...(recurring.paymentsByMonth ?? {}) };
+		let changed = false;
 
-		for (const [mesRef, status] of Object.entries(recorrente.statusPorMes)) {
-			if (status !== 'paga' || pagamentosPorMes[mesRef]) continue;
+		for (const [monthRef, status] of Object.entries(recurring.statusByMonth)) {
+			if (status !== 'paga' || paymentsByMonth[monthRef]) continue;
 
-			const candidatos = transacoes.filter((t) => {
-				if (usados.has(t.id)) return false;
-				if (t.data.slice(0, 7) !== mesRef) return false;
-				if (t.valor !== recorrente.valorEsperado) return false;
-				if (t.categoria !== recorrente.categoria) return false;
-				if (recorrente.cartaoId) {
-					return t.tipo === 'gasto-cartao' && t.cartaoId === recorrente.cartaoId;
+			const candidates = transactions.filter((t) => {
+				if (used.has(t.id)) return false;
+				if (t.date.slice(0, 7) !== monthRef) return false;
+				if (t.amount !== recurring.expectedAmount) return false;
+				if (t.category !== recurring.category) return false;
+				if (recurring.cardId) {
+					return t.type === 'gasto-cartao' && t.cardId === recurring.cardId;
 				}
-				if (recorrente.tipo === 'entrada') {
-					return t.tipo === 'entrada' && t.contaId === recorrente.contaId;
+				if (recurring.type === 'entrada') {
+					return t.type === 'entrada' && t.accountId === recurring.accountId;
 				}
 				return (
-					(t.tipo === 'saida' || t.tipo === 'pagamento-fatura') && t.contaId === recorrente.contaId
+					(t.type === 'saida' || t.type === 'pagamento-fatura') && t.accountId === recurring.accountId
 				);
 			});
-			if (candidatos.length !== 1) continue;
+			if (candidates.length !== 1) continue;
 
-			pagamentosPorMes[mesRef] = candidatos[0].id;
-			usados.add(candidatos[0].id);
-			mudou = true;
+			paymentsByMonth[monthRef] = candidates[0].id;
+			used.add(candidates[0].id);
+			changed = true;
 		}
 
-		if (!mudou) return recorrente;
-		return { ...recorrente, pagamentosPorMes };
+		if (!changed) return recurring;
+		return { ...recurring, paymentsByMonth };
 	});
 }

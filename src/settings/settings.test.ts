@@ -1,21 +1,21 @@
 import { expect, test } from 'bun:test';
-import { ErroDeDominio } from '../ledger/domain/error';
+import { DomainError } from '../ledger/domain/error';
 import { validarConfiguracao } from './settings';
 
 test('a configuração exige percentuais que somam 100', () => {
-	const valida = validarConfiguracao({
-		moeda: 'BRL',
-		divisao: { geral: 70, dividas: 20, reserva: 10 },
-		margemSeguranca: 10000
+	const validated = validarConfiguracao({
+		currency: 'BRL',
+		split: { general: 70, debts: 20, reserve: 10 },
+		safetyMargin: 10000
 	});
-	expect(valida.margemSeguranca).toBe(10000);
-	expect(valida.divisao.geral + valida.divisao.dividas + valida.divisao.reserva).toBe(100);
+	expect(validated.safetyMargin).toBe(10000);
+	expect(validated.split.general + validated.split.debts + validated.split.reserve).toBe(100);
 
 	expect(() =>
 		validarConfiguracao({
-			moeda: 'BRL',
-			divisao: { geral: 70, dividas: 20, reserva: 20 },
-			margemSeguranca: 10000
+			currency: 'BRL',
+			split: { general: 70, debts: 20, reserve: 20 },
+			safetyMargin: 10000
 		})
-	).toThrow(ErroDeDominio);
+	).toThrow(DomainError);
 });

@@ -1,42 +1,42 @@
-import { ErroDeDominio } from './error';
+import { DomainError } from './error';
 
-const FORMATO = /^(\d{4})-(\d{2})-(\d{2})$/;
+const FORMAT = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** Data de calendário, sem hora, no formato YYYY-MM-DD. */
-export class DataCivil {
+export class CivilDate {
 	private constructor(private readonly iso: string) {}
 
-	static is_valid(valor: string): boolean {
-		const match = FORMATO.exec(valor);
+	static is_valid(iso: string): boolean {
+		const match = FORMAT.exec(iso);
 		if (!match) return false;
-		const ano = Number(match[1]);
-		const mes = Number(match[2]);
-		const dia = Number(match[3]);
-		const data = new Date(Date.UTC(ano, mes - 1, dia));
+		const year = Number(match[1]);
+		const month = Number(match[2]);
+		const day = Number(match[3]);
+		const date = new Date(Date.UTC(year, month - 1, day));
 		return (
-			data.getUTCFullYear() === ano &&
-			data.getUTCMonth() === mes - 1 &&
-			data.getUTCDate() === dia
+			date.getUTCFullYear() === year &&
+			date.getUTCMonth() === month - 1 &&
+			date.getUTCDate() === day
 		);
 	}
 
-	static from(valor: string): DataCivil {
-		if (!DataCivil.is_valid(valor)) {
-			throw new ErroDeDominio('data_civil_invalida');
+	static from(iso: string): CivilDate {
+		if (!CivilDate.is_valid(iso)) {
+			throw new DomainError('data_civil_invalida');
 		}
-		return new DataCivil(valor);
+		return new CivilDate(iso);
 	}
 
 	get value(): string {
 		return this.iso;
 	}
 
-	equals(outra: DataCivil): boolean {
-		return this.iso === outra.value;
+	equals(other: CivilDate): boolean {
+		return this.iso === other.value;
 	}
 
 	/** Comparação lexicográfica, válida porque o formato é YYYY-MM-DD. */
-	naoPosteriorA(limite: DataCivil): boolean {
-		return this.iso <= limite.value;
+	naoPosteriorA(limit: CivilDate): boolean {
+		return this.iso <= limit.value;
 	}
 }

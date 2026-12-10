@@ -1,25 +1,25 @@
-import { ErroDeDominio } from './error';
+import { DomainError } from './error';
 
 /** Magnitude monetária em centavos. A direção fica no tipo do lançamento. */
-export class Dinheiro {
+export class Money {
 	private constructor(private readonly magnitude: number) {}
 
-	static is_valid(valor: number): boolean {
-		return Number.isFinite(valor);
+	static is_valid(amount: number): boolean {
+		return Number.isFinite(amount);
 	}
 
-	static from(valor: number): Dinheiro {
-		if (!Dinheiro.is_valid(valor)) {
-			throw new ErroDeDominio('dinheiro_invalido');
+	static from(amount: number): Money {
+		if (!Money.is_valid(amount)) {
+			throw new DomainError('dinheiro_invalido');
 		}
-		return new Dinheiro(Math.abs(valor));
+		return new Money(Math.abs(amount));
 	}
 
 	get value(): number {
 		return this.magnitude;
 	}
 
-	equals(outro: Dinheiro): boolean {
-		return this.magnitude === outro.value;
+	equals(other: Money): boolean {
+		return this.magnitude === other.value;
 	}
 }

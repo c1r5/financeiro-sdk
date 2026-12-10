@@ -1,40 +1,40 @@
-import { DataCivil } from './civil-date';
-import { Dinheiro } from './money';
-import type { CategoriaTransacao, Parcela, TipoTransacao, Transacao } from './transaction';
+import { CivilDate } from './civil-date';
+import { Money } from './money';
+import type { TransactionCategory, Installment, TransactionType, Transaction } from './transaction';
 
-export interface NovaLinha {
+export interface NewEntry {
 	id: string;
-	criadoEm: string;
-	data: string;
-	descricao: string;
-	tipo: TipoTransacao;
-	valor: number;
-	categoria: CategoriaTransacao;
-	contaId: string;
-	contaDestinoId?: string;
-	cartaoId?: string;
-	faturaReferencia?: string;
-	parcela?: Parcela;
-	grupoParcelamentoId?: string;
+	createdAt: string;
+	date: string;
+	description: string;
+	type: TransactionType;
+	amount: number;
+	category: TransactionCategory;
+	accountId: string;
+	destinationAccountId?: string;
+	cardId?: string;
+	invoiceReference?: string;
+	installment?: Installment;
+	installmentGroupId?: string;
 }
 
-export function registrarLinha(params: NovaLinha): Transacao {
-	const transacao: Transacao = {
+export function registrarLinha(params: NewEntry): Transaction {
+	const transaction: Transaction = {
 		id: params.id,
-		data: DataCivil.from(params.data).value,
-		descricao: params.descricao,
-		tipo: params.tipo,
-		valor: Dinheiro.from(params.valor).value,
-		categoria: params.categoria,
-		contaId: params.contaId,
-		criadoEm: params.criadoEm
+		date: CivilDate.from(params.date).value,
+		description: params.description,
+		type: params.type,
+		amount: Money.from(params.amount).value,
+		category: params.category,
+		accountId: params.accountId,
+		createdAt: params.createdAt
 	};
-	if (params.contaDestinoId !== undefined) transacao.contaDestinoId = params.contaDestinoId;
-	if (params.cartaoId !== undefined) transacao.cartaoId = params.cartaoId;
-	if (params.faturaReferencia !== undefined) transacao.faturaReferencia = params.faturaReferencia;
-	if (params.parcela !== undefined) transacao.parcela = params.parcela;
-	if (params.grupoParcelamentoId !== undefined) {
-		transacao.grupoParcelamentoId = params.grupoParcelamentoId;
+	if (params.destinationAccountId !== undefined) transaction.destinationAccountId = params.destinationAccountId;
+	if (params.cardId !== undefined) transaction.cardId = params.cardId;
+	if (params.invoiceReference !== undefined) transaction.invoiceReference = params.invoiceReference;
+	if (params.installment !== undefined) transaction.installment = params.installment;
+	if (params.installmentGroupId !== undefined) {
+		transaction.installmentGroupId = params.installmentGroupId;
 	}
-	return transacao;
+	return transaction;
 }

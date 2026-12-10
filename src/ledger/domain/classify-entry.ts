@@ -1,9 +1,9 @@
-import type { TipoTransacao } from './transaction';
+import type { TransactionType } from './transaction';
 
-export function isEntrada(tipo: TipoTransacao): boolean {
-	return tipo === 'entrada';
+export function isEntrada(type: TransactionType): boolean {
+	return type === 'entrada';
 }
 
-export function isSaida(tipo: TipoTransacao): boolean {
-	return tipo === 'saida' || tipo === 'pagamento-fatura';
+export function isSaida(type: TransactionType): boolean {
+	return type === 'saida' || type === 'pagamento-fatura';
 }

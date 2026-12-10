@@ -1,21 +1,21 @@
-import { ErroDeDominio } from '../ledger/domain/error';
+import { DomainError } from '../ledger/domain/error';
 
-export interface DivisaoRenda {
-	geral: number;
-	dividas: number;
-	reserva: number;
+export interface IncomeSplit {
+	general: number;
+	debts: number;
+	reserve: number;
 }
 
-export interface Configuracao {
-	moeda: string;
-	divisao: DivisaoRenda;
-	margemSeguranca: number;
+export interface Settings {
+	currency: string;
+	split: IncomeSplit;
+	safetyMargin: number;
 }
 
-export function validarConfiguracao(configuracao: Configuracao): Configuracao {
-	const { geral, dividas, reserva } = configuracao.divisao;
-	if (geral + dividas + reserva !== 100) {
-		throw new ErroDeDominio('divisao_invalida');
+export function validarConfiguracao(settings: Settings): Settings {
+	const { general, debts, reserve } = settings.split;
+	if (general + debts + reserve !== 100) {
+		throw new DomainError('divisao_invalida');
 	}
-	return configuracao;
+	return settings;
 }

@@ -1,81 +1,81 @@
 import { expect, test } from 'bun:test';
-import type { Conta } from '../ledger/domain/account';
+import type { Account } from '../ledger/domain/account';
 import { abrirConta, poupancaDoProposito, poupancasVinculadas } from './account';
 
 test('a abertura grava saldo zero e o lançamento correspondente', () => {
-	const corrente: Conta = {
+	const checking: Account = {
 		id: 'cc',
-		tipo: 'corrente',
-		nome: 'Nubank',
-		descricao: '',
-		saldoInicial: 0,
-		ativa: true,
-		criadoEm: '2026-01-01T00:00:00.000Z'
+		type: 'corrente',
+		name: 'Nubank',
+		description: '',
+		openingBalance: 0,
+		active: true,
+		createdAt: '2026-01-01T00:00:00.000Z'
 	};
-	const reserva: Conta = {
+	const reserve: Account = {
 		id: 'pp',
-		tipo: 'poupanca',
-		nome: 'Reserva',
-		descricao: '',
-		saldoInicial: 0,
-		ativa: true,
-		contaVinculadaId: 'cc',
-		categoria: 'reserva',
-		criadoEm: '2026-01-01T00:00:00.000Z'
+		type: 'poupanca',
+		name: 'Reserva',
+		description: '',
+		openingBalance: 0,
+		active: true,
+		linkedAccountId: 'cc',
+		category: 'reserva',
+		createdAt: '2026-01-01T00:00:00.000Z'
 	};
-	const inativa: Conta = { ...reserva, id: 'off', ativa: false, categoria: 'objetivo' };
-	expect(poupancasVinculadas([corrente, reserva, inativa], 'cc').map((c) => c.id)).toEqual(['pp']);
-	expect(poupancaDoProposito([corrente, reserva], 'cc', 'reserva')?.id).toBe('pp');
-	expect(poupancaDoProposito([corrente, reserva], 'cc', 'objetivo')).toBeUndefined();
+	const inactive: Account = { ...reserve, id: 'off', active: false, category: 'objetivo' };
+	expect(poupancasVinculadas([checking, reserve, inactive], 'cc').map((c) => c.id)).toEqual(['pp']);
+	expect(poupancaDoProposito([checking, reserve], 'cc', 'reserva')?.id).toBe('pp');
+	expect(poupancaDoProposito([checking, reserve], 'cc', 'objetivo')).toBeUndefined();
 
-	const semOrigem = abrirConta({
+	const withoutSource = abrirConta({
 		id: 'nova',
-		lancamentoId: 'lanc',
-		criadoEm: '2026-11-19T12:00:00.000Z',
-		hoje: '2026-11-19',
-		tipo: 'corrente',
-		nome: 'Itaú',
-		descricao: '',
-		saldoInicial: 5000
+		entryId: 'lanc',
+		createdAt: '2026-11-19T12:00:00.000Z',
+		today: '2026-11-19',
+		type: 'corrente',
+		name: 'Itaú',
+		description: '',
+		openingBalance: 5000
 	});
-	expect(semOrigem.conta.saldoInicial).toBe(0);
-	expect(semOrigem.lancamento).toMatchObject({
+	expect(withoutSource.account.openingBalance).toBe(0);
+	expect(withoutSource.entry).toMatchObject({
 		id: 'lanc',
-		tipo: 'entrada',
-		valor: 5000,
-		data: '2026-11-19',
-		contaId: 'nova',
-		categoria: 'outros'
+		type: 'entrada',
+		amount: 5000,
+		date: '2026-11-19',
+		accountId: 'nova',
+		category: 'outros'
 	});
 
-	const vinculada = abrirConta({
+	const linked = abrirConta({
 		id: 'p2',
-		lancamentoId: 'dep',
-		criadoEm: '2026-11-19T12:00:00.000Z',
-		hoje: '2026-11-19',
-		tipo: 'poupanca',
-		nome: 'Viagem',
-		descricao: '',
-		saldoInicial: 2000,
-		contaVinculadaId: 'cc',
-		categoria: 'objetivo'
+		entryId: 'dep',
+		createdAt: '2026-11-19T12:00:00.000Z',
+		today: '2026-11-19',
+		type: 'poupanca',
+		name: 'Viagem',
+		description: '',
+		openingBalance: 2000,
+		linkedAccountId: 'cc',
+		category: 'objetivo'
 	});
-	expect(vinculada.lancamento).toMatchObject({
-		tipo: 'transferencia',
-		valor: 2000,
-		contaId: 'cc',
-		contaDestinoId: 'p2',
-		categoria: 'investimento'
+	expect(linked.entry).toMatchObject({
+		type: 'transferencia',
+		amount: 2000,
+		accountId: 'cc',
+		destinationAccountId: 'p2',
+		category: 'investimento'
 	});
 
-	const zerada = abrirConta({
+	const zeroed = abrirConta({
 		id: 'z',
-		criadoEm: '2026-11-19T12:00:00.000Z',
-		hoje: '2026-11-19',
-		tipo: 'corrente',
-		nome: 'Vazia',
-		descricao: '',
-		saldoInicial: 0
+		createdAt: '2026-11-19T12:00:00.000Z',
+		today: '2026-11-19',
+		type: 'corrente',
+		name: 'Vazia',
+		description: '',
+		openingBalance: 0
 	});
-	expect(zerada.lancamento).toBeUndefined();
+	expect(zeroed.entry).toBeUndefined();
 });

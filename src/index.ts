@@ -1,16 +1,16 @@
-export { DataCivil } from './ledger/domain/civil-date';
-export { Dinheiro } from './ledger/domain/money';
-export { ErroDeDominio } from './ledger/domain/error';
-export type { CategoriaConta, Conta, TipoConta } from './ledger/domain/account';
+export { CivilDate } from './ledger/domain/civil-date';
+export { Money } from './ledger/domain/money';
+export { DomainError } from './ledger/domain/error';
+export type { AccountCategory, Account, AccountType } from './ledger/domain/account';
 export type {
-	CategoriaTransacao,
-	Parcela,
-	TipoTransacao,
-	Transacao
+	TransactionCategory,
+	Installment,
+	TransactionType,
+	Transaction
 } from './ledger/domain/transaction';
-export type { SaldoConta, Saldos } from './ledger/domain/balances';
+export type { AccountBalance, Balances } from './ledger/domain/balances';
 export { registrarLinha } from './ledger/domain/record-entry';
-export type { NovaLinha } from './ledger/domain/record-entry';
+export type { NewEntry } from './ledger/domain/record-entry';
 export { calcularSaldos } from './ledger/domain/calculate-balances';
 export { ordenar } from './ledger/domain/sort-entries';
 export { buscar, filtrarPorMes, filtrarPorTipo } from './ledger/domain/filter-entries';
@@ -21,21 +21,21 @@ export {
 } from './ledger/domain/available-balance';
 export { consultarSaldos } from './ledger/application/query-balances';
 export { listarTransacoes } from './ledger/application/list-transactions';
-export type { FiltroDeTransacoes } from './ledger/application/list-transactions';
+export type { TransactionFilter } from './ledger/application/list-transactions';
 export { registrarTransacao } from './ledger/application/register-transaction';
-export type { EntradaDeTransacao } from './ledger/application/register-transaction';
+export type { TransactionInput } from './ledger/application/register-transaction';
 export { removerTransacao } from './ledger/application/remove-transaction';
-export type { GeradorDeId } from './ledger/ports/id-generator';
-export type { Relogio } from './ledger/ports/clock';
-export type { RepositorioDoLivro } from './ledger/ports/ledger-repository';
+export type { IdGenerator } from './ledger/ports/id-generator';
+export type { Clock } from './ledger/ports/clock';
+export type { LedgerRepository } from './ledger/ports/ledger-repository';
 export { CATEGORIAS, categoriasPorFluxo, ehDivida, labelCategoria } from './categories/catalog';
-export type { Categoria, FluxoCategoria } from './categories/catalog';
+export type { Category, CategoryFlow } from './categories/catalog';
 export { validarConfiguracao } from './settings/settings';
-export type { Configuracao, DivisaoRenda } from './settings/settings';
+export type { Settings, IncomeSplit } from './settings/settings';
 export { estadoDoSaldo, estadoDoUso } from './indicators/state';
-export type { EstadoIndicador } from './indicators/state';
+export type { HealthState } from './indicators/state';
 export { abrirConta, poupancaDoProposito, poupancasVinculadas } from './account/account';
-export type { AberturaDeConta } from './account/account';
+export type { AccountOpening } from './account/account';
 export { avancarMes, dataUtc, diaDaSemana, diasNoMes, partes, somarDias } from './calendar';
 export {
 	DESCRICAO_AJUSTE_FATURA_ATUAL,
@@ -58,7 +58,7 @@ export {
 	registrarPagamento,
 	registrarParcelamentoEmAndamento
 } from './card/card';
-export type { Cartao, Fatura, NovoCartao, ResumoCartao } from './card/card';
+export type { Card, Invoice, NewCard, CardSummary } from './card/card';
 export {
 	aplicavelNoMes,
 	criarRecorrente,
@@ -70,7 +70,7 @@ export {
 	statusNoMes,
 	vincularPagamentosUnicos
 } from './recurring/recurring';
-export type { Recorrente } from './recurring/recurring';
+export type { Recurring } from './recurring/recurring';
 export {
 	aplicavelNoMes as previsaoAplicavelNoMes,
 	aplicarASerie,
@@ -85,7 +85,7 @@ export {
 	statusNoDia,
 	valorNoDia
 } from './forecast/forecast';
-export type { Frequencia, Previsao } from './forecast/forecast';
+export type { Frequency, Forecast } from './forecast/forecast';
 export {
 	HORIZONTE_PROXIMA_ENTRADA_DIAS,
 	JANELA_GASTO_DIARIO_PADRAO,
@@ -103,11 +103,11 @@ export {
 	saldoDisponivelAteData
 } from './projection/projection';
 export type {
-	DataDoAperto,
-	DiaProjetado,
-	EventoFatura,
-	EventoProjecao,
-	EventoProximaEntrada
+	CrunchDate,
+	ProjectedDay,
+	InvoiceEvent,
+	ProjectionEvent,
+	NextIncomeEvent
 } from './projection/projection';
 export {
 	calcularDivisao,
@@ -117,10 +117,10 @@ export {
 	projetarCustoDividas
 } from './split/split';
 export type {
-	HorizonteCustoDividas,
-	LinhaDivida,
-	OrigemUsoDivida,
-	RefLinhaDivida,
-	ResultadoDivisao,
-	UsoDividas
+	DebtCostHorizon,
+	DebtLine,
+	DebtUsageSource,
+	DebtLineRef,
+	SplitResult,
+	DebtUsage
 } from './split/split';

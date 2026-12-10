@@ -1,37 +1,37 @@
 /** Conta de datas civis em UTC. O fuso local não entra no resultado. */
 
-export function diasNoMes(ano: number, mes: number): number {
-	return new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+export function diasNoMes(year: number, month: number): number {
+	return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
 
-export function dataUtc(ano: number, mes: number, dia: number): string {
-	const data = new Date(Date.UTC(ano, mes - 1, dia));
-	const anoUtc = data.getUTCFullYear();
-	const mesUtc = String(data.getUTCMonth() + 1).padStart(2, '0');
-	const diaUtc = String(data.getUTCDate()).padStart(2, '0');
-	return `${anoUtc}-${mesUtc}-${diaUtc}`;
+export function dataUtc(year: number, month: number, day: number): string {
+	const date = new Date(Date.UTC(year, month - 1, day));
+	const utcYear = date.getUTCFullYear();
+	const utcMonth = String(date.getUTCMonth() + 1).padStart(2, '0');
+	const utcDay = String(date.getUTCDate()).padStart(2, '0');
+	return `${utcYear}-${utcMonth}-${utcDay}`;
 }
 
-export function partes(iso: string): { ano: number; mes: number; dia: number } {
-	const [ano, mes, dia] = iso.split('-').map(Number);
-	return { ano, mes, dia };
+export function partes(iso: string): { year: number; month: number; day: number } {
+	const [year, month, day] = iso.split('-').map(Number);
+	return { year, month, day };
 }
 
-export function somarDias(iso: string, dias: number): string {
-	const { ano, mes, dia } = partes(iso);
-	return dataUtc(ano, mes, dia + dias);
+export function somarDias(iso: string, days: number): string {
+	const { year, month, day } = partes(iso);
+	return dataUtc(year, month, day + days);
 }
 
 export function diaDaSemana(iso: string): number {
-	const { ano, mes, dia } = partes(iso);
-	return new Date(Date.UTC(ano, mes - 1, dia)).getUTCDay();
+	const { year, month, day } = partes(iso);
+	return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
 }
 
 /** `referencia` é `YYYY-MM`. Meses negativos usam a mesma divisão de `Math.floor`. */
-export function avancarMes(referencia: string, meses: number): string {
-	const [ano, mes] = referencia.split('-').map(Number);
-	const indice = ano * 12 + (mes - 1) + meses;
-	const anoNovo = Math.floor(indice / 12);
-	const mesNovo = indice - anoNovo * 12;
-	return `${anoNovo}-${String(mesNovo + 1).padStart(2, '0')}`;
+export function avancarMes(reference: string, months: number): string {
+	const [year, month] = reference.split('-').map(Number);
+	const index = year * 12 + (month - 1) + months;
+	const newYear = Math.floor(index / 12);
+	const newMonth = index - newYear * 12;
+	return `${newYear}-${String(newMonth + 1).padStart(2, '0')}`;
 }

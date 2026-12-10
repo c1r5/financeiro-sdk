@@ -1,9 +1,9 @@
-export class ErroDeDominio extends Error {
-	readonly codigo: string;
+export class DomainError extends Error {
+	readonly code: string;
 
-	constructor(codigo: string) {
-		super(codigo);
-		this.name = 'ErroDeDominio';
-		this.codigo = codigo;
+	constructor(code: string) {
+		super(code);
+		this.name = 'DomainError';
+		this.code = code;
 	}
 }

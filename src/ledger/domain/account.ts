@@ -1,19 +1,19 @@
-export type TipoConta = 'corrente' | 'poupanca';
+export type AccountType = 'corrente' | 'poupanca';
 
-export type CategoriaConta = 'reserva' | 'objetivo';
+export type AccountCategory = 'reserva' | 'objetivo';
 
 /**
  * Conta referida por um lançamento. Não guarda saldo corrente.
- * `saldoInicial` é a abertura, somada antes das linhas.
+ * `openingBalance` é a abertura, somada antes das linhas.
  */
-export interface Conta {
+export interface Account {
 	id: string;
-	tipo: TipoConta;
-	nome: string;
-	descricao: string;
-	saldoInicial: number;
-	ativa: boolean;
-	contaVinculadaId?: string;
-	categoria?: CategoriaConta;
-	criadoEm: string;
+	type: AccountType;
+	name: string;
+	description: string;
+	openingBalance: number;
+	active: boolean;
+	linkedAccountId?: string;
+	category?: AccountCategory;
+	createdAt: string;
 }

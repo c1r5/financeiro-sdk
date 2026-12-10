@@ -1,28 +1,28 @@
 import { buscar, filtrarPorMes, filtrarPorTipo } from '../domain/filter-entries';
 import { ordenar } from '../domain/sort-entries';
-import type { TipoTransacao, Transacao } from '../domain/transaction';
-import type { RepositorioDoLivro } from '../ports/ledger-repository';
+import type { TransactionType, Transaction } from '../domain/transaction';
+import type { LedgerRepository } from '../ports/ledger-repository';
 
-export interface FiltroDeTransacoes {
-	mes?: number;
-	ano?: number;
-	tipo?: TipoTransacao;
-	texto?: string;
+export interface TransactionFilter {
+	month?: number;
+	year?: number;
+	type?: TransactionType;
+	text?: string;
 }
 
 export async function listarTransacoes(
-	repositorio: RepositorioDoLivro,
-	filtro: FiltroDeTransacoes = {}
-): Promise<Transacao[]> {
-	let lista = ordenar(await repositorio.listarTransacoes());
-	if (filtro.mes !== undefined && filtro.ano !== undefined) {
-		lista = filtrarPorMes(lista, filtro.mes, filtro.ano);
+	repository: LedgerRepository,
+	filter: TransactionFilter = {}
+): Promise<Transaction[]> {
+	let list = ordenar(await repository.listarTransacoes());
+	if (filter.month !== undefined && filter.year !== undefined) {
+		list = filtrarPorMes(list, filter.month, filter.year);
 	}
-	if (filtro.tipo !== undefined) {
-		lista = filtrarPorTipo(lista, filtro.tipo);
+	if (filter.type !== undefined) {
+		list = filtrarPorTipo(list, filter.type);
 	}
-	if (filtro.texto !== undefined) {
-		lista = buscar(lista, filtro.texto);
+	if (filter.text !== undefined) {
+		list = buscar(list, filter.text);
 	}
-	return lista;
+	return list;
 }

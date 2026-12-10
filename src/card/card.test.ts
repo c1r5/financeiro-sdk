@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { ErroDeDominio } from '../ledger/domain/error';
+import { DomainError } from '../ledger/domain/error';
 import {
 	calcularFaturaReferencia,
 	calcularVencimento,
@@ -12,98 +12,98 @@ import {
 } from './card';
 
 test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo', () => {
-	const criadoEm = '2026-03-01T12:00:00.000Z';
-	const cartao = criarCartao({
+	const createdAt = '2026-03-01T12:00:00.000Z';
+	const card = criarCartao({
 		id: 'c1',
-		criadoEm,
-		nome: 'Nubank',
-		limite: 500000,
-		diaFechamento: 20,
-		diaVencimento: 10,
-		cor: '#3B82F6'
+		createdAt,
+		name: 'Nubank',
+		limit: 500000,
+		closingDay: 20,
+		dueDay: 10,
+		color: '#3B82F6'
 	});
 
-	expect(calcularFaturaReferencia('2026-03-20', cartao)).toBe('2026-03');
-	expect(calcularFaturaReferencia('2026-03-21', cartao)).toBe('2026-04');
-	expect(calcularVencimento(cartao, '2026-03')).toBe('2026-04-10');
+	expect(calcularFaturaReferencia('2026-03-20', card)).toBe('2026-03');
+	expect(calcularFaturaReferencia('2026-03-21', card)).toBe('2026-04');
+	expect(calcularVencimento(card, '2026-03')).toBe('2026-04-10');
 	expect(
 		calcularVencimento(
-			{ ...cartao, diaFechamento: 5, diaVencimento: 31 },
+			{ ...card, closingDay: 5, dueDay: 31 },
 			'2026-02'
 		)
 	).toBe('2026-02-28');
 
 	const base = criarValorBase({
 		id: 'base',
-		criadoEm,
-		cartao,
-		referencia: '2026-03',
-		valor: 100000
+		createdAt,
+		card,
+		reference: '2026-03',
+		amount: 100000
 	});
-	const gasto = registrarGasto({
+	const expense = registrarGasto({
 		id: 'gasto',
-		criadoEm,
-		cartao,
-		data: '2026-03-05',
-		descricao: 'Mercado',
-		valor: 50000,
-		categoria: 'mercado'
+		createdAt,
+		card,
+		date: '2026-03-05',
+		description: 'Mercado',
+		amount: 50000,
+		category: 'mercado'
 	});
-	const pagamento = registrarPagamento({
+	const payment = registrarPagamento({
 		id: 'pgto',
-		criadoEm,
-		cartao,
-		contaId: 'cc',
-		data: '2026-04-10',
-		valor: 20000,
-		faturaReferencia: '2026-03'
+		createdAt,
+		card,
+		accountId: 'cc',
+		date: '2026-04-10',
+		amount: 20000,
+		invoiceReference: '2026-03'
 	});
-	expect(gasto.faturaReferencia).toBe('2026-03');
-	expect(gasto.tipo).toBe('gasto-cartao');
-	expect(pagamento.tipo).toBe('pagamento-fatura');
-	expect(pagamento.categoria).toBe('cartao-credito');
-	expect(pagamento.descricao).toBe('Pgto fatura Nubank - 2026-03');
-	expect(pagamento.contaId).toBe('cc');
+	expect(expense.invoiceReference).toBe('2026-03');
+	expect(expense.type).toBe('gasto-cartao');
+	expect(payment.type).toBe('pagamento-fatura');
+	expect(payment.category).toBe('cartao-credito');
+	expect(payment.description).toBe('Pgto fatura Nubank - 2026-03');
+	expect(payment.accountId).toBe('cc');
 
-	const aberta = gerarFatura(cartao, [base, gasto, pagamento], '2026-03', '2026-03-19');
-	expect(aberta.fechada).toBe(false);
-	expect(aberta.totalGastos).toBe(150000);
-	expect(aberta.totalPagamentos).toBe(20000);
-	expect(aberta.saldo).toBe(130000);
-	expect(aberta.valorPrevisto).toBe(100000);
-	expect(aberta.vencimento).toBe('2026-04-10');
+	const openInvoice = gerarFatura(card, [base, expense, payment], '2026-03', '2026-03-19');
+	expect(openInvoice.closed).toBe(false);
+	expect(openInvoice.totalExpenses).toBe(150000);
+	expect(openInvoice.totalPayments).toBe(20000);
+	expect(openInvoice.balance).toBe(130000);
+	expect(openInvoice.expectedAmount).toBe(100000);
+	expect(openInvoice.dueDate).toBe('2026-04-10');
 
-	const fechada = gerarFatura(cartao, [base, gasto, pagamento], '2026-03', '2026-03-20');
-	expect(fechada.fechada).toBe(true);
+	const closed = gerarFatura(card, [base, expense, payment], '2026-03', '2026-03-20');
+	expect(closed.closed).toBe(true);
 
-	const parcelas = registrarGastoParcelado({
-		grupoId: 'grupo',
+	const installments = registrarGastoParcelado({
+		groupId: 'grupo',
 		ids: ['p1', 'p2', 'p3'],
-		criadoEm,
-		cartao,
-		data: '2026-03-05',
-		descricao: 'Notebook',
-		valorTotal: 100,
-		totalParcelas: 3,
-		categoria: 'lazer'
+		createdAt,
+		card,
+		date: '2026-03-05',
+		description: 'Notebook',
+		totalAmount: 100,
+		totalInstallments: 3,
+		category: 'lazer'
 	});
-	expect(parcelas.map((p) => p.valor)).toEqual([33, 33, 34]);
-	expect(parcelas.map((p) => p.faturaReferencia)).toEqual(['2026-03', '2026-04', '2026-05']);
-	expect(parcelas[2].parcela).toEqual({ atual: 3, total: 3 });
-	expect(parcelas[0].grupoParcelamentoId).toBe('grupo');
-	expect(parcelas.reduce((s, p) => s + p.valor, 0)).toBe(100);
+	expect(installments.map((p) => p.amount)).toEqual([33, 33, 34]);
+	expect(installments.map((p) => p.invoiceReference)).toEqual(['2026-03', '2026-04', '2026-05']);
+	expect(installments[2].installment).toEqual({ current: 3, total: 3 });
+	expect(installments[0].installmentGroupId).toBe('grupo');
+	expect(installments.reduce((s, p) => s + p.amount, 0)).toBe(100);
 
 	expect(() =>
 		registrarGastoParcelado({
-			grupoId: 'grupo',
+			groupId: 'grupo',
 			ids: ['p1'],
-			criadoEm,
-			cartao,
-			data: '2026-03-05',
-			descricao: 'Notebook',
-			valorTotal: 100,
-			totalParcelas: 3,
-			categoria: 'lazer'
+			createdAt,
+			card,
+			date: '2026-03-05',
+			description: 'Notebook',
+			totalAmount: 100,
+			totalInstallments: 3,
+			category: 'lazer'
 		})
-	).toThrow(ErroDeDominio);
+	).toThrow(DomainError);
 });

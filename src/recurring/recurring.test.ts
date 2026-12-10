@@ -12,58 +12,58 @@ import {
 } from './recurring';
 
 test('a recorrente vale só no intervalo e o pagamento único vira ponteiro', () => {
-	const aluguel = criarRecorrente({
+	const rent = criarRecorrente({
 		id: 'aluguel',
-		criadoEm: '2026-03-22T12:00:00.000Z',
-		nome: 'Aluguel',
-		categoria: 'moradia',
-		tipo: 'saida',
-		valorEsperado: -150000,
-		diaVencimento: 15,
-		dataInicio: '2026-03-22',
-		dataFim: '2026-05-10',
-		contaId: 'cc'
+		createdAt: '2026-03-22T12:00:00.000Z',
+		name: 'Aluguel',
+		category: 'moradia',
+		type: 'saida',
+		expectedAmount: -150000,
+		dueDay: 15,
+		startsOn: '2026-03-22',
+		endsOn: '2026-05-10',
+		accountId: 'cc'
 	});
-	expect(aluguel.valorEsperado).toBe(150000);
-	expect(aluguel.criadoEm).toBe('2026-03-22T12:00:00.000Z');
-	expect(dataDaOcorrencia({ ...aluguel, diaVencimento: 31 }, '2026-02')).toBeNull();
-	expect(aplicavelNoMes(aluguel, '2026-03')).toBe(false);
-	expect(aplicavelNoMes(aluguel, '2026-04')).toBe(true);
-	expect(dataDaOcorrencia(aluguel, '2026-04')).toBe('2026-04-15');
-	expect(aplicavelNoMes(aluguel, '2026-05')).toBe(false);
+	expect(rent.expectedAmount).toBe(150000);
+	expect(rent.createdAt).toBe('2026-03-22T12:00:00.000Z');
+	expect(dataDaOcorrencia({ ...rent, dueDay: 31 }, '2026-02')).toBeNull();
+	expect(aplicavelNoMes(rent, '2026-03')).toBe(false);
+	expect(aplicavelNoMes(rent, '2026-04')).toBe(true);
+	expect(dataDaOcorrencia(rent, '2026-04')).toBe('2026-04-15');
+	expect(aplicavelNoMes(rent, '2026-05')).toBe(false);
 
-	const paga = marcarComoPaga(aluguel, '2026-04', 'txn-1');
-	expect(statusNoMes(paga, '2026-04')).toBe('paga');
-	expect(paga.pagamentosPorMes?.['2026-04']).toBe('txn-1');
-	expect(listarPendentesNoMes([paga, { ...aluguel, id: 'off', ativa: false }], '2026-04')).toEqual(
+	const paidOne = marcarComoPaga(rent, '2026-04', 'txn-1');
+	expect(statusNoMes(paidOne, '2026-04')).toBe('paga');
+	expect(paidOne.paymentsByMonth?.['2026-04']).toBe('txn-1');
+	expect(listarPendentesNoMes([paidOne, { ...rent, id: 'off', active: false }], '2026-04')).toEqual(
 		[]
 	);
 
-	const revertida = desvincularPagamento([paga], 'txn-1')[0];
-	expect(statusNoMes(revertida, '2026-04')).toBe('prevista');
-	expect(revertida.pagamentosPorMes?.['2026-04']).toBeUndefined();
-	expect(listarPendentesNoMes([revertida], '2026-04').map((r) => r.id)).toEqual(['aluguel']);
+	const reverted = desvincularPagamento([paidOne], 'txn-1')[0];
+	expect(statusNoMes(reverted, '2026-04')).toBe('prevista');
+	expect(reverted.paymentsByMonth?.['2026-04']).toBeUndefined();
+	expect(listarPendentesNoMes([reverted], '2026-04').map((r) => r.id)).toEqual(['aluguel']);
 
-	const semPonteiro = {
-		...aluguel,
-		statusPorMes: { '2026-04': 'paga' as const },
-		pagamentosPorMes: {}
+	const withoutPointer = {
+		...rent,
+		statusByMonth: { '2026-04': 'paga' as const },
+		paymentsByMonth: {}
 	};
-	const linha = registrarLinha({
+	const line = registrarLinha({
 		id: 'txn-unica',
-		criadoEm: aluguel.criadoEm,
-		data: '2026-04-15',
-		descricao: 'Aluguel',
-		tipo: 'saida',
-		valor: 150000,
-		categoria: 'moradia',
-		contaId: 'cc'
+		createdAt: rent.createdAt,
+		date: '2026-04-15',
+		description: 'Aluguel',
+		type: 'saida',
+		amount: 150000,
+		category: 'moradia',
+		accountId: 'cc'
 	});
-	const duplicada = { ...linha, id: 'txn-outra' };
-	expect(vincularPagamentosUnicos([semPonteiro], [linha, duplicada])[0].pagamentosPorMes).toEqual(
+	const duplicate = { ...line, id: 'txn-outra' };
+	expect(vincularPagamentosUnicos([withoutPointer], [line, duplicate])[0].paymentsByMonth).toEqual(
 		{}
 	);
-	expect(vincularPagamentosUnicos([semPonteiro], [linha])[0].pagamentosPorMes?.['2026-04']).toBe(
+	expect(vincularPagamentosUnicos([withoutPointer], [line])[0].paymentsByMonth?.['2026-04']).toBe(
 		'txn-unica'
 	);
 });

@@ -1,8 +1,8 @@
-import type { RepositorioDoLivro } from '../ports/ledger-repository';
+import type { LedgerRepository } from '../ports/ledger-repository';
 
 export async function removerTransacao(
-	repositorio: RepositorioDoLivro,
+	repository: LedgerRepository,
 	id: string
 ): Promise<void> {
-	await repositorio.removerTransacao(id);
+	await repository.removerTransacao(id);
 }

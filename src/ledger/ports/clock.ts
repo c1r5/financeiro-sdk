@@ -1,4 +1,4 @@
-export interface Relogio {
-	hoje(): string;
+export interface Clock {
+	today(): string;
 	agora(): string;
 }

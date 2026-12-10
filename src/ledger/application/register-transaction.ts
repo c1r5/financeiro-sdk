@@ -1,22 +1,22 @@
-import { registrarLinha, type NovaLinha } from '../domain/record-entry';
-import type { Transacao } from '../domain/transaction';
-import type { GeradorDeId } from '../ports/id-generator';
-import type { Relogio } from '../ports/clock';
-import type { RepositorioDoLivro } from '../ports/ledger-repository';
+import { registrarLinha, type NewEntry } from '../domain/record-entry';
+import type { Transaction } from '../domain/transaction';
+import type { IdGenerator } from '../ports/id-generator';
+import type { Clock } from '../ports/clock';
+import type { LedgerRepository } from '../ports/ledger-repository';
 
-export type EntradaDeTransacao = Omit<NovaLinha, 'id' | 'criadoEm'>;
+export type TransactionInput = Omit<NewEntry, 'id' | 'createdAt'>;
 
 export async function registrarTransacao(
-	repositorio: RepositorioDoLivro,
-	relogio: Relogio,
-	ids: GeradorDeId,
-	entrada: EntradaDeTransacao
-): Promise<Transacao> {
-	const transacao = registrarLinha({
-		...entrada,
+	repository: LedgerRepository,
+	clock: Clock,
+	ids: IdGenerator,
+	input: TransactionInput
+): Promise<Transaction> {
+	const transaction = registrarLinha({
+		...input,
 		id: ids.novoId(),
-		criadoEm: relogio.agora()
+		createdAt: clock.agora()
 	});
-	await repositorio.incluirTransacao(transacao);
-	return transacao;
+	await repository.incluirTransacao(transaction);
+	return transaction;
 }
