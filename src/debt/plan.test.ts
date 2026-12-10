@@ -90,3 +90,51 @@ test('o mês sem pagamento e sem dívida zerada encerra o plano na hora', () => 
 	expect(plan.payoffMonth).toBeNull();
 	expect(plan.months.length).toBe(1);
 });
+
+test('a dívida de mínimo zero amortiza com a sobra até o fim', () => {
+	// O orçamento vem inteiro do extra: o mês paga, então o guard não pode cortar.
+	const plan = simulatePayoff({
+		debts: [debt({ id: 'x', balance: 100000, monthlyRateBps: 0, minimumPayment: 0 })],
+		monthlySurplus: 1000,
+		strategy: 'avalanche'
+	});
+	expect(plan.payoffMonth).toBe(100);
+	expect(plan.months.length).toBe(100);
+	expect(plan.totalInterest).toBe(0);
+	expect(plan.months[0]?.paid).toEqual({ x: 1000 });
+	expect(plan.months.at(-1)?.balances).toEqual({ x: 0 });
+});
+
+test('mínimo zero sem sobra é o caso parado: um mês e desfecho nulo', () => {
+	const plan = simulatePayoff({
+		debts: [debt({ id: 'x', balance: 100000, monthlyRateBps: 0, minimumPayment: 0 })],
+		monthlySurplus: 0,
+		strategy: 'avalanche'
+	});
+	expect(plan.payoffMonth).toBeNull();
+	expect(plan.months.length).toBe(1);
+	expect(plan.months[0]?.paid).toEqual({});
+});
+
+test('a dívida de mínimo zero ao lado de uma com mínimo paga a sobra sem cortar o laço', () => {
+	// Mês 1 paga o mínimo de `comum` e o resto vai para `livre`; no mês 2 só
+	// `livre` está aberta, o mínimo pago é zero, e o guard não pode disparar.
+	const plan = simulatePayoff({
+		debts: [
+			debt({ id: 'comum', balance: 5000, monthlyRateBps: 0, minimumPayment: 5000 }),
+			debt({ id: 'livre', balance: 10000, monthlyRateBps: 0, minimumPayment: 0 })
+		],
+		monthlySurplus: 1000,
+		strategy: 'avalanche'
+	});
+	expect(plan.order).toEqual(['livre', 'comum']);
+	expect(plan.payoffMonth).toBe(3);
+	expect(plan.months.length).toBe(3);
+	expect(plan.totalInterest).toBe(0);
+	expect(plan.months.map((month) => month.paid)).toEqual([
+		{ comum: 5000, livre: 1000 },
+		{ livre: 6000 },
+		{ livre: 3000 }
+	]);
+	expect(plan.months.map((month) => month.balances.livre)).toEqual([9000, 3000, 0]);
+});

@@ -78,8 +78,11 @@ export function simulatePayoff(input) {
             payoffMonth = month;
             break;
         }
+        // O guard olha tudo o que foi pago, não só os mínimos: com mínimo zero o
+        // orçamento vem inteiro da sobra, e um mês que amortizou não se repete.
+        const applied = Object.values(paid).reduce((total, amount) => total + amount, 0);
         // Sem pagamento e sem dívida zerada, o mês seguinte seria idêntico.
-        if (spent === 0 && closed.size === 0)
+        if (applied === 0 && closed.size === 0)
             break;
     }
     return { order: priority(debts, strategy), totalInterest, payoffMonth, months };
