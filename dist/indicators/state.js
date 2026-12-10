@@ -5,7 +5,4 @@ export function usageState(usedPercent) {
         return 'yellow';
     return 'green';
 }
-export function balanceState(_balanceCents) {
-    return 'green';
-}
 //# sourceMappingURL=state.js.map

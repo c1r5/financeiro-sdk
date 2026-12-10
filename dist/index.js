@@ -1,3 +1,4 @@
+export { CONTRACT, REQUIREMENTS, conformance } from './contract';
 export { CivilDate } from './ledger/domain/civil-date';
 export { Money } from './ledger/domain/money';
 export { DomainError } from './ledger/domain/error';
@@ -13,7 +14,7 @@ export { registerTransaction } from './ledger/application/register-transaction';
 export { removeTransaction } from './ledger/application/remove-transaction';
 export { CATEGORIES, categoriesByFlow, isDebt } from './categories/catalog';
 export { validateSettings } from './settings/settings';
-export { balanceState, usageState } from './indicators/state';
+export { usageState } from './indicators/state';
 export { openAccount, purposeSavings, linkedSavings } from './account/account';
 export { advanceMonth, utcDate, weekday, daysInMonth, parts, addDays } from './calendar';
 export { CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION, BASE_INVOICE_VALUE_DESCRIPTION, advanceReference, invoiceReferenceFor, dueDateFor, createCurrentInvoiceAdjustment, createCard, createBaseValue, findCurrentInvoiceAdjustment, findBaseValue, generateInvoice, generateSummary, listReferences, nextReference, currentReference, registerPurchase, registerInstallmentPurchase, payInvoice, registerOngoingInstallments } from './card/card';

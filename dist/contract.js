@@ -1,0 +1,14 @@
+/**
+ * Contrato do SDK. `CONTRACT` é a versão inteira do conjunto de exigências e
+ * só muda quando um export some ou um comportamento muda. `REQUIREMENTS` é a
+ * lista de comportamentos obrigatórios; cada issue que implementa um deles
+ * acrescenta o próprio id.
+ */
+export const CONTRACT = 1;
+export const REQUIREMENTS = ['ledger', 'calendar', 'errors'];
+export function conformance(covered) {
+    const seen = new Set(covered);
+    const missing = REQUIREMENTS.filter((requirement) => !seen.has(requirement));
+    return { ok: missing.length === 0, missing };
+}
+//# sourceMappingURL=contract.js.map
