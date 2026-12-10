@@ -64,6 +64,7 @@ export {
 export type { Card, Invoice, NewCard, CardSummary } from './card/card';
 export {
 	appliesInMonth,
+	dayExistsInMonth,
 	createRecurring,
 	occurrenceDate,
 	unlinkPayment,
