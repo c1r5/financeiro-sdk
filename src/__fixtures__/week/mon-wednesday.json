@@ -1,0 +1,223 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "mon-wednesday",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"60000",
+			"--date",
+			"2027-01-13",
+			"--description",
+			"Market",
+			"--category",
+			"mercado",
+			"--account",
+			"$checking"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2027-01-13",
+				"description": "Market",
+				"type": "expense",
+				"amount": 60000,
+				"category": "mercado",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2027-01",
+			"date": "2027-01-13",
+			"cycle": {
+				"start": "2027-01-05",
+				"end": "2027-02-04",
+				"daysRemaining": 23,
+				"includesToday": true
+			},
+			"lines": [
+				"month 2027-01",
+				"week 2027-01-11 2027-01-17 7",
+				"cap 194782",
+				"spent 60000",
+				"committed 0",
+				"remaining 134782",
+				"status ok",
+				"average 8571",
+				"threshold 7000",
+				"overage 11000",
+				"next-week-deduction 11000",
+				"next-week-cap 183782",
+				"daily-limit-net 27826"
+			],
+			"data": {
+				"month": "2027-01",
+				"asOf": "2027-01-13",
+				"weekStart": "2027-01-11",
+				"weekEnd": "2027-01-17",
+				"days": 7,
+				"cap": 194782,
+				"spent": 60000,
+				"committed": 0,
+				"remaining": 134782,
+				"percent": 31,
+				"average": 8571,
+				"threshold": 7000,
+				"overage": 11000,
+				"nextWeekDeduction": 11000,
+				"nextWeekCap": 183782,
+				"dailyLimitNet": 27826,
+				"status": "ok",
+				"weekStartMode": "mon"
+			}
+		},
+		{
+			"month": "2027-01",
+			"date": "2027-01-13",
+			"cycle": {
+				"start": "2027-01-05",
+				"end": "2027-02-04",
+				"daysRemaining": 23,
+				"includesToday": true
+			},
+			"lines": [
+				"month 2027-01",
+				"week 2027-01-12 2027-01-18 7",
+				"cap 194782",
+				"spent 60000",
+				"committed 0",
+				"remaining 134782",
+				"status ok",
+				"average 8571",
+				"threshold 7000",
+				"overage 11000",
+				"next-week-deduction 11000",
+				"next-week-cap 183782",
+				"daily-limit-net 27826"
+			],
+			"data": {
+				"month": "2027-01",
+				"asOf": "2027-01-13",
+				"weekStart": "2027-01-12",
+				"weekEnd": "2027-01-18",
+				"days": 7,
+				"cap": 194782,
+				"spent": 60000,
+				"committed": 0,
+				"remaining": 134782,
+				"percent": 31,
+				"average": 8571,
+				"threshold": 7000,
+				"overage": 11000,
+				"nextWeekDeduction": 11000,
+				"nextWeekCap": 183782,
+				"dailyLimitNet": 27826,
+				"status": "ok",
+				"weekStartMode": "cycle"
+			}
+		}
+	]
+}

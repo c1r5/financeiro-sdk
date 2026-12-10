@@ -1,0 +1,184 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "zero-limit",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"expense",
+			"--name",
+			"Rent",
+			"--amount",
+			"700000",
+			"--day",
+			"20",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"moradia"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Rent",
+				"category": "moradia",
+				"type": "expense",
+				"expectedAmount": 700000,
+				"dueDay": 20,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "rec_2",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-06",
+			"cycle": {
+				"start": "2026-12-05",
+				"end": "2027-01-04",
+				"daysRemaining": 30,
+				"includesToday": true
+			},
+			"lines": [
+				"month 2026-12",
+				"week 2026-12-05 2026-12-11 7",
+				"cap 0",
+				"spent 0",
+				"committed 0",
+				"remaining 0",
+				"status ok",
+				"average 0",
+				"threshold 7000",
+				"overage 0",
+				"next-week-deduction 0",
+				"next-week-cap 0",
+				"daily-limit-net 0"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-06",
+				"weekStart": "2026-12-05",
+				"weekEnd": "2026-12-11",
+				"days": 7,
+				"cap": 0,
+				"spent": 0,
+				"committed": 0,
+				"remaining": 0,
+				"percent": null,
+				"average": 0,
+				"threshold": 7000,
+				"overage": 0,
+				"nextWeekDeduction": 0,
+				"nextWeekCap": 0,
+				"dailyLimitNet": 0,
+				"status": "ok",
+				"weekStartMode": "mon"
+			}
+		}
+	]
+}
