@@ -266,6 +266,16 @@ describe('a renda base prefere o real ao planejado', () => {
 		const { cycle } = cycleOf(source);
 		expect(baseIncome(source, cycle)).toEqual({ amount: 650000, source: 'real' });
 	});
+
+	test('salaryDate fixada sem salário nenhum abre a janela mas não declara salário', () => {
+		const source = input({ salaryDate: '2026-12-10' });
+		const { cycle, calendar } = cycleOf(source);
+		expect(calendar).toEqual(['2026-12-10']);
+		expect(cycle.start).toBe('2026-12-10');
+		expect(cycle.end).toBe('2026-12-31');
+		expect(cycle.salary).toBeNull();
+		expect(baseIncome(source, cycle)).toEqual({ amount: 0, source: 'none' });
+	});
 });
 
 describe('o próximo salário é o real mais próximo, senão o planejado', () => {
