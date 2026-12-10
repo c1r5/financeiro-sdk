@@ -1,0 +1,327 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "mixed",
+	"month": "2026-12",
+	"asOf": "2026-12-20",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"55000",
+			"--date",
+			"2026-12-09",
+			"--description",
+			"Market",
+			"--category",
+			"mercado",
+			"--account",
+			"$checking"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"12000",
+			"--date",
+			"2026-12-11",
+			"--description",
+			"Pharmacy",
+			"--category",
+			"farmacia",
+			"--account",
+			"$checking"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"5000",
+			"--date",
+			"2026-12-12",
+			"--description",
+			"Cinema",
+			"--category",
+			"lazer",
+			"--account",
+			"$checking"
+		],
+		[
+			"budget",
+			"set",
+			"--category",
+			"mercado",
+			"--amount",
+			"60000"
+		],
+		[
+			"budget",
+			"set",
+			"--category",
+			"farmacia",
+			"--amount",
+			"10000"
+		],
+		[
+			"budget",
+			"set",
+			"--category",
+			"moradia",
+			"--amount",
+			"200000"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2026-12-09",
+				"description": "Market",
+				"type": "expense",
+				"amount": 55000,
+				"category": "mercado",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			},
+			{
+				"id": "txn_3",
+				"date": "2026-12-11",
+				"description": "Pharmacy",
+				"type": "expense",
+				"amount": 12000,
+				"category": "farmacia",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:02.000Z"
+			},
+			{
+				"id": "txn_4",
+				"date": "2026-12-12",
+				"description": "Cinema",
+				"type": "expense",
+				"amount": 5000,
+				"category": "lazer",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:03.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": [],
+		"budgetCeilings": [
+			{
+				"category": "farmacia",
+				"amount": 10000
+			},
+			{
+				"category": "mercado",
+				"amount": 60000
+			},
+			{
+				"category": "moradia",
+				"amount": 200000
+			}
+		]
+	},
+	"text": [
+		"month 2026-12",
+		"asOf 2026-12-20",
+		"cycle 2026-12-05 2027-01-04 16",
+		"basis cash",
+		"total 270000 67000 0 203000 25 over",
+		"category farmacia 10000 12000 0 -2000 120 over",
+		"category mercado 60000 55000 0 5000 92 near",
+		"category moradia 200000 0 0 200000 0 ok",
+		"unbudgeted lazer 5000",
+		"warning over_ceiling"
+	],
+	"itemsText": [
+		"month 2026-12",
+		"asOf 2026-12-20",
+		"cycle 2026-12-05 2027-01-04 16",
+		"basis cash",
+		"total 270000 67000 0 203000 25 over",
+		"category farmacia 10000 12000 0 -2000 120 over",
+		"2026-12-11 spent 12000 transaction txn_3",
+		"category mercado 60000 55000 0 5000 92 near",
+		"2026-12-09 spent 55000 transaction txn_2",
+		"category moradia 200000 0 0 200000 0 ok",
+		"unbudgeted lazer 5000",
+		"warning over_ceiling"
+	],
+	"data": {
+		"month": "2026-12",
+		"asOf": "2026-12-20",
+		"currency": "BRL",
+		"cycle": {
+			"start": "2026-12-05",
+			"end": "2027-01-04",
+			"daysRemaining": 16
+		},
+		"basis": "cash",
+		"ceiling": 270000,
+		"spent": 67000,
+		"committed": 0,
+		"remaining": 203000,
+		"percent": 25,
+		"status": "over",
+		"unbudgeted": [
+			{
+				"category": "lazer",
+				"spent": 5000
+			}
+		],
+		"warnings": [
+			"over_ceiling"
+		],
+		"categories": [
+			{
+				"category": "farmacia",
+				"ceiling": 10000,
+				"spent": 12000,
+				"committed": 0,
+				"remaining": -2000,
+				"percent": 120,
+				"status": "over",
+				"items": [
+					{
+						"date": "2026-12-11",
+						"kind": "spent",
+						"amount": 12000,
+						"source": "transaction",
+						"id": "txn_3"
+					}
+				]
+			},
+			{
+				"category": "mercado",
+				"ceiling": 60000,
+				"spent": 55000,
+				"committed": 0,
+				"remaining": 5000,
+				"percent": 92,
+				"status": "near",
+				"items": [
+					{
+						"date": "2026-12-09",
+						"kind": "spent",
+						"amount": 55000,
+						"source": "transaction",
+						"id": "txn_2"
+					}
+				]
+			},
+			{
+				"category": "moradia",
+				"ceiling": 200000,
+				"spent": 0,
+				"committed": 0,
+				"remaining": 200000,
+				"percent": 0,
+				"status": "ok",
+				"items": []
+			}
+		]
+	}
+}

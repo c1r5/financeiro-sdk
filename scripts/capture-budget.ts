@@ -167,6 +167,20 @@ const SCENARIOS: Scenario[] = [
 		// Teto sem gasto e gasto sem teto no mesmo ciclo.
 		name: 'unbudgeted',
 		steps: [...base(), expense('2026-12-10', '5000', 'Pharmacy', 'farmacia'), ceiling('mercado', '60000')]
+	},
+	{
+		// Três tetos e um gasto sem teto: o total tem que herdar o `over` da
+		// farmácia, e o teto de moradia sem gasto continua no bloco.
+		name: 'mixed',
+		steps: [
+			...base(),
+			expense('2026-12-09', '55000', 'Market', 'mercado'),
+			expense('2026-12-11', '12000', 'Pharmacy', 'farmacia'),
+			expense('2026-12-12', '5000', 'Cinema', 'lazer'),
+			ceiling('mercado', '60000'),
+			ceiling('farmacia', '10000'),
+			ceiling('moradia', '200000')
+		]
 	}
 ];
 
