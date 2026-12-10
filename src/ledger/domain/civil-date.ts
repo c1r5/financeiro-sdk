@@ -6,7 +6,7 @@ const FORMAT = /^(\d{4})-(\d{2})-(\d{2})$/;
 export class CivilDate {
 	private constructor(private readonly iso: string) {}
 
-	static is_valid(iso: string): boolean {
+	static isValid(iso: string): boolean {
 		const match = FORMAT.exec(iso);
 		if (!match) return false;
 		const year = Number(match[1]);
@@ -21,7 +21,7 @@ export class CivilDate {
 	}
 
 	static from(iso: string): CivilDate {
-		if (!CivilDate.is_valid(iso)) {
+		if (!CivilDate.isValid(iso)) {
 			throw new DomainError('invalid_civil_date');
 		}
 		return new CivilDate(iso);
@@ -36,7 +36,7 @@ export class CivilDate {
 	}
 
 	/** Comparação lexicográfica, válida porque o formato é YYYY-MM-DD. */
-	naoPosteriorA(limit: CivilDate): boolean {
+	notAfter(limit: CivilDate): boolean {
 		return this.iso <= limit.value;
 	}
 }

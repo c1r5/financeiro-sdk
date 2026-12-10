@@ -12,7 +12,7 @@ export interface Settings {
 	safetyMargin: number;
 }
 
-export function validarConfiguracao(settings: Settings): Settings {
+export function validateSettings(settings: Settings): Settings {
 	const { general, debts, reserve } = settings.split;
 	if (general + debts + reserve !== 100) {
 		throw new DomainError('settings_sum_invalid');

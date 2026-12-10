@@ -1,18 +1,18 @@
 import { expect, test } from 'bun:test';
-import { registrarLinha } from '../ledger/domain/record-entry';
+import { recordEntry } from '../ledger/domain/record-entry';
 import {
-	aplicavelNoMes,
-	criarRecorrente,
-	dataDaOcorrencia,
-	desvincularPagamento,
-	listarPendentesNoMes,
-	marcarComoPaga,
-	statusNoMes,
-	vincularPagamentosUnicos
+	appliesInMonth,
+	createRecurring,
+	occurrenceDate,
+	unlinkPayment,
+	pendingInMonth,
+	markPaid,
+	statusInMonth,
+	linkUniquePayments
 } from './recurring';
 
 test('a recorrente vale só no intervalo e o pagamento único vira ponteiro', () => {
-	const rent = criarRecorrente({
+	const rent = createRecurring({
 		id: 'aluguel',
 		createdAt: '2026-03-22T12:00:00.000Z',
 		name: 'Aluguel',
@@ -26,30 +26,30 @@ test('a recorrente vale só no intervalo e o pagamento único vira ponteiro', ()
 	});
 	expect(rent.expectedAmount).toBe(150000);
 	expect(rent.createdAt).toBe('2026-03-22T12:00:00.000Z');
-	expect(dataDaOcorrencia({ ...rent, dueDay: 31 }, '2026-02')).toBeNull();
-	expect(aplicavelNoMes(rent, '2026-03')).toBe(false);
-	expect(aplicavelNoMes(rent, '2026-04')).toBe(true);
-	expect(dataDaOcorrencia(rent, '2026-04')).toBe('2026-04-15');
-	expect(aplicavelNoMes(rent, '2026-05')).toBe(false);
+	expect(occurrenceDate({ ...rent, dueDay: 31 }, '2026-02')).toBeNull();
+	expect(appliesInMonth(rent, '2026-03')).toBe(false);
+	expect(appliesInMonth(rent, '2026-04')).toBe(true);
+	expect(occurrenceDate(rent, '2026-04')).toBe('2026-04-15');
+	expect(appliesInMonth(rent, '2026-05')).toBe(false);
 
-	const paidOne = marcarComoPaga(rent, '2026-04', 'txn-1');
-	expect(statusNoMes(paidOne, '2026-04')).toBe('paid');
+	const paidOne = markPaid(rent, '2026-04', 'txn-1');
+	expect(statusInMonth(paidOne, '2026-04')).toBe('paid');
 	expect(paidOne.paymentsByMonth?.['2026-04']).toBe('txn-1');
-	expect(listarPendentesNoMes([paidOne, { ...rent, id: 'off', active: false }], '2026-04')).toEqual(
+	expect(pendingInMonth([paidOne, { ...rent, id: 'off', active: false }], '2026-04')).toEqual(
 		[]
 	);
 
-	const reverted = desvincularPagamento([paidOne], 'txn-1')[0];
-	expect(statusNoMes(reverted, '2026-04')).toBe('scheduled');
+	const reverted = unlinkPayment([paidOne], 'txn-1')[0];
+	expect(statusInMonth(reverted, '2026-04')).toBe('scheduled');
 	expect(reverted.paymentsByMonth?.['2026-04']).toBeUndefined();
-	expect(listarPendentesNoMes([reverted], '2026-04').map((r) => r.id)).toEqual(['aluguel']);
+	expect(pendingInMonth([reverted], '2026-04').map((r) => r.id)).toEqual(['aluguel']);
 
 	const withoutPointer = {
 		...rent,
 		statusByMonth: { '2026-04': 'paid' as const },
 		paymentsByMonth: {}
 	};
-	const line = registrarLinha({
+	const line = recordEntry({
 		id: 'txn-unica',
 		createdAt: rent.createdAt,
 		date: '2026-04-15',
@@ -60,10 +60,10 @@ test('a recorrente vale só no intervalo e o pagamento único vira ponteiro', ()
 		accountId: 'cc'
 	});
 	const duplicate = { ...line, id: 'txn-outra' };
-	expect(vincularPagamentosUnicos([withoutPointer], [line, duplicate])[0].paymentsByMonth).toEqual(
+	expect(linkUniquePayments([withoutPointer], [line, duplicate])[0].paymentsByMonth).toEqual(
 		{}
 	);
-	expect(vincularPagamentosUnicos([withoutPointer], [line])[0].paymentsByMonth?.['2026-04']).toBe(
+	expect(linkUniquePayments([withoutPointer], [line])[0].paymentsByMonth?.['2026-04']).toBe(
 		'txn-unica'
 	);
 });

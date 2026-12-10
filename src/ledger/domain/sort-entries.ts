@@ -1,6 +1,6 @@
 import type { Transaction } from './transaction';
 
-export function ordenar(transactions: Transaction[]): Transaction[] {
+export function sortEntries(transactions: Transaction[]): Transaction[] {
 	return [...transactions].sort((a, b) => {
 		const dateOrder = a.date.localeCompare(b.date);
 		if (dateOrder !== 0) return dateOrder;

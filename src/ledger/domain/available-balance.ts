@@ -3,10 +3,10 @@ import type { Transaction } from './transaction';
 
 /**
  * Efeito da linha no saldo disponível. Poupança fica de fora. Transferência
- * só altera esse saldo quando cruza corrente e poupança. `gasto-cartao` não
+ * só altera esse saldo quando cruza corrente e poupança. `card-expense` não
  * altera saldo bancário.
  */
-export function deltaSaldoDisponivel(t: Transaction, checkingIds: Set<string>): number {
+export function availableBalanceDelta(t: Transaction, checkingIds: Set<string>): number {
 	if (t.type === 'income') return checkingIds.has(t.accountId) ? t.amount : 0;
 	if (t.type === 'expense' || t.type === 'invoice-payment') {
 		return checkingIds.has(t.accountId) ? -t.amount : 0;
@@ -24,7 +24,7 @@ export function deltaSaldoDisponivel(t: Transaction, checkingIds: Set<string>): 
  * Saldo disponível (contas corrente) logo após cada lançamento, na ordem
  * recebida. Inclui linha futura: quem chama decide o recorte.
  */
-export function calcularSaldoDisponivelAposCada(
+export function balanceAfterEach(
 	accounts: Account[],
 	transactionsAsc: Transaction[]
 ): Map<string, number> {
@@ -37,7 +37,7 @@ export function calcularSaldoDisponivelAposCada(
 
 	const map = new Map<string, number>();
 	for (const t of transactionsAsc) {
-		accumulated += deltaSaldoDisponivel(t, checkingIds);
+		accumulated += availableBalanceDelta(t, checkingIds);
 		map.set(t.id, accumulated);
 	}
 	return map;

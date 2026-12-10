@@ -1,22 +1,22 @@
 import { expect, test } from 'bun:test';
-import { criarCartao, registrarGasto } from '../card/card';
+import { createCard, registerPurchase } from '../card/card';
 import type { Account } from '../ledger/domain/account';
-import { registrarLinha } from '../ledger/domain/record-entry';
+import { recordEntry } from '../ledger/domain/record-entry';
 import type { AccountBalance } from '../ledger/domain/balances';
 import type { Forecast } from '../forecast/forecast';
-import { criarRecorrente, marcarComoPaga } from '../recurring/recurring';
+import { createRecurring, markPaid } from '../recurring/recurring';
 import {
-	calcularDivisao,
-	calcularEntradasProjetadas,
-	calcularReservaAcumulada,
-	calcularUsoDividas,
-	projetarCustoDividas
+	calculateSplit,
+	projectedIncome,
+	accumulatedReserve,
+	debtUsage,
+	projectDebtCost
 } from './split';
 
 test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () => {
 	const createdAt = '2026-03-01T12:00:00.000Z';
 	const split = { general: 70, debts: 20, reserve: 10 };
-	const salary = criarRecorrente({
+	const salary = createRecurring({
 		id: 'salary',
 		createdAt,
 		name: 'Salário',
@@ -37,7 +37,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		date: '2026-03-01'
 	};
 	expect(
-		calcularDivisao({
+		calculateSplit({
 			recurrings: [salary],
 			forecasts: [daily],
 			month: 3,
@@ -46,7 +46,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		})
 	).toEqual({ totalIncome: 10001, general: 7001, debts: 2000, reserve: 1000 });
 
-	const nubank = criarCartao({
+	const nubank = createCard({
 		id: 'nubank',
 		createdAt,
 		name: 'Nubank',
@@ -55,7 +55,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		dueDay: 20,
 		color: '#3B82F6'
 	});
-	const annuityCard = criarCartao({
+	const annuityCard = createCard({
 		id: 'anuidade-cartao',
 		createdAt,
 		name: 'Anuidade',
@@ -64,7 +64,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		dueDay: 20,
 		color: '#111111'
 	});
-	const invoice = registrarGasto({
+	const invoice = registerPurchase({
 		id: 'invoice',
 		createdAt,
 		card: nubank,
@@ -73,7 +73,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		amount: 5000,
 		category: 'leisure'
 	});
-	const annuityExpense = registrarGasto({
+	const annuityExpense = registerPurchase({
 		id: 'gasto-anuidade',
 		createdAt,
 		card: annuityCard,
@@ -82,7 +82,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		amount: 2000,
 		category: 'debt'
 	});
-	const loan = criarRecorrente({
+	const loan = createRecurring({
 		id: 'emprestimo',
 		createdAt,
 		name: 'Empréstimo',
@@ -93,7 +93,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		startsOn: '2026-01-01',
 		accountId: 'cc'
 	});
-	const groceries = criarRecorrente({
+	const groceries = createRecurring({
 		id: 'groceries',
 		createdAt,
 		name: 'Mercado',
@@ -104,7 +104,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		startsOn: '2026-01-01',
 		accountId: 'cc'
 	});
-	const payment = registrarLinha({
+	const payment = recordEntry({
 		id: 'pagamento',
 		createdAt,
 		date: '2026-03-08',
@@ -114,8 +114,8 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		category: 'debt',
 		accountId: 'cc'
 	});
-	const payrollLoan = marcarComoPaga(
-		criarRecorrente({
+	const payrollLoan = markPaid(
+		createRecurring({
 			id: 'consignado',
 			createdAt,
 			name: 'Consignado',
@@ -129,8 +129,8 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		'2026-03',
 		'pagamento'
 	);
-	const annuity = marcarComoPaga(
-		criarRecorrente({
+	const annuity = markPaid(
+		createRecurring({
 			id: 'anuidade',
 			createdAt,
 			name: 'Anuidade',
@@ -145,7 +145,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		'2026-03',
 		'gasto-anuidade'
 	);
-	const fine = registrarLinha({
+	const fine = recordEntry({
 		id: 'multa',
 		createdAt,
 		date: '2026-03-04',
@@ -175,7 +175,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		category: 'debt'
 	};
 
-	const usage = calcularUsoDividas({
+	const usage = debtUsage({
 		recurrings: [loan, groceries, payrollLoan, annuity],
 		transactions: [invoice, annuityExpense, payment, fine],
 		forecasts: [iptu, lunchDebt],
@@ -196,7 +196,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 	expect(usage.toPay.some((l) => l.description === 'Fatura Anuidade')).toBe(false);
 	expect(usage.paid.some((l) => l.id === 'txn:pagamento')).toBe(false);
 
-	const incomeBase = criarRecorrente({
+	const incomeBase = createRecurring({
 		id: 'renda',
 		createdAt,
 		name: 'Renda',
@@ -207,7 +207,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		startsOn: '2026-01-01',
 		accountId: 'cc'
 	});
-	const installment = criarRecorrente({
+	const installment = createRecurring({
 		id: 'parcela',
 		createdAt,
 		name: 'Parcela',
@@ -228,7 +228,7 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		category: 'debt'
 	};
 	expect(
-		projetarCustoDividas({
+		projectDebtCost({
 			recurrings: [incomeBase, installment],
 			forecasts: [cashPurchase, lunchDebt],
 			split,
@@ -258,9 +258,9 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		{ account: goal, balance: 3000 },
 		{ account: checking, balance: 10000 }
 	];
-	expect(calcularReservaAcumulada([reserve, goal, checking], balances)).toBe(7000);
+	expect(accumulatedReserve([reserve, goal, checking], balances)).toBe(7000);
 
-	const freelanceEntry = registrarLinha({
+	const freelanceEntry = recordEntry({
 		id: 'income',
 		createdAt,
 		date: '2026-03-05',
@@ -270,5 +270,5 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 		category: 'freelance',
 		accountId: 'cc'
 	});
-	expect(calcularEntradasProjetadas([freelanceEntry, fine], 3, 2026)).toBe(2500);
+	expect(projectedIncome([freelanceEntry, fine], 3, 2026)).toBe(2500);
 });

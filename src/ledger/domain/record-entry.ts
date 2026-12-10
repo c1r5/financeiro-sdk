@@ -18,7 +18,7 @@ export interface NewEntry {
 	installmentGroupId?: string;
 }
 
-export function registrarLinha(params: NewEntry): Transaction {
+export function recordEntry(params: NewEntry): Transaction {
 	const transaction: Transaction = {
 		id: params.id,
 		date: CivilDate.from(params.date).value,

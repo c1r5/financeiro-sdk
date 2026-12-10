@@ -1,4 +1,4 @@
-import { diasNoMes } from '../calendar';
+import { daysInMonth } from '../calendar';
 import { Money } from '../ledger/domain/money';
 import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
 
@@ -19,7 +19,7 @@ export interface Recurring {
 	createdAt: string;
 }
 
-export function criarRecorrente(input: {
+export function createRecurring(input: {
 	id: string;
 	createdAt: string;
 	name: string;
@@ -50,11 +50,11 @@ export function criarRecorrente(input: {
 	return recurring;
 }
 
-export function statusNoMes(recurring: Recurring, monthRef: string): 'scheduled' | 'paid' {
+export function statusInMonth(recurring: Recurring, monthRef: string): 'scheduled' | 'paid' {
 	return recurring.statusByMonth[monthRef] === 'paid' ? 'paid' : 'scheduled';
 }
 
-export function marcarComoPaga(
+export function markPaid(
 	recurring: Recurring,
 	monthRef: string,
 	transactionId: string
@@ -66,7 +66,7 @@ export function marcarComoPaga(
 	};
 }
 
-export function marcarComoPrevista(recurring: Recurring, monthRef: string): Recurring {
+export function markScheduled(recurring: Recurring, monthRef: string): Recurring {
 	const statusByMonth = { ...recurring.statusByMonth };
 	delete statusByMonth[monthRef];
 	const paymentsByMonth = { ...recurring.paymentsByMonth };
@@ -75,27 +75,27 @@ export function marcarComoPrevista(recurring: Recurring, monthRef: string): Recu
 }
 
 /** `null` quando o mês não tem o dia (31 em fevereiro). */
-export function dataDaOcorrencia(recurring: Recurring, monthRef: string): string | null {
+export function occurrenceDate(recurring: Recurring, monthRef: string): string | null {
 	const [year, month] = monthRef.split('-').map(Number);
-	if (recurring.dueDay > diasNoMes(year, month)) return null;
+	if (recurring.dueDay > daysInMonth(year, month)) return null;
 	return `${monthRef}-${String(recurring.dueDay).padStart(2, '0')}`;
 }
 
-export function aplicavelNoMes(recurring: Recurring, monthRef: string): boolean {
-	const date = dataDaOcorrencia(recurring, monthRef);
+export function appliesInMonth(recurring: Recurring, monthRef: string): boolean {
+	const date = occurrenceDate(recurring, monthRef);
 	if (!date) return false;
 	if (date < recurring.startsOn) return false;
 	if (recurring.endsOn && date > recurring.endsOn) return false;
 	return true;
 }
 
-export function listarPendentesNoMes(recurrings: Recurring[], monthRef: string): Recurring[] {
+export function pendingInMonth(recurrings: Recurring[], monthRef: string): Recurring[] {
 	return recurrings.filter(
-		(r) => r.active && aplicavelNoMes(r, monthRef) && statusNoMes(r, monthRef) === 'scheduled'
+		(r) => r.active && appliesInMonth(r, monthRef) && statusInMonth(r, monthRef) === 'scheduled'
 	);
 }
 
-export function desvincularPagamento(recurrings: Recurring[], transactionId: string): Recurring[] {
+export function unlinkPayment(recurrings: Recurring[], transactionId: string): Recurring[] {
 	let changed = false;
 	const updated = recurrings.map((recurring) => {
 		const months = Object.entries(recurring.paymentsByMonth ?? {})
@@ -103,16 +103,16 @@ export function desvincularPagamento(recurrings: Recurring[], transactionId: str
 			.map(([month]) => month);
 		if (months.length === 0) return recurring;
 		changed = true;
-		return months.reduce((current, month) => marcarComoPrevista(current, month), recurring);
+		return months.reduce((current, month) => markScheduled(current, month), recurring);
 	});
 	return changed ? updated : recurrings;
 }
 
 /**
- * Mês já `paga` sem ponteiro ganha o id quando existe exatamente uma linha
+ * Mês já `paid` sem ponteiro ganha o id quando existe exatamente uma linha
  * compatível. Zero ou mais de um candidato deixa o mês sem ponteiro.
  */
-export function vincularPagamentosUnicos(
+export function linkUniquePayments(
 	recurrings: Recurring[],
 	transactions: Transaction[]
 ): Recurring[] {

@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
-import { consultarSaldos } from './application/query-balances';
-import { listarTransacoes } from './application/list-transactions';
-import { registrarTransacao } from './application/register-transaction';
-import { removerTransacao } from './application/remove-transaction';
+import { queryBalances } from './application/query-balances';
+import { listTransactions } from './application/list-transactions';
+import { registerTransaction } from './application/register-transaction';
+import { removeTransaction } from './application/remove-transaction';
 import type { Account } from './domain/account';
 import type { Transaction } from './domain/transaction';
 import type { IdGenerator } from './ports/id-generator';
@@ -13,23 +13,23 @@ class InMemoryLedger implements LedgerRepository {
 	private accounts: Account[] = [];
 	private transactions: Transaction[] = [];
 
-	async listarContas(): Promise<Account[]> {
+	async listAccounts(): Promise<Account[]> {
 		return [...this.accounts];
 	}
 
-	async gravarConta(account: Account): Promise<void> {
+	async saveAccount(account: Account): Promise<void> {
 		this.accounts.push(account);
 	}
 
-	async listarTransacoes(): Promise<Transaction[]> {
+	async listTransactions(): Promise<Transaction[]> {
 		return [...this.transactions];
 	}
 
-	async incluirTransacao(transaction: Transaction): Promise<void> {
+	async insertTransaction(transaction: Transaction): Promise<void> {
 		this.transactions.push(transaction);
 	}
 
-	async removerTransacao(id: string): Promise<void> {
+	async deleteTransaction(id: string): Promise<void> {
 		this.transactions = this.transactions.filter((t) => t.id !== id);
 	}
 }
@@ -39,14 +39,14 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 	let instant = 0;
 	const clock: Clock = {
 		today: () => '2026-11-18',
-		agora: () => {
+		now: () => {
 			instant += 1;
 			return `2026-11-18T12:00:0${instant}.000Z`;
 		}
 	};
 	let sequence = 0;
 	const ids: IdGenerator = {
-		novoId: () => {
+		newId: () => {
 			sequence += 1;
 			return `id-${sequence}`;
 		}
@@ -69,10 +69,10 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 		active: true,
 		createdAt: '2026-01-01T00:00:00.000Z'
 	};
-	await ledger.gravarConta(checking);
-	await ledger.gravarConta(savings);
+	await ledger.saveAccount(checking);
+	await ledger.saveAccount(savings);
 
-	const salary = await registrarTransacao(ledger, clock, ids, {
+	const salary = await registerTransaction(ledger, clock, ids, {
 		date: '2026-11-01',
 		description: 'Salário',
 		type: 'income',
@@ -80,7 +80,7 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 		category: 'salary',
 		accountId: 'cc'
 	});
-	await registrarTransacao(ledger, clock, ids, {
+	await registerTransaction(ledger, clock, ids, {
 		date: '2026-12-01',
 		description: 'Aluguel futuro',
 		type: 'expense',
@@ -88,7 +88,7 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 		category: 'housing',
 		accountId: 'cc'
 	});
-	await registrarTransacao(ledger, clock, ids, {
+	await registerTransaction(ledger, clock, ids, {
 		date: '2026-11-02',
 		description: 'Mercado no cartão',
 		type: 'card-expense',
@@ -98,7 +98,7 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 		cardId: 'card',
 		invoiceReference: '2026-12'
 	});
-	await registrarTransacao(ledger, clock, ids, {
+	await registerTransaction(ledger, clock, ids, {
 		date: '2026-11-18',
 		description: 'Aporte',
 		type: 'income',
@@ -110,7 +110,7 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 	expect(salary.amount).toBe(10000);
 	expect(salary.id).toBe('id-1');
 
-	const all = await listarTransacoes(ledger);
+	const all = await listTransactions(ledger);
 	expect(all.map((t) => t.description)).toEqual([
 		'Salário',
 		'Mercado no cartão',
@@ -118,23 +118,23 @@ test('o razão registra, lista, calcula saldo e remove', async () => {
 		'Aluguel futuro'
 	]);
 
-	const november = await listarTransacoes(ledger, { month: 11, year: 2026 });
+	const november = await listTransactions(ledger, { month: 11, year: 2026 });
 	expect(november.map((t) => t.description)).toEqual(['Salário', 'Mercado no cartão', 'Aporte']);
 
-	const income = await listarTransacoes(ledger, { type: 'income' });
+	const income = await listTransactions(ledger, { type: 'income' });
 	expect(income.map((t) => t.description)).toEqual(['Salário', 'Aporte']);
 
-	const search = await listarTransacoes(ledger, { text: 'salá' });
+	const search = await listTransactions(ledger, { text: 'salá' });
 	expect(search.map((t) => t.id)).toEqual([salary.id]);
 
-	const balances = await consultarSaldos(ledger, clock);
+	const balances = await queryBalances(ledger, clock);
 	expect(balances.totalChecking).toBe(10000);
 	expect(balances.totalSavings).toBe(3000);
 	expect(balances.total).toBe(13000);
 
-	await removerTransacao(ledger, salary.id);
-	const after = await consultarSaldos(ledger, clock);
+	await removeTransaction(ledger, salary.id);
+	const after = await queryBalances(ledger, clock);
 	expect(after.totalChecking).toBe(0);
 	expect(after.totalSavings).toBe(3000);
-	expect((await listarTransacoes(ledger)).some((t) => t.id === salary.id)).toBe(false);
+	expect((await listTransactions(ledger)).some((t) => t.id === salary.id)).toBe(false);
 });

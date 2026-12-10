@@ -1,16 +1,16 @@
 import type { TransactionType, Transaction } from './transaction';
 
-export function filtrarPorMes(transactions: Transaction[], month: number, year: number): Transaction[] {
+export function filterByMonth(transactions: Transaction[], month: number, year: number): Transaction[] {
 	const monthStr = String(month).padStart(2, '0');
 	const prefix = `${year}-${monthStr}`;
 	return transactions.filter((t) => t.date.startsWith(prefix));
 }
 
-export function filtrarPorTipo(transactions: Transaction[], type: TransactionType): Transaction[] {
+export function filterByType(transactions: Transaction[], type: TransactionType): Transaction[] {
 	return transactions.filter((t) => t.type === type);
 }
 
-export function buscar(transactions: Transaction[], search: string): Transaction[] {
+export function searchEntries(transactions: Transaction[], search: string): Transaction[] {
 	const searchLower = search.toLowerCase();
 	return transactions.filter(
 		(t) =>

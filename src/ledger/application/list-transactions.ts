@@ -1,5 +1,5 @@
-import { buscar, filtrarPorMes, filtrarPorTipo } from '../domain/filter-entries';
-import { ordenar } from '../domain/sort-entries';
+import { searchEntries, filterByMonth, filterByType } from '../domain/filter-entries';
+import { sortEntries } from '../domain/sort-entries';
 import type { TransactionType, Transaction } from '../domain/transaction';
 import type { LedgerRepository } from '../ports/ledger-repository';
 
@@ -10,19 +10,19 @@ export interface TransactionFilter {
 	text?: string;
 }
 
-export async function listarTransacoes(
+export async function listTransactions(
 	repository: LedgerRepository,
 	filter: TransactionFilter = {}
 ): Promise<Transaction[]> {
-	let list = ordenar(await repository.listarTransacoes());
+	let list = sortEntries(await repository.listTransactions());
 	if (filter.month !== undefined && filter.year !== undefined) {
-		list = filtrarPorMes(list, filter.month, filter.year);
+		list = filterByMonth(list, filter.month, filter.year);
 	}
 	if (filter.type !== undefined) {
-		list = filtrarPorTipo(list, filter.type);
+		list = filterByType(list, filter.type);
 	}
 	if (filter.text !== undefined) {
-		list = buscar(list, filter.text);
+		list = searchEntries(list, filter.text);
 	}
 	return list;
 }

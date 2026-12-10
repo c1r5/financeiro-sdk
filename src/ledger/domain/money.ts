@@ -4,12 +4,12 @@ import { DomainError } from './error';
 export class Money {
 	private constructor(private readonly magnitude: number) {}
 
-	static is_valid(amount: number): boolean {
+	static isValid(amount: number): boolean {
 		return Number.isFinite(amount);
 	}
 
 	static from(amount: number): Money {
-		if (!Money.is_valid(amount)) {
+		if (!Money.isValid(amount)) {
 			throw new DomainError('invalid_amount');
 		}
 		return new Money(Math.abs(amount));

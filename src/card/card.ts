@@ -1,11 +1,11 @@
-import { avancarMes, dataUtc, diasNoMes, partes } from '../calendar';
+import { advanceMonth, utcDate, daysInMonth, parts } from '../calendar';
 import { Money } from '../ledger/domain/money';
 import { DomainError } from '../ledger/domain/error';
-import { registrarLinha } from '../ledger/domain/record-entry';
+import { recordEntry } from '../ledger/domain/record-entry';
 import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
 
-export const DESCRICAO_AJUSTE_FATURA_ATUAL = 'Saldo inicial da fatura';
-export const DESCRICAO_VALOR_BASE_FATURA = 'Valor base da fatura';
+export const CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION = 'Saldo inicial da fatura';
+export const BASE_INVOICE_VALUE_DESCRIPTION = 'Valor base da fatura';
 
 export interface Card {
 	id: string;
@@ -49,7 +49,7 @@ export interface NewCard {
 	color: string;
 }
 
-export function criarCartao(input: NewCard): Card {
+export function createCard(input: NewCard): Card {
 	return {
 		id: input.id,
 		name: input.name,
@@ -62,29 +62,29 @@ export function criarCartao(input: NewCard): Card {
 	};
 }
 
-export function calcularFaturaReferencia(date: string, card: Card): string {
-	const { year, month, day } = partes(date);
+export function invoiceReferenceFor(date: string, card: Card): string {
+	const { year, month, day } = parts(date);
 	const reference = `${year}-${String(month).padStart(2, '0')}`;
-	if (day > card.closingDay) return avancarMes(reference, 1);
+	if (day > card.closingDay) return advanceMonth(reference, 1);
 	return reference;
 }
 
-export function avancarReferencia(reference: string, months: number): string {
-	return avancarMes(reference, months);
+export function advanceReference(reference: string, months: number): string {
+	return advanceMonth(reference, months);
 }
 
-export function proximaReferencia(reference: string): string {
-	return avancarMes(reference, 1);
+export function nextReference(reference: string): string {
+	return advanceMonth(reference, 1);
 }
 
-export function referenciaAtual(card: Card, today: string): string {
-	return calcularFaturaReferencia(today, card);
+export function currentReference(card: Card, today: string): string {
+	return invoiceReferenceFor(today, card);
 }
 
-export function listarReferencias(today: string): string[] {
+export function listReferences(today: string): string[] {
 	const currentMonth = today.slice(0, 7);
 	const refs: string[] = [];
-	for (let i = -6; i <= 2; i++) refs.push(avancarMes(currentMonth, i));
+	for (let i = -6; i <= 2; i++) refs.push(advanceMonth(currentMonth, i));
 	return refs;
 }
 
@@ -92,15 +92,15 @@ export function listarReferencias(today: string): string[] {
  * Vencimento no mês da referência, ou no seguinte quando o dia de vencimento
  * não passa do fechamento. Dia maior que o mês cai no último dia desse mês.
  */
-export function calcularVencimento(card: Card, reference: string): string {
+export function dueDateFor(card: Card, reference: string): string {
 	let target = reference;
-	if (card.dueDay <= card.closingDay) target = avancarMes(reference, 1);
+	if (card.dueDay <= card.closingDay) target = advanceMonth(reference, 1);
 	const [year, month] = target.split('-').map(Number);
-	const day = Math.min(card.dueDay, diasNoMes(year, month));
+	const day = Math.min(card.dueDay, daysInMonth(year, month));
 	return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-export function registrarGasto(input: {
+export function registerPurchase(input: {
 	id: string;
 	createdAt: string;
 	card: Card;
@@ -109,7 +109,7 @@ export function registrarGasto(input: {
 	amount: number;
 	category: TransactionCategory;
 }): Transaction {
-	return registrarLinha({
+	return recordEntry({
 		id: input.id,
 		createdAt: input.createdAt,
 		date: input.date,
@@ -119,11 +119,11 @@ export function registrarGasto(input: {
 		category: input.category,
 		accountId: input.card.id,
 		cardId: input.card.id,
-		invoiceReference: calcularFaturaReferencia(input.date, input.card)
+		invoiceReference: invoiceReferenceFor(input.date, input.card)
 	});
 }
 
-export function registrarGastoParcelado(input: {
+export function registerInstallmentPurchase(input: {
 	groupId: string;
 	ids: string[];
 	createdAt: string;
@@ -140,13 +140,13 @@ export function registrarGastoParcelado(input: {
 	const total = input.totalInstallments;
 	const totalAmount = Money.from(input.totalAmount).value;
 	const installmentAmount = Math.floor(totalAmount / total);
-	const first = calcularFaturaReferencia(input.date, input.card);
+	const first = invoiceReferenceFor(input.date, input.card);
 	let remaining = totalAmount;
 	return input.ids.map((id, index) => {
 		const last = index === total - 1;
 		const amount = last ? remaining : installmentAmount;
 		remaining -= amount;
-		const line = registrarLinha({
+		const line = recordEntry({
 			id,
 			createdAt: input.createdAt,
 			date: input.date,
@@ -156,7 +156,7 @@ export function registrarGastoParcelado(input: {
 			category: input.category,
 			accountId: input.card.id,
 			cardId: input.card.id,
-			invoiceReference: avancarReferencia(first, index)
+			invoiceReference: advanceReference(first, index)
 		});
 		line.installment = { current: index + 1, total };
 		line.installmentGroupId = input.groupId;
@@ -164,7 +164,7 @@ export function registrarGastoParcelado(input: {
 	});
 }
 
-export function registrarParcelamentoEmAndamento(input: {
+export function registerOngoingInstallments(input: {
 	groupId: string;
 	ids: string[];
 	createdAt: string;
@@ -182,9 +182,9 @@ export function registrarParcelamentoEmAndamento(input: {
 	}
 	const totalInstallments = input.totalInstallments ?? input.remainingInstallments;
 	const firstInstallment = totalInstallments - input.remainingInstallments + 1;
-	const baseReference = input.baseReference ?? referenciaAtual(input.card, input.today);
+	const baseReference = input.baseReference ?? currentReference(input.card, input.today);
 	return input.ids.map((id, index) => {
-		const line = registrarLinha({
+		const line = recordEntry({
 			id,
 			createdAt: input.createdAt,
 			date: input.today,
@@ -194,7 +194,7 @@ export function registrarParcelamentoEmAndamento(input: {
 			category: input.category,
 			accountId: input.card.id,
 			cardId: input.card.id,
-			invoiceReference: avancarReferencia(baseReference, index + 1)
+			invoiceReference: advanceReference(baseReference, index + 1)
 		});
 		line.installment = { current: firstInstallment + index, total: totalInstallments };
 		line.installmentGroupId = input.groupId;
@@ -202,7 +202,7 @@ export function registrarParcelamentoEmAndamento(input: {
 	});
 }
 
-export function registrarPagamento(input: {
+export function payInvoice(input: {
 	id: string;
 	createdAt: string;
 	card: Card;
@@ -211,7 +211,7 @@ export function registrarPagamento(input: {
 	amount: number;
 	invoiceReference: string;
 }): Transaction {
-	return registrarLinha({
+	return recordEntry({
 		id: input.id,
 		createdAt: input.createdAt,
 		date: input.date,
@@ -225,7 +225,7 @@ export function registrarPagamento(input: {
 	});
 }
 
-export function encontrarValorBase(
+export function findBaseValue(
 	cardId: string,
 	transactions: Transaction[],
 	reference: string
@@ -234,23 +234,23 @@ export function encontrarValorBase(
 		(t) =>
 			t.cardId === cardId &&
 			t.invoiceReference === reference &&
-			t.description === DESCRICAO_VALOR_BASE_FATURA &&
+			t.description === BASE_INVOICE_VALUE_DESCRIPTION &&
 			(t.type === 'card-expense' || t.type === 'invoice-payment')
 	);
 }
 
-export function criarValorBase(input: {
+export function createBaseValue(input: {
 	id: string;
 	createdAt: string;
 	card: Card;
 	reference: string;
 	amount: number;
 }): Transaction {
-	return registrarLinha({
+	return recordEntry({
 		id: input.id,
 		createdAt: input.createdAt,
 		date: `${input.reference}-01`,
-		description: DESCRICAO_VALOR_BASE_FATURA,
+		description: BASE_INVOICE_VALUE_DESCRIPTION,
 		type: 'card-expense',
 		amount: input.amount,
 		category: 'credit-card',
@@ -260,44 +260,44 @@ export function criarValorBase(input: {
 	});
 }
 
-export function encontrarAjusteFaturaAtual(
+export function findCurrentInvoiceAdjustment(
 	card: Card,
 	transactions: Transaction[],
 	today: string
 ): Transaction | undefined {
-	const reference = referenciaAtual(card, today);
+	const reference = currentReference(card, today);
 	return transactions.find(
 		(t) =>
 			t.cardId === card.id &&
 			t.invoiceReference === reference &&
 			t.type === 'card-expense' &&
-			t.description === DESCRICAO_AJUSTE_FATURA_ATUAL
+			t.description === CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION
 	);
 }
 
-export function criarAjusteFaturaAtual(input: {
+export function createCurrentInvoiceAdjustment(input: {
 	id: string;
 	createdAt: string;
 	today: string;
 	card: Card;
 	amount: number;
 }): Transaction {
-	return registrarLinha({
+	return recordEntry({
 		id: input.id,
 		createdAt: input.createdAt,
 		date: input.today,
-		description: DESCRICAO_AJUSTE_FATURA_ATUAL,
+		description: CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION,
 		type: 'card-expense',
 		amount: input.amount,
 		category: 'credit-card',
 		accountId: input.card.id,
 		cardId: input.card.id,
-		invoiceReference: referenciaAtual(input.card, input.today)
+		invoiceReference: currentReference(input.card, input.today)
 	});
 }
 
 /** No dia de fechamento a fatura já está fechada: `hoje >= data de fechamento`. */
-export function gerarFatura(
+export function generateInvoice(
 	card: Card,
 	transactions: Transaction[],
 	reference: string,
@@ -315,8 +315,8 @@ export function gerarFatura(
 	const totalExpenses = expenses.reduce((acc, t) => acc + t.amount, 0);
 	const totalPayments = payments.reduce((acc, t) => acc + t.amount, 0);
 	const [refYear, refMonth] = reference.split('-').map(Number);
-	const closingDate = dataUtc(refYear, refMonth, card.closingDay);
-	const base = encontrarValorBase(card.id, transactions, reference);
+	const closingDate = utcDate(refYear, refMonth, card.closingDay);
+	const base = findBaseValue(card.id, transactions, reference);
 	const expectedAmount = base
 		? base.type === 'invoice-payment'
 			? -base.amount
@@ -331,22 +331,22 @@ export function gerarFatura(
 		totalPayments,
 		balance: totalExpenses - totalPayments,
 		closed: today >= closingDate,
-		dueDate: calcularVencimento(card, reference),
+		dueDate: dueDateFor(card, reference),
 		expectedAmount
 	};
 }
 
-export function gerarResumo(card: Card, transactions: Transaction[], today: string): CardSummary {
+export function generateSummary(card: Card, transactions: Transaction[], today: string): CardSummary {
 	const cardTransactions = transactions.filter((t) => t.cardId === card.id);
-	const currentRef = referenciaAtual(card, today);
+	const currentRef = currentReference(card, today);
 	const references = [
 		...new Set(cardTransactions.map((t) => t.invoiceReference).filter((ref): ref is string => Boolean(ref)))
 	];
 	if (!references.includes(currentRef)) references.push(currentRef);
 	references.sort();
-	const invoices = references.map((ref) => gerarFatura(card, transactions, ref, today));
+	const invoices = references.map((ref) => generateInvoice(card, transactions, ref, today));
 	const currentInvoice =
-		invoices.find((f) => f.reference === currentRef) ?? gerarFatura(card, transactions, currentRef, today);
+		invoices.find((f) => f.reference === currentRef) ?? generateInvoice(card, transactions, currentRef, today);
 	const usedLimit = Math.max(
 		0,
 		invoices.reduce((acc, f) => acc + f.balance, 0)

@@ -1,19 +1,19 @@
 import { expect, test } from 'bun:test';
 import { DomainError } from '../ledger/domain/error';
 import {
-	calcularFaturaReferencia,
-	calcularVencimento,
-	criarCartao,
-	criarValorBase,
-	gerarFatura,
-	registrarGasto,
-	registrarGastoParcelado,
-	registrarPagamento
+	invoiceReferenceFor,
+	dueDateFor,
+	createCard,
+	createBaseValue,
+	generateInvoice,
+	registerPurchase,
+	registerInstallmentPurchase,
+	payInvoice
 } from './card';
 
 test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo', () => {
 	const createdAt = '2026-03-01T12:00:00.000Z';
-	const card = criarCartao({
+	const card = createCard({
 		id: 'c1',
 		createdAt,
 		name: 'Nubank',
@@ -23,24 +23,24 @@ test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo',
 		color: '#3B82F6'
 	});
 
-	expect(calcularFaturaReferencia('2026-03-20', card)).toBe('2026-03');
-	expect(calcularFaturaReferencia('2026-03-21', card)).toBe('2026-04');
-	expect(calcularVencimento(card, '2026-03')).toBe('2026-04-10');
+	expect(invoiceReferenceFor('2026-03-20', card)).toBe('2026-03');
+	expect(invoiceReferenceFor('2026-03-21', card)).toBe('2026-04');
+	expect(dueDateFor(card, '2026-03')).toBe('2026-04-10');
 	expect(
-		calcularVencimento(
+		dueDateFor(
 			{ ...card, closingDay: 5, dueDay: 31 },
 			'2026-02'
 		)
 	).toBe('2026-02-28');
 
-	const base = criarValorBase({
+	const base = createBaseValue({
 		id: 'base',
 		createdAt,
 		card,
 		reference: '2026-03',
 		amount: 100000
 	});
-	const expense = registrarGasto({
+	const expense = registerPurchase({
 		id: 'gasto',
 		createdAt,
 		card,
@@ -49,7 +49,7 @@ test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo',
 		amount: 50000,
 		category: 'groceries'
 	});
-	const payment = registrarPagamento({
+	const payment = payInvoice({
 		id: 'pgto',
 		createdAt,
 		card,
@@ -65,7 +65,7 @@ test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo',
 	expect(payment.description).toBe('Pgto fatura Nubank - 2026-03');
 	expect(payment.accountId).toBe('cc');
 
-	const openInvoice = gerarFatura(card, [base, expense, payment], '2026-03', '2026-03-19');
+	const openInvoice = generateInvoice(card, [base, expense, payment], '2026-03', '2026-03-19');
 	expect(openInvoice.closed).toBe(false);
 	expect(openInvoice.totalExpenses).toBe(150000);
 	expect(openInvoice.totalPayments).toBe(20000);
@@ -73,10 +73,10 @@ test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo',
 	expect(openInvoice.expectedAmount).toBe(100000);
 	expect(openInvoice.dueDate).toBe('2026-04-10');
 
-	const closed = gerarFatura(card, [base, expense, payment], '2026-03', '2026-03-20');
+	const closed = generateInvoice(card, [base, expense, payment], '2026-03', '2026-03-20');
 	expect(closed.closed).toBe(true);
 
-	const installments = registrarGastoParcelado({
+	const installments = registerInstallmentPurchase({
 		groupId: 'grupo',
 		ids: ['p1', 'p2', 'p3'],
 		createdAt,
@@ -94,7 +94,7 @@ test('a fatura fecha no dia, vence no mês certo e a parcela guarda o resíduo',
 	expect(installments.reduce((s, p) => s + p.amount, 0)).toBe(100);
 
 	expect(() =>
-		registrarGastoParcelado({
+		registerInstallmentPurchase({
 			groupId: 'grupo',
 			ids: ['p1'],
 			createdAt,

@@ -1,17 +1,17 @@
 import { expect, test } from 'bun:test';
-import { diaDaSemana } from '../calendar';
+import { weekday } from '../calendar';
 import {
-	aplicavelNoMes,
-	aplicarASerie,
-	contaNaProjecao,
-	definirValorDoDia,
-	desvincularPagamento,
-	excluirOcorrencia,
-	marcarDiaPago,
-	ocorreNoDia,
-	reverterDia,
-	statusNoDia,
-	valorNoDia,
+	occursInMonth,
+	applyToSeries,
+	countsInProjection,
+	setDayAmount,
+	unlinkForecastPayment,
+	excludeOccurrence,
+	markDayPaid,
+	occursOnDay,
+	revertDay,
+	statusOnDay,
+	amountOnDay,
 	type Forecast
 } from './forecast';
 
@@ -25,13 +25,13 @@ test('a previsão ocorre na frequência e o dia pago não volta para o saldo', (
 		date: '2026-03-01',
 		category: 'other'
 	};
-	expect(ocorreNoDia(once, '2026-03-01')).toBe(true);
-	expect(ocorreNoDia(once, '2026-03-02')).toBe(false);
-	expect(contaNaProjecao(once, '2026-03-04', '2026-03-04')).toBe(true);
-	expect(contaNaProjecao(once, '2026-03-01', '2026-03-04')).toBe(false);
-	expect(statusNoDia(once, '2026-03-01', '2026-03-04')).toBe('overdue');
+	expect(occursOnDay(once, '2026-03-01')).toBe(true);
+	expect(occursOnDay(once, '2026-03-02')).toBe(false);
+	expect(countsInProjection(once, '2026-03-04', '2026-03-04')).toBe(true);
+	expect(countsInProjection(once, '2026-03-01', '2026-03-04')).toBe(false);
+	expect(statusOnDay(once, '2026-03-01', '2026-03-04')).toBe('overdue');
 
-	const mensal: Forecast = {
+	const monthly: Forecast = {
 		id: 'm',
 		name: 'Curso',
 		amount: 20000,
@@ -41,17 +41,17 @@ test('a previsão ocorre na frequência e o dia pago não volta para o saldo', (
 		endsOn: '2026-04-10',
 		category: 'education'
 	};
-	expect(ocorreNoDia(mensal, '2026-02-28')).toBe(false);
-	expect(aplicavelNoMes(mensal, '2026-02')).toBe(false);
-	expect(ocorreNoDia(mensal, '2026-03-31')).toBe(true);
-	expect(aplicavelNoMes(mensal, '2026-03')).toBe(true);
-	const withoutMarch = excluirOcorrencia(mensal, '2026-03-31');
-	expect(ocorreNoDia(withoutMarch, '2026-03-31')).toBe(false);
-	expect(aplicavelNoMes(withoutMarch, '2026-03')).toBe(false);
-	expect(ocorreNoDia(mensal, '2026-05-31')).toBe(false);
+	expect(occursOnDay(monthly, '2026-02-28')).toBe(false);
+	expect(occursInMonth(monthly, '2026-02')).toBe(false);
+	expect(occursOnDay(monthly, '2026-03-31')).toBe(true);
+	expect(occursInMonth(monthly, '2026-03')).toBe(true);
+	const withoutMarch = excludeOccurrence(monthly, '2026-03-31');
+	expect(occursOnDay(withoutMarch, '2026-03-31')).toBe(false);
+	expect(occursInMonth(withoutMarch, '2026-03')).toBe(false);
+	expect(occursOnDay(monthly, '2026-05-31')).toBe(false);
 
 	const tuesday = '2026-03-03';
-	expect(diaDaSemana(tuesday)).toBe(2);
+	expect(weekday(tuesday)).toBe(2);
 	const lunch: Forecast = {
 		id: 'd',
 		name: 'Almoço',
@@ -62,22 +62,22 @@ test('a previsão ocorre na frequência e o dia pago não volta para o saldo', (
 		date: '2026-03-01',
 		category: 'food'
 	};
-	expect(aplicavelNoMes(lunch, '2026-03')).toBe(false);
-	expect(ocorreNoDia(lunch, tuesday)).toBe(true);
-	expect(ocorreNoDia(lunch, '2026-03-04')).toBe(false);
-	const edited = definirValorDoDia(lunch, tuesday, 2500);
-	expect(valorNoDia(edited, tuesday)).toBe(2500);
-	expect(valorNoDia(edited, '2026-03-10')).toBe(3500);
-	const paid = marcarDiaPago(edited, tuesday, 'txn-almoco');
-	expect(statusNoDia(paid, tuesday, '2026-03-03')).toBe('paid');
-	expect(contaNaProjecao(paid, tuesday, '2026-03-01')).toBe(false);
-	expect(ocorreNoDia(paid, tuesday)).toBe(true);
-	const reverted = reverterDia(paid, tuesday);
+	expect(occursInMonth(lunch, '2026-03')).toBe(false);
+	expect(occursOnDay(lunch, tuesday)).toBe(true);
+	expect(occursOnDay(lunch, '2026-03-04')).toBe(false);
+	const edited = setDayAmount(lunch, tuesday, 2500);
+	expect(amountOnDay(edited, tuesday)).toBe(2500);
+	expect(amountOnDay(edited, '2026-03-10')).toBe(3500);
+	const paid = markDayPaid(edited, tuesday, 'txn-almoco');
+	expect(statusOnDay(paid, tuesday, '2026-03-03')).toBe('paid');
+	expect(countsInProjection(paid, tuesday, '2026-03-01')).toBe(false);
+	expect(occursOnDay(paid, tuesday)).toBe(true);
+	const reverted = revertDay(paid, tuesday);
 	expect(reverted.amountsByDay?.[tuesday]).toBe(2500);
-	expect(statusNoDia(reverted, tuesday, '2026-03-03')).toBe('scheduled');
-	expect(desvincularPagamento([paid], 'txn-almoco')[0].statusByDay?.[tuesday]).toBeUndefined();
+	expect(statusOnDay(reverted, tuesday, '2026-03-03')).toBe('scheduled');
+	expect(unlinkForecastPayment([paid], 'txn-almoco')[0].statusByDay?.[tuesday]).toBeUndefined();
 
-	const series = aplicarASerie(edited, { ...edited, amount: 4000, name: 'Almoço novo' });
+	const series = applyToSeries(edited, { ...edited, amount: 4000, name: 'Almoço novo' });
 	expect(series.amount).toBe(4000);
 	expect(series.amountsByDay).toBeUndefined();
 	expect(series.id).toBe('d');

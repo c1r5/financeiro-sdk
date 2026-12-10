@@ -1,29 +1,29 @@
 import { expect, test } from 'bun:test';
-import { criarCartao, registrarGasto } from '../card/card';
+import { createCard, registerPurchase } from '../card/card';
 import type { Account } from '../ledger/domain/account';
-import { registrarLinha } from '../ledger/domain/record-entry';
+import { recordEntry } from '../ledger/domain/record-entry';
 import type { Forecast } from '../forecast/forecast';
-import { criarRecorrente, marcarComoPaga } from '../recurring/recurring';
+import { createRecurring, markPaid } from '../recurring/recurring';
 import {
-	HORIZONTE_PROXIMA_ENTRADA_DIAS,
-	JANELA_GASTO_DIARIO_PADRAO,
-	aplicarGastoHipotetico,
-	calcularDataDoAperto,
-	calcularGastoAvulsoMedioDiario,
-	calcularGastoDiarioDisponivel,
-	fluxoRealNoDia,
-	limiteDiarioSustentavel,
-	limiteGastoDiario,
-	projetarSaldo,
-	proximaEntradaRelevante,
-	resumirFluxo,
-	saldoDisponivelAteData,
+	NEXT_INCOME_HORIZON_DAYS,
+	DEFAULT_DAILY_WINDOW,
+	applyHypotheticalSpend,
+	crunchDate,
+	averageDailyOneOffSpend,
+	dailySpendAvailable,
+	realFlowOnDay,
+	sustainableDailyLimit,
+	dailySpendLimit,
+	projectBalance,
+	nextRelevantIncome,
+	summarizeFlow,
+	availableBalanceUntil,
 	type ProjectedDay
 } from './projection';
 
 test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rateio', () => {
-	expect(JANELA_GASTO_DIARIO_PADRAO).toBe(60);
-	expect(HORIZONTE_PROXIMA_ENTRADA_DIAS).toBe(62);
+	expect(DEFAULT_DAILY_WINDOW).toBe(60);
+	expect(NEXT_INCOME_HORIZON_DAYS).toBe(62);
 
 	const createdAt = '2026-03-01T12:00:00.000Z';
 	const checking: Account = {
@@ -44,7 +44,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		active: true,
 		createdAt
 	};
-	const nubank = criarCartao({
+	const nubank = createCard({
 		id: 'nubank',
 		createdAt,
 		name: 'Nubank',
@@ -53,7 +53,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		dueDay: 25,
 		color: '#3B82F6'
 	});
-	const visa = criarCartao({
+	const visa = createCard({
 		id: 'visa',
 		createdAt,
 		name: 'Visa',
@@ -62,7 +62,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		dueDay: 3,
 		color: '#111111'
 	});
-	const internet = criarRecorrente({
+	const internet = createRecurring({
 		id: 'internet',
 		createdAt,
 		name: 'Internet',
@@ -73,7 +73,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		startsOn: '2026-01-01',
 		accountId: 'cc'
 	});
-	const rent = criarRecorrente({
+	const rent = createRecurring({
 		id: 'aluguel',
 		createdAt,
 		name: 'Aluguel',
@@ -84,7 +84,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		startsOn: '2026-01-01',
 		accountId: 'cc'
 	});
-	const onCard = criarRecorrente({
+	const onCard = createRecurring({
 		id: 'assinatura',
 		createdAt,
 		name: 'Assinatura',
@@ -96,7 +96,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		accountId: 'cc',
 		cardId: 'nubank'
 	});
-	const onSavings = criarRecorrente({
+	const onSavings = createRecurring({
 		id: 'goal',
 		createdAt,
 		name: 'Objetivo',
@@ -107,7 +107,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		startsOn: '2026-01-01',
 		accountId: 'pp'
 	});
-	const yesterday = registrarLinha({
+	const yesterday = recordEntry({
 		id: 'ontem',
 		createdAt,
 		date: '2026-03-09',
@@ -117,7 +117,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		category: 'groceries',
 		accountId: 'cc'
 	});
-	const freelance = registrarLinha({
+	const freelance = recordEntry({
 		id: 'freela',
 		createdAt,
 		date: '2026-03-12',
@@ -127,7 +127,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		category: 'freelance',
 		accountId: 'cc'
 	});
-	const reserve = registrarLinha({
+	const reserve = recordEntry({
 		id: 'reserve',
 		createdAt,
 		date: '2026-03-12',
@@ -137,7 +137,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		category: 'savings',
 		accountId: 'pp'
 	});
-	const nubankPurchase = registrarGasto({
+	const nubankPurchase = registerPurchase({
 		id: 'compra-nubank',
 		createdAt,
 		card: nubank,
@@ -146,7 +146,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		amount: 40000,
 		category: 'groceries'
 	});
-	const visaPurchase = registrarGasto({
+	const visaPurchase = registerPurchase({
 		id: 'compra-visa',
 		createdAt,
 		card: visa,
@@ -184,7 +184,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		}
 	};
 
-	const days = projetarSaldo({
+	const days = projectBalance({
 		currentBalance: 100000,
 		transactions: [yesterday, freelance, reserve, nubankPurchase, visaPurchase],
 		accounts: [checking, savings],
@@ -222,11 +222,11 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		},
 		{ date: '2026-03-03', projectedBalance: 7000, events: [] }
 	];
-	expect(calcularGastoDiarioDisponivel(series, 1000)).toEqual([2000, 3000, 6000]);
-	expect(limiteDiarioSustentavel(series, 2, 1000)).toBe(4500);
-	expect(limiteDiarioSustentavel(series, 0, 1000)).toBe(9000);
+	expect(dailySpendAvailable(series, 1000)).toEqual([2000, 3000, 6000]);
+	expect(sustainableDailyLimit(series, 2, 1000)).toBe(4500);
+	expect(sustainableDailyLimit(series, 0, 1000)).toBe(9000);
 	expect(
-		calcularDataDoAperto({
+		crunchDate({
 			days: series,
 			nextIncomeIndex: 2,
 			currentPace: 5000,
@@ -234,26 +234,26 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 			safetyMargin: 1000
 		})
 	).toEqual({ date: '2026-03-02', comfortableDays: 1, dailyReductionNeeded: 3000 });
-	expect(aplicarGastoHipotetico(series, 100, 1)[0].projectedBalance).toBe(10000);
-	expect(aplicarGastoHipotetico(series, 100, 1)[1].projectedBalance).toBe(9900);
-	expect(resumirFluxo(series)).toEqual({ income: 1000, expense: 0 });
-	expect(limiteGastoDiario(300, 100, 30)).toBe(7);
-	expect(proximaEntradaRelevante(series)).toEqual({
+	expect(applyHypotheticalSpend(series, 100, 1)[0].projectedBalance).toBe(10000);
+	expect(applyHypotheticalSpend(series, 100, 1)[1].projectedBalance).toBe(9900);
+	expect(summarizeFlow(series)).toEqual({ income: 1000, expense: 0 });
+	expect(dailySpendLimit(300, 100, 30)).toBe(7);
+	expect(nextRelevantIncome(series)).toEqual({
 		date: '2026-03-02',
 		name: 'Salário',
 		amount: 1000
 	});
-	expect(saldoDisponivelAteData(series, '2026-03-02')).toBe(9000);
+	expect(availableBalanceUntil(series, '2026-03-02')).toBe(9000);
 	expect(
-		fluxoRealNoDia({
+		realFlowOnDay({
 			transactions: [yesterday, reserve, nubankPurchase],
 			accounts: [checking, savings],
 			date: '2026-03-09'
 		})
 	).toEqual({ income: 0, expense: 5000 });
 
-	const paidOne = marcarComoPaga(
-		criarRecorrente({
+	const paidOne = markPaid(
+		createRecurring({
 			id: 'padaria',
 			createdAt,
 			name: 'Padaria',
@@ -268,7 +268,7 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 		'ontem'
 	);
 	expect(
-		calcularGastoAvulsoMedioDiario({
+		averageDailyOneOffSpend({
 			transactions: [yesterday, reserve],
 			accounts: [checking, savings],
 			recurrings: [paidOne],

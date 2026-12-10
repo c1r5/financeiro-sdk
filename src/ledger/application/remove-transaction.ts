@@ -1,8 +1,8 @@
 import type { LedgerRepository } from '../ports/ledger-repository';
 
-export async function removerTransacao(
+export async function removeTransaction(
 	repository: LedgerRepository,
 	id: string
 ): Promise<void> {
-	await repository.removerTransacao(id);
+	await repository.deleteTransaction(id);
 }
