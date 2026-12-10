@@ -1,6 +1,6 @@
 import type { TransactionCategory } from '../ledger/domain/transaction';
 import { type BudgetStatus } from './state';
-/** Um teto gravado por categoria. `updatedAt` é do repositório do cliente. */
+/** Um teto por categoria. O carimbo de atualização é do repositório do cliente. */
 export interface CategoryBudget {
     category: TransactionCategory;
     ceiling: number;
@@ -26,7 +26,8 @@ export interface CategoryConsumption {
  */
 export declare function categoryConsumption(ceilings: CategoryBudget[], spent: SpentLine[], committed: SpentLine[]): CategoryConsumption[];
 /**
- * As linhas de gasto sem teto correspondente, na ordem recebida. A soma por
- * categoria é do cliente: o `budget show` do CLI agrupa para exibir.
+ * As linhas de gasto sem teto correspondente, na ordem recebida. O
+ * agrupamento por categoria fica em `report.ts`; aqui a linha é preservada
+ * porque o cliente pode querer o item, não só o total.
  */
 export declare function unbudgetedCategories(spent: SpentLine[], ceilings: CategoryBudget[]): SpentLine[];

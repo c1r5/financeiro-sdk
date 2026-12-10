@@ -27,8 +27,9 @@ export function categoryConsumption(ceilings, spent, committed) {
     });
 }
 /**
- * As linhas de gasto sem teto correspondente, na ordem recebida. A soma por
- * categoria é do cliente: o `budget show` do CLI agrupa para exibir.
+ * As linhas de gasto sem teto correspondente, na ordem recebida. O
+ * agrupamento por categoria fica em `report.ts`; aqui a linha é preservada
+ * porque o cliente pode querer o item, não só o total.
  */
 export function unbudgetedCategories(spent, ceilings) {
     const budgeted = new Set(ceilings.map((ceiling) => ceiling.category));
