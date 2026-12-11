@@ -19,7 +19,8 @@ export const REQUIREMENTS = [
     'recurring-occurrence',
     'forecast',
     'projection',
-    'debt-plan'
+    'debt-plan',
+    'limit'
 ];
 export function conformance(covered) {
     const seen = new Set(covered);
