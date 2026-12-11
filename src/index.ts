@@ -160,3 +160,7 @@ export type {
 	SplitResult,
 	DebtUsage
 } from './split/split';
+export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
+export type { OvertakeRule, OvertakeRuleInput, OvertakeStatus } from './week/overtake';
+export { weekBounds } from './week/bounds';
+export type { WeekBounds, WeekMode } from './week/bounds';

@@ -67,3 +67,7 @@ export { NEXT_INCOME_HORIZON_DAYS, DEFAULT_DAILY_WINDOW, applyHypotheticalSpend,
 export type { CrunchDate, ProjectedDay, InvoiceEvent, ProjectionEvent, NextIncomeEvent } from './projection/projection';
 export { calculateSplit, projectedIncome, accumulatedReserve, debtUsage, projectDebtCost } from './split/split';
 export type { DebtCostHorizon, DebtLine, DebtUsageSource, DebtLineRef, SplitResult, DebtUsage } from './split/split';
+export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
+export type { OvertakeRule, OvertakeRuleInput, OvertakeStatus } from './week/overtake';
+export { weekBounds } from './week/bounds';
+export type { WeekBounds, WeekMode } from './week/bounds';
