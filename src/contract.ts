@@ -23,7 +23,8 @@ export const REQUIREMENTS = [
 	'debt-plan',
 	'limit',
 	'week',
-	'fund'
+	'fund',
+	'reserve'
 ] as const;
 
 export type Requirement = (typeof REQUIREMENTS)[number];

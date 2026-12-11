@@ -38,6 +38,8 @@ export { simulatePayoff } from './debt/plan';
 export { appliesInMonth, dayExistsInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';
 export { occursInMonth, applyToSeries, countsInProjection, setDayAmount, unlinkForecastPayment, excludeOccurrence, markDayPaid, occursOnDay, revertDay, statusOnDay, amountOnDay } from './forecast/forecast';
 export { NEXT_INCOME_HORIZON_DAYS, DEFAULT_DAILY_WINDOW, applyHypotheticalSpend, crunchDate, invoiceEvents, averageDailyOneOffSpend, dailySpendAvailable, realFlowOnDay, sustainableDailyLimit, dailySpendLimit, projectBalance, nextRelevantIncome, summarizeFlow, availableBalanceUntil } from './projection/projection';
+export { ESSENTIAL_CATEGORIES, essentialMonthly } from './reserve/essential';
+export { coverage } from './reserve/coverage';
 export { calculateSplit, projectedIncome, accumulatedReserve, debtUsage, projectDebtCost } from './split/split';
 export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
 export { weekBounds } from './week/bounds';

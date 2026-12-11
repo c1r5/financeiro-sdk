@@ -147,6 +147,15 @@ export type {
 	ProjectionEvent,
 	NextIncomeEvent
 } from './projection/projection';
+export { ESSENTIAL_CATEGORIES, essentialMonthly } from './reserve/essential';
+export type {
+	CategoryAverage,
+	EssentialCycle,
+	EssentialMonthlyInput,
+	EssentialMonthlyResult
+} from './reserve/essential';
+export { coverage } from './reserve/coverage';
+export type { Coverage, CoverageInput, CoverageStatus } from './reserve/coverage';
 export {
 	calculateSplit,
 	projectedIncome,

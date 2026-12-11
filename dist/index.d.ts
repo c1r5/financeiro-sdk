@@ -67,6 +67,10 @@ export { occursInMonth, applyToSeries, countsInProjection, setDayAmount, unlinkF
 export type { Frequency, Forecast } from './forecast/forecast';
 export { NEXT_INCOME_HORIZON_DAYS, DEFAULT_DAILY_WINDOW, applyHypotheticalSpend, crunchDate, invoiceEvents, averageDailyOneOffSpend, dailySpendAvailable, realFlowOnDay, sustainableDailyLimit, dailySpendLimit, projectBalance, nextRelevantIncome, summarizeFlow, availableBalanceUntil } from './projection/projection';
 export type { CrunchDate, ProjectedDay, InvoiceEvent, ProjectionEvent, NextIncomeEvent } from './projection/projection';
+export { ESSENTIAL_CATEGORIES, essentialMonthly } from './reserve/essential';
+export type { CategoryAverage, EssentialCycle, EssentialMonthlyInput, EssentialMonthlyResult } from './reserve/essential';
+export { coverage } from './reserve/coverage';
+export type { Coverage, CoverageInput, CoverageStatus } from './reserve/coverage';
 export { calculateSplit, projectedIncome, accumulatedReserve, debtUsage, projectDebtCost } from './split/split';
 export type { DebtCostHorizon, DebtLine, DebtUsageSource, DebtLineRef, SplitResult, DebtUsage } from './split/split';
 export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
