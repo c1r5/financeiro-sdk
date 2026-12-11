@@ -167,6 +167,8 @@ export type {
 } from './reserve/essential';
 export { coverage } from './reserve/coverage';
 export type { Coverage, CoverageInput, CoverageStatus } from './reserve/coverage';
+export { runway } from './runway/runway';
+export type { Runway, RunwayInput, RunwayStatus, RunwayWarning } from './runway/runway';
 export {
 	calculateSplit,
 	projectedIncome,

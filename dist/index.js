@@ -42,6 +42,7 @@ export { occursInMonth, applyToSeries, countsInProjection, setDayAmount, unlinkF
 export { NEXT_INCOME_HORIZON_DAYS, DEFAULT_DAILY_WINDOW, applyHypotheticalSpend, crunchDate, invoiceEvents, averageDailyOneOffSpend, dailySpendAvailable, realFlowOnDay, sustainableDailyLimit, dailySpendLimit, projectBalance, nextRelevantIncome, summarizeFlow, availableBalanceUntil } from './projection/projection';
 export { ESSENTIAL_CATEGORIES, essentialMonthly } from './reserve/essential';
 export { coverage } from './reserve/coverage';
+export { runway } from './runway/runway';
 export { calculateSplit, projectedIncome, accumulatedReserve, debtUsage, projectDebtCost } from './split/split';
 export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
 export { weekBounds } from './week/bounds';

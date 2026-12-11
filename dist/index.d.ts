@@ -74,6 +74,8 @@ export { ESSENTIAL_CATEGORIES, essentialMonthly } from './reserve/essential';
 export type { CategoryAverage, EssentialCycle, EssentialMonthlyInput, EssentialMonthlyResult } from './reserve/essential';
 export { coverage } from './reserve/coverage';
 export type { Coverage, CoverageInput, CoverageStatus } from './reserve/coverage';
+export { runway } from './runway/runway';
+export type { Runway, RunwayInput, RunwayStatus, RunwayWarning } from './runway/runway';
 export { calculateSplit, projectedIncome, accumulatedReserve, debtUsage, projectDebtCost } from './split/split';
 export type { DebtCostHorizon, DebtLine, DebtUsageSource, DebtLineRef, SplitResult, DebtUsage } from './split/split';
 export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
