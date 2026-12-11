@@ -13,7 +13,8 @@ export const REQUIREMENTS = [
     'band',
     'budget',
     'rollover',
-    'balance-after'
+    'balance-after',
+    'card-competence'
 ];
 export function conformance(covered) {
     const seen = new Set(covered);
