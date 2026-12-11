@@ -46,4 +46,5 @@ export { runway } from './runway/runway';
 export { calculateSplit, projectedIncome, accumulatedReserve, debtUsage, projectDebtCost } from './split/split';
 export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
 export { weekBounds } from './week/bounds';
+export { closeMonth } from './close/close';
 //# sourceMappingURL=index.js.map
