@@ -88,6 +88,7 @@ export {
 export type { Card, Invoice, NewCard, CardSummary } from './card/card';
 export { invoiceDueInMonth } from './card/competence';
 export { cardUsage, type CardUsage } from './card/usage';
+export { installmentImpact } from './card/installment';
 export {
 	appliesInMonth,
 	createRecurring,
