@@ -188,3 +188,12 @@ export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
 export type { OvertakeRule, OvertakeRuleInput, OvertakeStatus } from './week/overtake';
 export { weekBounds } from './week/bounds';
 export type { WeekBounds, WeekMode } from './week/bounds';
+export { closeMonth } from './close/close';
+export type {
+	CloseBasis,
+	CloseCategory,
+	CloseCycleKind,
+	CloseMonth,
+	CloseMonthInput,
+	CloseWarning
+} from './close/close';
