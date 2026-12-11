@@ -82,7 +82,7 @@ const paidRent = markPaid(createRecurring({
     dueDay: 10,
     startsOn: '2026-01-01',
     accountId: CHECKING_ACCOUNT_ID
-}), '2026-11', 'txn_rent_payment');
+}), '2026-11', 'txn_rent_payment', '2026-11-10', 190000, '2026-11-10');
 export const recurringPayment = {
     name: 'recurring-payment',
     closedCycles: [{ start: '2026-11-05', end: '2026-12-04' }],

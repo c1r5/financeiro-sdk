@@ -1,7 +1,9 @@
 import { daysInMonth, parts } from '../calendar';
 import { isExcluded, withinWindow } from '../occurrence/window';
 import { matchesWeekdays } from '../occurrence/weekday';
+import { Money } from '../ledger/domain/money';
 import type { TransactionCategory } from '../ledger/domain/transaction';
+import { paidOnDate } from '../occurrence/paid-on';
 
 export type Frequency = 'once' | 'daily' | 'monthly';
 
@@ -15,6 +17,8 @@ export interface Forecast {
 	endsOn?: string;
 	statusByDay?: Record<string, 'paid'>;
 	paymentsByDay?: Record<string, string>;
+	paidOnByDay?: Record<string, string>;
+	paidAmountByDay?: Record<string, number>;
 	amountsByDay?: Record<string, number>;
 	excludedDates?: string[];
 	date: string;
@@ -99,20 +103,34 @@ export function applyToSeries(original: Forecast, edited: Forecast): Forecast {
 	return series;
 }
 
-export function markDayPaid(forecast: Forecast, date: string, transactionId: string): Forecast {
+export function markDayPaid(
+	forecast: Forecast,
+	date: string,
+	transactionId: string,
+	paidOn: string,
+	amount: number,
+	today: string
+): Forecast {
+	const on = paidOnDate(paidOn, today, forecast.date);
 	return {
 		...forecast,
 		statusByDay: { ...forecast.statusByDay, [date]: 'paid' },
-		paymentsByDay: { ...forecast.paymentsByDay, [date]: transactionId }
+		paymentsByDay: { ...forecast.paymentsByDay, [date]: transactionId },
+		paidOnByDay: { ...forecast.paidOnByDay, [date]: on },
+		paidAmountByDay: { ...forecast.paidAmountByDay, [date]: Money.from(amount).value }
 	};
 }
 
 export function revertDay(forecast: Forecast, date: string): Forecast {
 	const statusByDay = { ...forecast.statusByDay };
 	const paymentsByDay = { ...forecast.paymentsByDay };
+	const paidOnByDay = { ...forecast.paidOnByDay };
+	const paidAmountByDay = { ...forecast.paidAmountByDay };
 	delete statusByDay[date];
 	delete paymentsByDay[date];
-	return { ...forecast, statusByDay, paymentsByDay };
+	delete paidOnByDay[date];
+	delete paidAmountByDay[date];
+	return { ...forecast, statusByDay, paymentsByDay, paidOnByDay, paidAmountByDay };
 }
 
 export function unlinkForecastPayment(forecasts: Forecast[], transactionId: string): Forecast[] {

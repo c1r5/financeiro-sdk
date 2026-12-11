@@ -115,7 +115,10 @@ const paidRent: Recurring = markPaid(
 		accountId: CHECKING_ACCOUNT_ID
 	}),
 	'2026-11',
-	'txn_rent_payment'
+	'txn_rent_payment',
+	'2026-11-10',
+	190000,
+	'2026-11-10'
 );
 
 export const recurringPayment: EssentialScenario = {

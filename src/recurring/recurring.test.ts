@@ -32,7 +32,7 @@ test('a recorrente vale só no intervalo e o pagamento único vira ponteiro', ()
 	expect(occurrenceDate(rent, '2026-04')).toBe('2026-04-15');
 	expect(appliesInMonth(rent, '2026-05')).toBe(false);
 
-	const paidOne = markPaid(rent, '2026-04', 'txn-1');
+	const paidOne = markPaid(rent, '2026-04', 'txn-1', '2026-04-15', 150000, '2026-04-15');
 	expect(statusInMonth(paidOne, '2026-04')).toBe('paid');
 	expect(paidOne.paymentsByMonth?.['2026-04']).toBe('txn-1');
 	expect(pendingInMonth([paidOne, { ...rent, id: 'off', active: false }], '2026-04')).toEqual(

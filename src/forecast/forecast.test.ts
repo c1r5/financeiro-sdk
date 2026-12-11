@@ -68,7 +68,7 @@ test('a previsão ocorre na frequência e o dia pago não volta para o saldo', (
 	const edited = setDayAmount(lunch, tuesday, 2500);
 	expect(amountOnDay(edited, tuesday)).toBe(2500);
 	expect(amountOnDay(edited, '2026-03-10')).toBe(3500);
-	const paid = markDayPaid(edited, tuesday, 'txn-almoco');
+	const paid = markDayPaid(edited, tuesday, 'txn-almoco', tuesday, 2500, tuesday);
 	expect(statusOnDay(paid, tuesday, '2026-03-03')).toBe('paid');
 	expect(countsInProjection(paid, tuesday, '2026-03-01')).toBe(false);
 	expect(occursOnDay(paid, tuesday)).toBe(true);

@@ -165,7 +165,10 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 			accountId: 'cc'
 		}),
 		'2026-03',
-		'pagamento'
+		'pagamento',
+		'2026-03-08',
+		1500,
+		'2026-03-08'
 	);
 	const annuity = markPaid(
 		createRecurring({
@@ -181,7 +184,10 @@ test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () =>
 			cardId: 'anuidade-cartao'
 		}),
 		'2026-03',
-		'gasto-anuidade'
+		'gasto-anuidade',
+		'2026-03-05',
+		2000,
+		'2026-03-08'
 	);
 	const fine = recordEntry({
 		id: 'multa',
