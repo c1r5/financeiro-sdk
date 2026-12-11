@@ -4,7 +4,7 @@
  * lista de comportamentos obrigatórios; cada issue que implementa um deles
  * acrescenta o próprio id.
  */
-export const CONTRACT = 1;
+export const CONTRACT = 2;
 
 export const REQUIREMENTS = [
 	'ledger',

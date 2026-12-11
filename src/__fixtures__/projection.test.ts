@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { daysInMonth } from '../calendar';
 import type { Recurring } from '../recurring/recurring';
+import { invoiceDueInMonth } from '../card/competence';
 import { occurrenceDate } from '../recurring/occurrence';
 import { invoiceEvents, projectBalance } from '../projection/projection';
 import { expectEqual } from './expect';
@@ -139,6 +140,14 @@ test('a fatura que vence em outro mês continua na série', () => {
 		'2026-01@2026-03-25',
 		'2026-03@2026-04-05'
 	]);
+	expect(invoiceDueInMonth(lateCard, lateCardParams.transactions, '2026-12', '2026-12-11')).toBeNull();
+	expect(
+		invoiceEvents({
+			cards: [lateCard],
+			transactions: lateCardParams.transactions,
+			today: '2026-12-11'
+		}).map((event) => event.invoiceReference)
+	).not.toContain('2026-12');
 
 	// Sem o evento de abril a série fecharia no dobro do saldo inicial menos uma fatura.
 	expect(days.at(-1)?.projectedBalance).toBe(-50000);

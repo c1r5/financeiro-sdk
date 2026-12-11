@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { CONTRACT, REQUIREMENTS, conformance } from './contract';
 
 test('o contrato declara exigências sem repetição', () => {
-	expect(Number.isInteger(CONTRACT) && CONTRACT > 0).toBe(true);
+	expect(CONTRACT).toBe(2);
 	expect([...new Set(REQUIREMENTS)]).toEqual([...REQUIREMENTS]);
 	expect([...REQUIREMENTS]).toEqual([
 		'ledger',
