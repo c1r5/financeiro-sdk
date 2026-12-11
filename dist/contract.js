@@ -21,7 +21,8 @@ export const REQUIREMENTS = [
     'projection',
     'debt-plan',
     'limit',
-    'week'
+    'week',
+    'fund'
 ];
 export function conformance(covered) {
     const seen = new Set(covered);
