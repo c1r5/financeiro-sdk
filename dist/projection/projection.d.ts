@@ -1,4 +1,4 @@
-import { type Card } from '../card/card';
+import type { Card } from '../card/card';
 import type { Account } from '../ledger/domain/account';
 import type { Transaction } from '../ledger/domain/transaction';
 import { type Forecast } from '../forecast/forecast';

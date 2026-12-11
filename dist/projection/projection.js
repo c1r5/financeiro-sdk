@@ -1,5 +1,5 @@
-import { addDays } from '../calendar';
-import { generateSummary } from '../card/card';
+import { addDays, advanceMonth, monthsBetween, previousMonth } from '../calendar';
+import { invoiceDueInMonth } from '../card/competence';
 import { isExpense } from '../ledger/domain/classify-entry';
 import { countsInProjection, amountOnDay } from '../forecast/forecast';
 import { withinWindow } from '../occurrence/window';
@@ -102,9 +102,11 @@ export function invoiceEvents(params) {
         ? transactions.filter((t) => !(t.type === 'invoice-payment' && t.date > endDateStr))
         : transactions;
     const events = [];
+    const months = dueMonths(transactionsForInvoice, today, endDateStr);
     for (const card of cards.filter((c) => c.active)) {
-        for (const invoice of generateSummary(card, transactionsForInvoice, today).invoices) {
-            if (invoice.balance <= 0)
+        for (const month of months) {
+            const invoice = invoiceDueInMonth(card, transactionsForInvoice, month, today);
+            if (!invoice || invoice.balance <= 0)
                 continue;
             const effectiveDate = invoice.dueDate < today ? today : invoice.dueDate;
             if (endDateStr && !withinWindow(effectiveDate, today, endDateStr))
@@ -119,6 +121,23 @@ export function invoiceEvents(params) {
         }
     }
     return events;
+}
+/** Meses em que `invoiceDueInMonth` pode achar vencimento, a partir das datas e referências. */
+function dueMonths(transactions, today, endDateStr) {
+    const months = new Set([today.slice(0, 7)]);
+    if (endDateStr)
+        months.add(endDateStr.slice(0, 7));
+    for (const transaction of transactions) {
+        months.add(transaction.date.slice(0, 7));
+        const reference = transaction.invoiceReference;
+        if (!reference)
+            continue;
+        months.add(reference);
+        months.add(previousMonth(reference));
+        months.add(advanceMonth(reference, 1));
+    }
+    const ordered = [...months].sort();
+    return monthsBetween(ordered[0], ordered[ordered.length - 1]);
 }
 export function dailySpendAvailable(days, safetyMargin = 0) {
     return days.map((initialDay, k) => {
