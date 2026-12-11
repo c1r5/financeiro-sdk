@@ -8,6 +8,8 @@ export const DOMAIN_ERROR_CODES = [
 	'invalid_amount',
 	'settings_sum_invalid',
 	'unknown_category',
+	'invalid_category',
+	'category_in_use',
 	'invalid_civil_date'
 ] as const;
 

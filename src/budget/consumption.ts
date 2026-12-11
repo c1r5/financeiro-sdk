@@ -1,3 +1,4 @@
+import { assertKnownCategory, CATEGORIES, type Category } from '../categories/catalog';
 import type { TransactionCategory } from '../ledger/domain/transaction';
 import { budgetStatus, type BudgetStatus } from './state';
 
@@ -31,8 +32,10 @@ export interface CategoryConsumption {
 export function categoryConsumption(
 	ceilings: CategoryBudget[],
 	spent: SpentLine[],
-	committed: SpentLine[]
+	committed: SpentLine[],
+	catalog: Category[] = CATEGORIES
 ): CategoryConsumption[] {
+	for (const ceiling of ceilings) assertKnownCategory(ceiling.category, catalog);
 	const spentBy = sumByCategory(spent);
 	const committedBy = sumByCategory(committed);
 	return [...ceilings]

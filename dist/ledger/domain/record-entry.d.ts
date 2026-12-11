@@ -1,3 +1,4 @@
+import { type Category } from '../../categories/catalog';
 import type { TransactionCategory, Installment, TransactionType, Transaction } from './transaction';
 export interface NewEntry {
     id: string;
@@ -14,4 +15,4 @@ export interface NewEntry {
     installment?: Installment;
     installmentGroupId?: string;
 }
-export declare function recordEntry(params: NewEntry): Transaction;
+export declare function recordEntry(params: NewEntry, catalog?: Category[]): Transaction;

@@ -1,15 +1,26 @@
 import { DomainError } from '../ledger/domain/error';
-import type { TransactionCategory } from '../ledger/domain/transaction';
 
 export type CategoryFlow = 'income' | 'expense';
 
 export interface Category {
-	value: TransactionCategory;
+	value: string;
 	flow: CategoryFlow[];
 	group?: 'debt';
+	builtin: boolean;
 }
 
-const META: Record<TransactionCategory, Omit<Category, 'value'>> = {
+const RESERVED = new Set([
+	'transfer',
+	'credit-card',
+	'savings',
+	'investment',
+	'salary',
+	'debt',
+	'taxes',
+	'other'
+]);
+
+const META: Record<string, Omit<Category, 'value' | 'builtin'>> = {
 	salary: { flow: ['income'] },
 	freelance: { flow: ['income'] },
 	earnings: { flow: ['income'] },
@@ -32,7 +43,7 @@ const META: Record<TransactionCategory, Omit<Category, 'value'>> = {
 	'credit-card': { flow: [] }
 };
 
-const ORDER: TransactionCategory[] = [
+const ORDER = [
 	'salary',
 	'freelance',
 	'earnings',
@@ -53,25 +64,89 @@ const ORDER: TransactionCategory[] = [
 	'other',
 	'transfer',
 	'credit-card'
-];
+] as const;
 
-export const CATEGORIES: Category[] = ORDER.map((value) => ({ value, ...META[value] }));
+/** As 20 categorias embutidas. Fixture de migração; o catálogo em uso é dado. */
+export const CATEGORIES: Category[] = ORDER.map((value) => ({
+	value,
+	builtin: true,
+	...META[value]
+}));
 
-export function categoriesByFlow(flow: CategoryFlow): Category[] {
-	return CATEGORIES.filter((category) => category.flow.includes(flow));
+export function listCategories(catalog: Category[]): Category[] {
+	return catalog.map(copyCategory);
+}
+
+export function addCategory(
+	catalog: Category[],
+	input: { value: string; flow: CategoryFlow[] }
+): Category[] {
+	assertUsableName(input.value, catalog);
+	return [...catalog, { value: input.value, flow: [...input.flow], builtin: false }];
+}
+
+export function renameCategory(
+	catalog: Category[],
+	from: string,
+	to: string
+): { catalog: Category[]; rename: { from: string; to: string } } {
+	const current = findCategory(catalog, from);
+	if (current.builtin) throw new DomainError('category_in_use');
+	assertUsableName(to, catalog);
+	return {
+		catalog: catalog.map((category) =>
+			category.value === from ? { ...copyCategory(category), value: to } : copyCategory(category)
+		),
+		rename: { from, to }
+	};
+}
+
+export function removeCategory(
+	catalog: Category[],
+	value: string,
+	usage: { transactions: number; recurrings: number; forecasts: number; budgets: number }
+): Category[] {
+	const current = findCategory(catalog, value);
+	if (current.builtin) throw new DomainError('category_in_use');
+	if (usage.transactions > 0 || usage.recurrings > 0 || usage.forecasts > 0 || usage.budgets > 0) {
+		throw new DomainError('category_in_use');
+	}
+	return catalog.filter((category) => category.value !== value).map(copyCategory);
+}
+
+export function categoriesByFlow(flow: CategoryFlow, catalog: Category[] = CATEGORIES): Category[] {
+	return catalog.filter((category) => category.flow.includes(flow)).map(copyCategory);
 }
 
 /**
  * Confere uma categoria vinda de fora (JSON importado, cliente) contra o
- * catálogo. O tipo `TransactionCategory` segue sendo o contrato público: esta
- * guarda existe para o compilador não alcançar, e devolve o tipo já estreitado.
+ * catálogo recebido. Sem catálogo, vale a fixture das 20 embutidas.
  */
-export function assertKnownCategory(value: string): TransactionCategory {
-	const known = CATEGORIES.some((category) => category.value === value);
+export function assertKnownCategory(value: string, catalog: Category[] = CATEGORIES): string {
+	const known = catalog.some((category) => category.value === value);
 	if (!known) throw new DomainError('unknown_category');
-	return value as TransactionCategory;
+	return value;
 }
 
-export function isDebt(category: TransactionCategory | undefined): boolean {
-	return category !== undefined && META[category]?.group === 'debt';
+export function isDebt(category: string | undefined, catalog: Category[] = CATEGORIES): boolean {
+	if (category === undefined) return false;
+	return catalog.some((candidate) => candidate.value === category && candidate.group === 'debt');
+}
+
+function findCategory(catalog: Category[], value: string): Category {
+	const current = catalog.find((category) => category.value === value);
+	if (current === undefined) throw new DomainError('unknown_category');
+	return current;
+}
+
+function assertUsableName(value: string, catalog: Category[]): void {
+	if (value.length === 0 || RESERVED.has(value) || catalog.some((category) => category.value === value)) {
+		throw new DomainError('invalid_category');
+	}
+}
+
+function copyCategory(category: Category): Category {
+	const copy: Category = { value: category.value, flow: [...category.flow], builtin: category.builtin };
+	if (category.group !== undefined) copy.group = category.group;
+	return copy;
 }

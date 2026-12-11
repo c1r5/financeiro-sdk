@@ -1,4 +1,4 @@
-import { CATEGORIES, isDebt } from '../categories/catalog';
+import { CATEGORIES, isDebt, type Category } from '../categories/catalog';
 import type { TransactionCategory } from '../ledger/domain/transaction';
 
 /**
@@ -13,16 +13,25 @@ export type SpendingBasis = 'cash' | 'cash+card';
  * investimento saem por destino, dívida, impostos e transferência têm leitura
  * própria, e cartão é medido pela fatura.
  */
-export const BAND_CATEGORIES: ReadonlySet<TransactionCategory> = new Set(
-	CATEGORIES.filter(
-		(category) =>
-			category.flow.includes('expense') &&
-			!isDebt(category.value) &&
-			category.value !== 'savings' &&
-			category.value !== 'investment'
-	).map((category) => category.value)
-);
+export function bandCategories(catalog: Category[] = CATEGORIES): ReadonlySet<TransactionCategory> {
+	return new Set(
+		catalog
+			.filter(
+				(category) =>
+					category.flow.includes('expense') &&
+					!isDebt(category.value, catalog) &&
+					category.value !== 'savings' &&
+					category.value !== 'investment'
+			)
+			.map((category) => category.value)
+	);
+}
 
-export function isBandCategory(category: TransactionCategory): boolean {
-	return BAND_CATEGORIES.has(category);
+export const BAND_CATEGORIES: ReadonlySet<TransactionCategory> = bandCategories();
+
+export function isBandCategory(
+	category: TransactionCategory,
+	catalog: Category[] = CATEGORIES
+): boolean {
+	return bandCategories(catalog).has(category);
 }

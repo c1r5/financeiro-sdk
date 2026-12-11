@@ -1,14 +1,14 @@
-import { assertKnownCategory } from '../../categories/catalog';
+import { assertKnownCategory, CATEGORIES } from '../../categories/catalog';
 import { CivilDate } from './civil-date';
 import { Money } from './money';
-export function recordEntry(params) {
+export function recordEntry(params, catalog = CATEGORIES) {
     const transaction = {
         id: params.id,
         date: CivilDate.from(params.date).value,
         description: params.description,
         type: params.type,
         amount: Money.from(params.amount).value,
-        category: assertKnownCategory(params.category),
+        category: assertKnownCategory(params.category, catalog),
         accountId: params.accountId,
         createdAt: params.createdAt
     };

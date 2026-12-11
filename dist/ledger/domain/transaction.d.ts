@@ -1,5 +1,6 @@
 export type TransactionType = 'income' | 'expense' | 'transfer' | 'invoice-payment' | 'card-expense';
-export type TransactionCategory = 'salary' | 'freelance' | 'earnings' | 'food' | 'groceries' | 'pharmacy' | 'transport' | 'health' | 'leisure' | 'education' | 'housing' | 'utilities' | 'subscriptions' | 'investment' | 'savings' | 'transfer' | 'credit-card' | 'debt' | 'taxes' | 'other';
+/** Identificador de categoria. O catálogo em vigor é dado, não este tipo. */
+export type TransactionCategory = string;
 export interface Installment {
     current: number;
     total: number;

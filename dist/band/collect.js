@@ -1,4 +1,5 @@
 import { addDays, daysInMonth, monthsBetween, parts, weekday } from '../calendar';
+import { CATEGORIES } from '../categories/catalog';
 import { cardWindow, salaryDatesInMonth } from '../cycle/resolve';
 import { appliesInMonth, occurrenceDate } from '../recurring/recurring';
 import { isBandCategory } from './basis';
@@ -29,6 +30,7 @@ export function collectCommitted(input) {
     };
 }
 function collect(input) {
+    const catalog = input.catalog ?? CATEGORIES;
     const start = input.cycle.start;
     const end = input.cycle.end;
     const result = {
@@ -48,7 +50,7 @@ function collect(input) {
             continue;
         if (recurring.cardId !== undefined)
             continue;
-        if (!isBandCategory(recurring.category))
+        if (!isBandCategory(recurring.category, catalog))
             continue;
         for (const month of months) {
             const date = recurringDate(recurring, month);
@@ -92,7 +94,7 @@ function collect(input) {
         if (forecast.type !== 'expense')
             continue;
         const category = forecast.category;
-        if (category === undefined || !isBandCategory(category))
+        if (category === undefined || !isBandCategory(category, catalog))
             continue;
         if (forecast.frequency === 'daily') {
             // Série diária nunca vira comprometido: só conta o dia já pago.
@@ -128,7 +130,7 @@ function collect(input) {
             continue;
         if (linked.has(transaction.id))
             continue;
-        if (!isBandCategory(transaction.category))
+        if (!isBandCategory(transaction.category, catalog))
             continue;
         if (transaction.date >= start && transaction.date <= cutoff) {
             result.realized += transaction.amount;

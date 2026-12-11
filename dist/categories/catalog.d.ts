@@ -1,16 +1,34 @@
-import type { TransactionCategory } from '../ledger/domain/transaction';
 export type CategoryFlow = 'income' | 'expense';
 export interface Category {
-    value: TransactionCategory;
+    value: string;
     flow: CategoryFlow[];
     group?: 'debt';
+    builtin: boolean;
 }
+/** As 20 categorias embutidas. Fixture de migração; o catálogo em uso é dado. */
 export declare const CATEGORIES: Category[];
-export declare function categoriesByFlow(flow: CategoryFlow): Category[];
+export declare function listCategories(catalog: Category[]): Category[];
+export declare function addCategory(catalog: Category[], input: {
+    value: string;
+    flow: CategoryFlow[];
+}): Category[];
+export declare function renameCategory(catalog: Category[], from: string, to: string): {
+    catalog: Category[];
+    rename: {
+        from: string;
+        to: string;
+    };
+};
+export declare function removeCategory(catalog: Category[], value: string, usage: {
+    transactions: number;
+    recurrings: number;
+    forecasts: number;
+    budgets: number;
+}): Category[];
+export declare function categoriesByFlow(flow: CategoryFlow, catalog?: Category[]): Category[];
 /**
  * Confere uma categoria vinda de fora (JSON importado, cliente) contra o
- * catálogo. O tipo `TransactionCategory` segue sendo o contrato público: esta
- * guarda existe para o compilador não alcançar, e devolve o tipo já estreitado.
+ * catálogo recebido. Sem catálogo, vale a fixture das 20 embutidas.
  */
-export declare function assertKnownCategory(value: string): TransactionCategory;
-export declare function isDebt(category: TransactionCategory | undefined): boolean;
+export declare function assertKnownCategory(value: string, catalog?: Category[]): string;
+export declare function isDebt(category: string | undefined, catalog?: Category[]): boolean;
