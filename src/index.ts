@@ -31,7 +31,15 @@ export { removeTransaction } from './ledger/application/remove-transaction';
 export type { IdGenerator } from './ledger/ports/id-generator';
 export type { Clock } from './ledger/ports/clock';
 export type { LedgerRepository } from './ledger/ports/ledger-repository';
-export { CATEGORIES, categoriesByFlow, isDebt } from './categories/catalog';
+export {
+	CATEGORIES,
+	categoriesByFlow,
+	isDebt,
+	listCategories,
+	addCategory,
+	renameCategory,
+	removeCategory
+} from './categories/catalog';
 export type { Category, CategoryFlow } from './categories/catalog';
 export { validateSettings } from './settings/settings';
 export type { Settings, IncomeSplit } from './settings/settings';
@@ -51,7 +59,7 @@ export {
 	salaryDatesInMonth
 } from './cycle/resolve';
 export type { BaseIncome, Cycle, CycleInput, IncomeSource } from './cycle/resolve';
-export { BAND_CATEGORIES, isBandCategory } from './band/basis';
+export { BAND_CATEGORIES, bandCategories, isBandCategory } from './band/basis';
 export type { SpendingBasis } from './band/basis';
 export { collectCommitted, collectRealized } from './band/collect';
 export type { BandCommitment, BandExpense, BandInput, BandItemSource } from './band/collect';

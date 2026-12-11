@@ -6,6 +6,7 @@ import type { Account } from '../ledger/domain/account';
 import { recordEntry } from '../ledger/domain/record-entry';
 import type { Transaction } from '../ledger/domain/transaction';
 import { createRecurring, markPaid } from '../recurring/recurring';
+import { addCategory, CATEGORIES } from '../categories/catalog';
 import { BAND_CATEGORIES, isBandCategory } from './basis';
 import { collectCommitted, collectRealized, type BandInput } from './collect';
 
@@ -115,6 +116,26 @@ describe('o catálogo da faixa', () => {
 		expect(isBandCategory('transfer')).toBe(false);
 		expect(isBandCategory('credit-card')).toBe(false);
 		expect(BAND_CATEGORIES.size).toBe(11);
+	});
+
+	test('gifts no catálogo conta na faixa', () => {
+		const catalog = addCategory(CATEGORIES, { value: 'gifts', flow: ['expense'] });
+		expect(isBandCategory('gifts', catalog)).toBe(true);
+		const gift = recordEntry(
+			{
+				id: 'txn_gift',
+				createdAt: CREATED,
+				date: '2026-12-09',
+				description: 'Presente',
+				type: 'expense',
+				amount: 4000,
+				category: 'gifts',
+				accountId: CHECKING.id
+			},
+			catalog
+		);
+		const realized = collectRealized(input({ catalog, transactions: [gift] }));
+		expect(realized.total).toBe(4000);
 	});
 });
 

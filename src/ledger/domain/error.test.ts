@@ -8,6 +8,7 @@ import type { DomainErrorCode } from './error';
 import { DOMAIN_ERROR_CODES } from './error';
 import { CivilDate } from './civil-date';
 import { Money } from './money';
+import { addCategory, CATEGORIES, removeCategory } from '../../categories/catalog';
 import { recordEntry, type NewEntry } from './record-entry';
 import type { TransactionCategory } from './transaction';
 
@@ -131,6 +132,18 @@ describe('cada código é produzido pela função pública que o lança', () => 
 			recordEntry({ ...entry, category: 'cripto' as TransactionCategory })
 		);
 		expect(error.code).toBe('unknown_category');
+	});
+
+	test('invalid_category sai de addCategory com nome reservado', () => {
+		const error = captured(() => addCategory(CATEGORIES, { value: 'salary', flow: ['income'] }));
+		expect(error.code).toBe('invalid_category');
+	});
+
+	test('category_in_use sai de removeCategory com categoria embutida', () => {
+		const error = captured(() =>
+			removeCategory(CATEGORIES, 'food', { transactions: 0, recurrings: 0, forecasts: 0, budgets: 0 })
+		);
+		expect(error.code).toBe('category_in_use');
 	});
 });
 

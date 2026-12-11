@@ -1,3 +1,4 @@
+import { type Category } from '../categories/catalog';
 import type { TransactionCategory } from '../ledger/domain/transaction';
 import { type BudgetStatus } from './state';
 /** Um teto por categoria. O carimbo de atualização é do repositório do cliente. */
@@ -24,7 +25,7 @@ export interface CategoryConsumption {
  * soma é por categoria. Teto sem linha nenhuma continua na saída, com zero, e
  * a ordem é a da categoria, para o cliente não ter que reordenar.
  */
-export declare function categoryConsumption(ceilings: CategoryBudget[], spent: SpentLine[], committed: SpentLine[]): CategoryConsumption[];
+export declare function categoryConsumption(ceilings: CategoryBudget[], spent: SpentLine[], committed: SpentLine[], catalog?: Category[]): CategoryConsumption[];
 /**
  * As linhas de gasto sem teto correspondente, na ordem recebida. O
  * agrupamento por categoria fica em `report.ts`; aqui a linha é preservada

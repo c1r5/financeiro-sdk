@@ -1,3 +1,4 @@
+import { type Category } from '../categories/catalog';
 import type { TransactionCategory } from '../ledger/domain/transaction';
 /**
  * Base de gasto da faixa. `cash` olha só o que saiu da conta; `cash+card` soma
@@ -10,5 +11,6 @@ export type SpendingBasis = 'cash' | 'cash+card';
  * investimento saem por destino, dívida, impostos e transferência têm leitura
  * própria, e cartão é medido pela fatura.
  */
+export declare function bandCategories(catalog?: Category[]): ReadonlySet<TransactionCategory>;
 export declare const BAND_CATEGORIES: ReadonlySet<TransactionCategory>;
-export declare function isBandCategory(category: TransactionCategory): boolean;
+export declare function isBandCategory(category: TransactionCategory, catalog?: Category[]): boolean;

@@ -30,7 +30,8 @@ export const ESSENTIAL_CATEGORIES = [
  * decide que a base é desconhecida é `coverage`.
  */
 export function essentialMonthly(input) {
-    const selected = essentialSelection(input.categories);
+    const catalog = input.catalog ?? CATEGORIES;
+    const selected = essentialSelection(input.categories, catalog);
     const totals = new Map();
     for (const category of selected)
         totals.set(category, 0);
@@ -45,7 +46,8 @@ export function essentialMonthly(input) {
             cards: [],
             cycle: closedCycle(closed),
             basis: input.basis,
-            asOf: closed.end
+            asOf: closed.end,
+            catalog
         });
         for (const expense of realized.expenses) {
             const current = totals.get(expense.category);
@@ -85,13 +87,13 @@ function closedCycle(cycle) {
  * fluxo de saída (`salary`, `transfer`, `credit-card`) não podem ser custo
  * essencial e caem no mesmo `unknown_category`.
  */
-function essentialSelection(requested) {
+function essentialSelection(requested, catalog) {
     if (requested.length === 0)
         return [...ESSENTIAL_CATEGORIES];
     const selected = new Set();
     for (const value of requested) {
-        const category = assertKnownCategory(value);
-        if (!hasExpenseFlow(category))
+        const category = assertKnownCategory(value, catalog);
+        if (!hasExpenseFlow(category, catalog))
             throw new DomainError('unknown_category');
         selected.add(category);
     }
@@ -102,7 +104,7 @@ function essentialSelection(requested) {
     }
     return ordered;
 }
-function hasExpenseFlow(category) {
-    return CATEGORIES.some((candidate) => candidate.value === category && candidate.flow.includes('expense'));
+function hasExpenseFlow(category, catalog) {
+    return catalog.some((candidate) => candidate.value === category && candidate.flow.includes('expense'));
 }
 //# sourceMappingURL=essential.js.map

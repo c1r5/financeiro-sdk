@@ -1,10 +1,13 @@
+import { assertKnownCategory, CATEGORIES } from '../categories/catalog';
 import { budgetStatus } from './state';
 /**
  * Consumo de cada teto. O realizado e o comprometido chegam como linhas; a
  * soma é por categoria. Teto sem linha nenhuma continua na saída, com zero, e
  * a ordem é a da categoria, para o cliente não ter que reordenar.
  */
-export function categoryConsumption(ceilings, spent, committed) {
+export function categoryConsumption(ceilings, spent, committed, catalog = CATEGORIES) {
+    for (const ceiling of ceilings)
+        assertKnownCategory(ceiling.category, catalog);
     const spentBy = sumByCategory(spent);
     const committedBy = sumByCategory(committed);
     return [...ceilings]

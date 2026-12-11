@@ -1,4 +1,5 @@
 import type { SpendingBasis } from '../band/basis';
+import { type Category } from '../categories/catalog';
 import type { Forecast } from '../forecast/forecast';
 import type { Transaction, TransactionCategory } from '../ledger/domain/transaction';
 import type { Recurring } from '../recurring/recurring';
@@ -23,6 +24,7 @@ export interface EssentialMonthlyInput {
     forecasts: Forecast[];
     categories: readonly string[];
     basis: SpendingBasis;
+    catalog?: Category[];
 }
 export interface CategoryAverage {
     category: TransactionCategory;

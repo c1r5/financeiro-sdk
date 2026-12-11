@@ -1,5 +1,6 @@
 import { addDays, daysInMonth, monthsBetween, parts, weekday } from '../calendar';
 import type { Card } from '../card/card';
+import { CATEGORIES, type Category } from '../categories/catalog';
 import { cardWindow, salaryDatesInMonth, type Cycle } from '../cycle/resolve';
 import type { Forecast } from '../forecast/forecast';
 import type { Account } from '../ledger/domain/account';
@@ -41,6 +42,7 @@ export interface BandInput {
 	cycle: Cycle;
 	basis: SpendingBasis;
 	asOf: string;
+	catalog?: Category[];
 }
 
 /**
@@ -93,6 +95,7 @@ interface PaymentLink {
 }
 
 function collect(input: BandInput): Collected {
+	const catalog = input.catalog ?? CATEGORIES;
 	const start = input.cycle.start;
 	const end = input.cycle.end;
 	const result: Collected = {
@@ -111,7 +114,7 @@ function collect(input: BandInput): Collected {
 	for (const recurring of input.recurrings) {
 		if (!recurring.active || recurring.type !== 'expense') continue;
 		if (recurring.cardId !== undefined) continue;
-		if (!isBandCategory(recurring.category)) continue;
+		if (!isBandCategory(recurring.category, catalog)) continue;
 		for (const month of months) {
 			const date = recurringDate(recurring, month);
 			if (date === null || date < start || date > end) continue;
@@ -153,7 +156,7 @@ function collect(input: BandInput): Collected {
 	for (const forecast of input.forecasts) {
 		if (forecast.type !== 'expense') continue;
 		const category = forecast.category;
-		if (category === undefined || !isBandCategory(category)) continue;
+		if (category === undefined || !isBandCategory(category, catalog)) continue;
 		if (forecast.frequency === 'daily') {
 			// Série diária nunca vira comprometido: só conta o dia já pago.
 			for (const date of datesBetween(start, end)) {
@@ -184,7 +187,7 @@ function collect(input: BandInput): Collected {
 	for (const transaction of input.transactions) {
 		if (transaction.type !== 'expense') continue;
 		if (linked.has(transaction.id)) continue;
-		if (!isBandCategory(transaction.category)) continue;
+		if (!isBandCategory(transaction.category, catalog)) continue;
 		if (transaction.date >= start && transaction.date <= cutoff) {
 			result.realized += transaction.amount;
 			result.expenses.push({

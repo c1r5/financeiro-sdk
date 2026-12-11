@@ -1,4 +1,5 @@
 import type { Card } from '../card/card';
+import { type Category } from '../categories/catalog';
 import { type Cycle } from '../cycle/resolve';
 import type { Forecast } from '../forecast/forecast';
 import type { Account } from '../ledger/domain/account';
@@ -36,6 +37,7 @@ export interface BandInput {
     cycle: Cycle;
     basis: SpendingBasis;
     asOf: string;
+    catalog?: Category[];
 }
 /**
  * Gasto já realizado dentro do ciclo, na base pedida. `cash` conta só o que

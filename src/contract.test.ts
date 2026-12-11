@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { CONTRACT, REQUIREMENTS, conformance } from './contract';
 
 test('o contrato declara exigências sem repetição', () => {
-	expect(CONTRACT).toBe(2);
+	expect(CONTRACT).toBe(3);
 	expect([...new Set(REQUIREMENTS)]).toEqual([...REQUIREMENTS]);
 	expect([...REQUIREMENTS]).toEqual([
 		'ledger',
@@ -22,7 +22,8 @@ test('o contrato declara exigências sem repetição', () => {
 		'limit',
 		'week',
 		'fund',
-		'reserve'
+		'reserve',
+		'categories'
 	]);
 });
 
@@ -37,7 +38,7 @@ test('a cobertura total devolve conformidade', () => {
 test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
 	expect(conformance(['ledger', 'ledger', 'next'])).toEqual({
 		ok: false,
-		missing: ['calendar', 'errors', 'cycle', 'band', 'budget', 'rollover', 'balance-after', 'card-competence', 'card-installment', 'recurring-occurrence', 'forecast', 'projection', 'debt-plan', 'limit', 'week', 'fund', 'reserve']
+		missing: ['calendar', 'errors', 'cycle', 'band', 'budget', 'rollover', 'balance-after', 'card-competence', 'card-installment', 'recurring-occurrence', 'forecast', 'projection', 'debt-plan', 'limit', 'week', 'fund', 'reserve', 'categories']
 	});
 	expect(
 		conformance([
@@ -59,6 +60,7 @@ test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
 			'week',
 			'fund',
 			'reserve',
+			'categories',
 			'next'
 		])
 	).toEqual({

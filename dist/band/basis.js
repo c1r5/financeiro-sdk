@@ -4,11 +4,16 @@ import { CATEGORIES, isDebt } from '../categories/catalog';
  * investimento saem por destino, dívida, impostos e transferência têm leitura
  * própria, e cartão é medido pela fatura.
  */
-export const BAND_CATEGORIES = new Set(CATEGORIES.filter((category) => category.flow.includes('expense') &&
-    !isDebt(category.value) &&
-    category.value !== 'savings' &&
-    category.value !== 'investment').map((category) => category.value));
-export function isBandCategory(category) {
-    return BAND_CATEGORIES.has(category);
+export function bandCategories(catalog = CATEGORIES) {
+    return new Set(catalog
+        .filter((category) => category.flow.includes('expense') &&
+        !isDebt(category.value, catalog) &&
+        category.value !== 'savings' &&
+        category.value !== 'investment')
+        .map((category) => category.value));
+}
+export const BAND_CATEGORIES = bandCategories();
+export function isBandCategory(category, catalog = CATEGORIES) {
+    return bandCategories(catalog).has(category);
 }
 //# sourceMappingURL=basis.js.map

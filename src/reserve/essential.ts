@@ -1,6 +1,6 @@
 import { collectRealized } from '../band/collect';
 import type { SpendingBasis } from '../band/basis';
-import { CATEGORIES, assertKnownCategory } from '../categories/catalog';
+import { CATEGORIES, assertKnownCategory, type Category } from '../categories/catalog';
 import type { Cycle } from '../cycle/resolve';
 import type { Forecast } from '../forecast/forecast';
 import { DomainError } from '../ledger/domain/error';
@@ -39,6 +39,7 @@ export interface EssentialMonthlyInput {
 	forecasts: Forecast[];
 	categories: readonly string[];
 	basis: SpendingBasis;
+	catalog?: Category[];
 }
 
 export interface CategoryAverage {
@@ -66,7 +67,8 @@ export interface EssentialMonthlyResult {
  * decide que a base é desconhecida é `coverage`.
  */
 export function essentialMonthly(input: EssentialMonthlyInput): EssentialMonthlyResult {
-	const selected = essentialSelection(input.categories);
+	const catalog = input.catalog ?? CATEGORIES;
+	const selected = essentialSelection(input.categories, catalog);
 	const totals = new Map<TransactionCategory, number>();
 	for (const category of selected) totals.set(category, 0);
 
@@ -81,7 +83,8 @@ export function essentialMonthly(input: EssentialMonthlyInput): EssentialMonthly
 			cards: [],
 			cycle: closedCycle(closed),
 			basis: input.basis,
-			asOf: closed.end
+			asOf: closed.end,
+			catalog
 		});
 		for (const expense of realized.expenses) {
 			const current = totals.get(expense.category);
@@ -123,13 +126,16 @@ function closedCycle(cycle: EssentialCycle): Cycle {
  * fluxo de saída (`salary`, `transfer`, `credit-card`) não podem ser custo
  * essencial e caem no mesmo `unknown_category`.
  */
-function essentialSelection(requested: readonly string[]): TransactionCategory[] {
+function essentialSelection(
+	requested: readonly string[],
+	catalog: Category[]
+): TransactionCategory[] {
 	if (requested.length === 0) return [...ESSENTIAL_CATEGORIES];
 
 	const selected = new Set<TransactionCategory>();
 	for (const value of requested) {
-		const category = assertKnownCategory(value);
-		if (!hasExpenseFlow(category)) throw new DomainError('unknown_category');
+		const category = assertKnownCategory(value, catalog);
+		if (!hasExpenseFlow(category, catalog)) throw new DomainError('unknown_category');
 		selected.add(category);
 	}
 
@@ -140,8 +146,8 @@ function essentialSelection(requested: readonly string[]): TransactionCategory[]
 	return ordered;
 }
 
-function hasExpenseFlow(category: TransactionCategory): boolean {
-	return CATEGORIES.some(
+function hasExpenseFlow(category: TransactionCategory, catalog: Category[]): boolean {
+	return catalog.some(
 		(candidate) => candidate.value === category && candidate.flow.includes('expense')
 	);
 }
