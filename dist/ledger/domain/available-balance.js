@@ -1,27 +1,43 @@
 /**
- * Efeito da linha no saldo disponível. Poupança fica de fora. Transferência
- * só altera esse saldo quando cruza corrente e poupança. `card-expense` não
- * altera saldo bancário.
+ * Efeito da linha no caixa (contas corrente), ou `null` quando a linha não
+ * posta em conta corrente nenhuma: compra no cartão, lançamento em conta de
+ * poupança, transferência entre duas contas que não são corrente. Poupança não
+ * é caixa; `invoice-payment` é, porque debita a conta corrente.
+ *
+ * Transferência corrente para corrente devolve `0`: a linha mexe no caixa,
+ * ainda que o total não mude.
  */
-export function availableBalanceDelta(t, checkingIds) {
-    if (t.type === 'income')
-        return checkingIds.has(t.accountId) ? t.amount : 0;
-    if (t.type === 'expense' || t.type === 'invoice-payment') {
-        return checkingIds.has(t.accountId) ? -t.amount : 0;
-    }
+function cashEffect(t, checkingIds) {
+    if (t.type === 'card-expense')
+        return null;
+    const sourceIsChecking = checkingIds.has(t.accountId);
     if (t.type === 'transfer') {
-        const sourceIsChecking = checkingIds.has(t.accountId);
         const destinationIsChecking = t.destinationAccountId != null && checkingIds.has(t.destinationAccountId);
-        if (sourceIsChecking && !destinationIsChecking)
-            return -t.amount;
-        if (!sourceIsChecking && destinationIsChecking)
+        if (!sourceIsChecking && !destinationIsChecking)
+            return null;
+        if (!sourceIsChecking)
             return t.amount;
+        if (!destinationIsChecking)
+            return -t.amount;
+        return 0;
     }
-    return 0;
+    if (!sourceIsChecking)
+        return null;
+    if (t.type === 'income')
+        return t.amount;
+    return -t.amount;
 }
 /**
- * Saldo disponível (contas corrente) logo após cada lançamento, na ordem
- * recebida. Inclui linha futura: quem chama decide o recorte.
+ * Efeito da linha no saldo disponível como número, com `0` para a linha que não
+ * mexe no caixa. É a mesma regra de `balanceAfterEach`, vista sem o `null`.
+ */
+export function availableBalanceDelta(t, checkingIds) {
+    return cashEffect(t, checkingIds) ?? 0;
+}
+/**
+ * Saldo do caixa logo após cada lançamento, na ordem recebida, com `null` para
+ * a linha que não mexe no caixa. Inclui linha futura: quem chama decide o
+ * recorte. A ordem é contrato de quem chama: `createdAt ASC, id ASC`.
  */
 export function balanceAfterEach(accounts, transactionsAsc) {
     const checkingIds = new Set(accounts.filter((c) => c.active && c.type === 'checking').map((c) => c.id));
@@ -30,7 +46,12 @@ export function balanceAfterEach(accounts, transactionsAsc) {
         .reduce((acc, c) => acc + c.openingBalance, 0);
     const map = new Map();
     for (const t of transactionsAsc) {
-        accumulated += availableBalanceDelta(t, checkingIds);
+        const effect = cashEffect(t, checkingIds);
+        if (effect === null) {
+            map.set(t.id, null);
+            continue;
+        }
+        accumulated += effect;
         map.set(t.id, accumulated);
     }
     return map;

@@ -12,7 +12,8 @@ export const REQUIREMENTS = [
     'cycle',
     'band',
     'budget',
-    'rollover'
+    'rollover',
+    'balance-after'
 ];
 export function conformance(covered) {
     const seen = new Set(covered);
