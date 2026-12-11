@@ -1,6 +1,6 @@
-import { daysInMonth } from '../calendar';
 import { Money } from '../ledger/domain/money';
 import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
+import { appliesInMonth } from './occurrence';
 
 export interface Recurring {
 	id: string;
@@ -74,20 +74,7 @@ export function markScheduled(recurring: Recurring, monthRef: string): Recurring
 	return { ...recurring, statusByMonth, paymentsByMonth };
 }
 
-/** `null` quando o mês não tem o dia (31 em fevereiro). */
-export function occurrenceDate(recurring: Recurring, monthRef: string): string | null {
-	const [year, month] = monthRef.split('-').map(Number);
-	if (recurring.dueDay > daysInMonth(year, month)) return null;
-	return `${monthRef}-${String(recurring.dueDay).padStart(2, '0')}`;
-}
-
-export function appliesInMonth(recurring: Recurring, monthRef: string): boolean {
-	const date = occurrenceDate(recurring, monthRef);
-	if (!date) return false;
-	if (date < recurring.startsOn) return false;
-	if (recurring.endsOn && date > recurring.endsOn) return false;
-	return true;
-}
+export { dayExistsInMonth, occurrenceDate, appliesInMonth } from './occurrence';
 
 export function pendingInMonth(recurrings: Recurring[], monthRef: string): Recurring[] {
 	return recurrings.filter(

@@ -91,6 +91,7 @@ export { cardUsage, type CardUsage } from './card/usage';
 export { installmentImpact } from './card/installment';
 export {
 	appliesInMonth,
+	dayExistsInMonth,
 	createRecurring,
 	occurrenceDate,
 	unlinkPayment,

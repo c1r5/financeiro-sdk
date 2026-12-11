@@ -127,17 +127,21 @@ export function debtUsage(params: {
 			};
 		});
 
-	const recurringsToPay: DebtLine[] = debtRecurrings
-		.filter((r) => appliesInMonth(r, monthRef) && statusInMonth(r, monthRef) === 'scheduled')
-		.map((r) => ({
-			id: `rec:${r.id}`,
-			description: r.name,
-			amount: r.expectedAmount,
-			date: occurrenceDate(r, monthRef) ?? `${monthRef}-${String(r.dueDay).padStart(2, '0')}`,
-			source: 'recurring',
-			actionable: true,
-			ref: { type: 'recurring', recurring: r, monthRef }
-		}));
+	const recurringsToPay: DebtLine[] = debtRecurrings.flatMap((r) => {
+		const date = occurrenceDate(r, monthRef);
+		if (!date || statusInMonth(r, monthRef) !== 'scheduled') return [];
+		return [
+			{
+				id: `rec:${r.id}`,
+				description: r.name,
+				amount: r.expectedAmount,
+				date,
+				source: 'recurring' as const,
+				actionable: true,
+				ref: { type: 'recurring' as const, recurring: r, monthRef }
+			}
+		];
+	});
 
 	const recurringPaymentIds = new Set(
 		debtRecurrings.flatMap((r) => Object.values(r.paymentsByMonth ?? {}))
@@ -168,24 +172,23 @@ export function debtUsage(params: {
 	const toPay = [...forecastsToPay, ...recurringsToPay, ...invoicesToPay];
 	const transactionsById = new Map(transactions.map((t) => [t.id, t]));
 
-	const paidRecurrings: DebtLine[] = debtRecurrings
-		.filter((r) => appliesInMonth(r, monthRef) && statusInMonth(r, monthRef) === 'paid')
-		.map((r) => {
-			const paymentTransactionId = r.paymentsByMonth?.[monthRef];
-			const transaction = paymentTransactionId ? transactionsById.get(paymentTransactionId) : undefined;
-			return {
+	const paidRecurrings: DebtLine[] = debtRecurrings.flatMap((r) => {
+		const date = occurrenceDate(r, monthRef);
+		if (!date || statusInMonth(r, monthRef) !== 'paid') return [];
+		const paymentTransactionId = r.paymentsByMonth?.[monthRef];
+		const transaction = paymentTransactionId ? transactionsById.get(paymentTransactionId) : undefined;
+		return [
+			{
 				id: `rec:${r.id}`,
 				description: r.name,
 				amount: transaction ? transaction.amount : r.expectedAmount,
-				date:
-					transaction?.date ??
-					occurrenceDate(r, monthRef) ??
-					`${monthRef}-${String(r.dueDay).padStart(2, '0')}`,
+				date: transaction?.date ?? date,
 				source: 'recurring' as const,
 				actionable: true,
 				ref: { type: 'recurring' as const, recurring: r, monthRef, paymentTransactionId }
-			};
-		});
+			}
+		];
+	});
 
 	const paidOneOffs: DebtLine[] = filterByMonth(transactions, month, year)
 		.filter((t) => t.type === 'expense' && isDebt(t.category) && !recurringPaymentIds.has(t.id))

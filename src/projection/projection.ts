@@ -4,12 +4,9 @@ import { isExpense } from '../ledger/domain/classify-entry';
 import type { Account } from '../ledger/domain/account';
 import type { Transaction } from '../ledger/domain/transaction';
 import { countsInProjection, amountOnDay, type Forecast } from '../forecast/forecast';
-import {
-	appliesInMonth,
-	occurrenceDate,
-	statusInMonth,
-	type Recurring
-} from '../recurring/recurring';
+import { withinWindow } from '../occurrence/window';
+import { occurrenceDate } from '../recurring/occurrence';
+import { statusInMonth, type Recurring } from '../recurring/recurring';
 
 export const DEFAULT_DAILY_WINDOW = 60;
 export const NEXT_INCOME_HORIZON_DAYS = 62;
@@ -108,7 +105,7 @@ export function projectBalance(params: {
 	if (retroactiveDays > 0) {
 		const windowStart = addDays(startsOn, -retroactiveDays);
 		const windowSum = realTransactions
-			.filter((t) => t.date >= windowStart && t.date <= startsOn)
+			.filter((t) => withinWindow(t.date, windowStart, startsOn))
 			.reduce((acc, t) => acc + (t.type === 'income' ? t.amount : -t.amount), 0);
 		let historicalBalance = currentBalance - windowSum;
 		for (let i = -retroactiveDays; i < 0; i++) {
@@ -133,7 +130,7 @@ export function projectBalance(params: {
 
 		for (const rec of activeRecurrings) {
 			const recurringDate = occurrenceDate(rec, monthRef);
-			if (!recurringDate || !appliesInMonth(rec, monthRef)) continue;
+			if (!recurringDate) continue;
 			if (statusInMonth(rec, monthRef) !== 'scheduled') continue;
 			const effectiveDate = recurringDate < startsOn ? startsOn : recurringDate;
 			if (effectiveDate !== dateStr) continue;
@@ -187,7 +184,7 @@ export function invoiceEvents(params: {
 		for (const invoice of generateSummary(card, transactionsForInvoice, today).invoices) {
 			if (invoice.balance <= 0) continue;
 			const effectiveDate = invoice.dueDate < today ? today : invoice.dueDate;
-			if (endDateStr && effectiveDate > endDateStr) continue;
+			if (endDateStr && !withinWindow(effectiveDate, today, endDateStr)) continue;
 			events.push({
 				date: effectiveDate,
 				name: `Fatura ${card.name}`,
@@ -318,8 +315,7 @@ export function averageDailyOneOffSpend(params: {
 			(t) =>
 				t.type === 'expense' &&
 				checkingAccounts.has(t.accountId) &&
-				t.date >= startsOn &&
-				t.date <= endsOn
+				withinWindow(t.date, startsOn, endsOn)
 		)
 		.reduce((acc, t) => acc + t.amount, 0);
 
@@ -332,10 +328,10 @@ export function averageDailyOneOffSpend(params: {
 	for (const rec of recurrings) {
 		if (rec.cardId || rec.type !== 'expense' || !checkingAccounts.has(rec.accountId)) continue;
 		for (const monthRef of touchedMonths) {
-			if (!appliesInMonth(rec, monthRef)) continue;
-			if (statusInMonth(rec, monthRef) !== 'paid') continue;
 			const recurringDate = occurrenceDate(rec, monthRef);
-			if (!recurringDate || recurringDate < startsOn || recurringDate > endsOn) continue;
+			if (!recurringDate) continue;
+			if (statusInMonth(rec, monthRef) !== 'paid') continue;
+			if (!withinWindow(recurringDate, startsOn, endsOn)) continue;
 			paidRecurringsTotal += rec.expectedAmount;
 		}
 	}

@@ -13,6 +13,44 @@ import {
 	projectDebtCost
 } from './split';
 
+test('a linha fora da vigência não ganha data fabricada na dívida a pagar', () => {
+	const createdAt = '2026-03-01T12:00:00.000Z';
+	const expired = createRecurring({
+		id: 'rec_1',
+		createdAt,
+		name: 'Empréstimo antigo',
+		category: 'debt',
+		type: 'expense',
+		expectedAmount: 5000,
+		dueDay: 15,
+		startsOn: '2026-01-01',
+		endsOn: '2026-03-10',
+		accountId: 'acc_a'
+	});
+	const notStarted = createRecurring({
+		id: 'rec_2',
+		createdAt,
+		name: 'Empréstimo futuro',
+		category: 'debt',
+		type: 'expense',
+		expectedAmount: 7000,
+		dueDay: 15,
+		startsOn: '2026-03-20',
+		accountId: 'acc_a'
+	});
+	const usage = debtUsage({
+		recurrings: [expired, notStarted],
+		transactions: [],
+		forecasts: [],
+		cards: [],
+		month: 3,
+		year: 2026,
+		today: '2026-03-01'
+	});
+	expect(usage.toPay).toEqual([]);
+	expect(usage.totalToPay).toBe(0);
+});
+
 test('a divisão guarda o resíduo em geral e a dívida usa o valor pago', () => {
 	const createdAt = '2026-03-01T12:00:00.000Z';
 	const split = { general: 70, debts: 20, reserve: 10 };
