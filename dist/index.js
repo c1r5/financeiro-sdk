@@ -47,4 +47,8 @@ export { calculateSplit, projectedIncome, accumulatedReserve, debtUsage, project
 export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
 export { weekBounds } from './week/bounds';
 export { closeMonth } from './close/close';
+export { DOCUMENT_VERSION, DOCUMENT_KEYS, DOCUMENT_SCHEMA, emptyDocument, renderDocumentMarkdown, validateDocument } from './document/schema';
+export { migrateDocument } from './document/migrate';
+export { readDocument } from './document/read';
+export { writeDocument, serializeDocument } from './document/write';
 //# sourceMappingURL=index.js.map

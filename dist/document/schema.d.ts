@@ -1,0 +1,96 @@
+import type { Account } from '../ledger/domain/account';
+import type { Transaction } from '../ledger/domain/transaction';
+import type { Card } from '../card/card';
+import type { Recurring } from '../recurring/recurring';
+import type { Forecast } from '../forecast/forecast';
+import type { CategoryBudget } from '../budget/consumption';
+import type { Fund } from '../fund/fund';
+import type { RolloverMode, RolloverMonth } from '../rollover/balance';
+import type { PlannedDebt } from '../debt/plan';
+import type { Category } from '../categories/catalog';
+import type { Settings } from '../settings/settings';
+export declare const DOCUMENT_VERSION = 19;
+export declare const DOCUMENT_KEYS: readonly ["version", "settings", "accounts", "transactions", "cards", "recurrings", "forecasts", "budgets", "funds", "reserves", "networth", "closes", "rollovers", "debtPlans", "categories"];
+export type DocumentKey = (typeof DOCUMENT_KEYS)[number];
+/** Ativo informado à mão. Sem depreciação; a fotografia fica no cliente. */
+export interface NetWorthAsset {
+    id: string;
+    name: string;
+    kind: 'cash' | 'investment' | 'property' | 'vehicle' | 'other';
+    value: number;
+    active: boolean;
+}
+export interface CloseWarning {
+    code: string;
+}
+/** Fechamento mensal gravado. `closedAt` é carimbo do cliente. */
+export interface CloseRecord {
+    month: string;
+    cycle: {
+        start: string;
+        end: string;
+    };
+    basis: string;
+    planned: number;
+    actual: number;
+    variance: number;
+    varianceBps: number | null;
+    categories: Array<{
+        category: string;
+        planned: number;
+        actual: number;
+        variance: number;
+    }>;
+    openCommitments: number;
+    warnings: CloseWarning[];
+    closedAt?: string;
+}
+/** Meta de cobertura da reserva, em meses de despesa essencial. */
+export interface ReserveTarget {
+    targetMonths: number;
+}
+/** Envelope persistido de uma categoria. O saldo do mês é derivado. */
+export interface StoredRollover {
+    category: string;
+    mode: RolloverMode;
+    baseCeiling: number;
+    cap?: number;
+    startMonth: string;
+    history: RolloverMonth[];
+}
+export interface DocumentV19 {
+    version: typeof DOCUMENT_VERSION;
+    settings: Settings;
+    accounts: Account[];
+    transactions: Transaction[];
+    cards: Card[];
+    recurrings: Recurring[];
+    forecasts: Forecast[];
+    budgets: CategoryBudget[];
+    funds: Fund[];
+    reserves: ReserveTarget[];
+    networth: NetWorthAsset[];
+    closes: CloseRecord[];
+    rollovers: StoredRollover[];
+    debtPlans: PlannedDebt[];
+    categories: Category[];
+}
+export type SchemaKind = 'number' | 'string' | 'boolean' | 'null' | 'enum' | 'const' | 'object' | 'array' | 'record';
+export interface SchemaNode {
+    kind: SchemaKind;
+    required: boolean;
+    domain: string;
+    values?: readonly string[];
+    constValue?: number;
+    fields?: readonly SchemaField[];
+    items?: SchemaNode;
+    recordValues?: SchemaNode;
+}
+export interface SchemaField {
+    name: string;
+    schema: SchemaNode;
+}
+export declare const DOCUMENT_SCHEMA: SchemaNode;
+export declare function emptyDocument(): DocumentV19;
+export declare function renderDocumentMarkdown(): string;
+export declare function validateDocument(document: DocumentV19): boolean;

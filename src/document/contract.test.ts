@@ -1,0 +1,292 @@
+import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import type { IdGenerator } from '../ledger/ports/id-generator';
+import { DOCUMENT_KEYS, DOCUMENT_VERSION, emptyDocument, renderDocumentMarkdown, validateDocument } from './schema';
+import { migrateDocument } from './migrate';
+import { readDocument } from './read';
+import { serializeDocument, writeDocument } from './write';
+import type { DocumentStore } from './store';
+
+function sequentialIds(prefix = 'mig'): IdGenerator {
+	let n = 0;
+	return { newId: () => `${prefix}-${++n}` };
+}
+
+function memoryStore(initial: string | null): DocumentStore {
+	let text = initial;
+	return {
+		read: async () => text,
+		write: async (next) => {
+			text = next;
+		},
+		remove: async () => {
+			text = null;
+		}
+	};
+}
+
+async function roundTrip(raw: unknown, ids: IdGenerator): Promise<{ first: string; second: string; version: number }> {
+	const store = memoryStore(JSON.stringify(raw));
+	const document = await readDocument(store, ids);
+	expect(document).not.toBeNull();
+	expect(document?.version).toBe(DOCUMENT_VERSION);
+	expect(validateDocument(document!)).toBe(true);
+	await writeDocument(store, document!);
+	const first = (await store.read()) ?? '';
+	expect(first).toBe(serializeDocument(document!));
+	const again = await readDocument(store, sequentialIds('other'));
+	expect(again).not.toBeNull();
+	await writeDocument(store, again!);
+	const second = (await store.read()) ?? '';
+	return { first, second, version: again!.version };
+}
+
+const v1 = {
+	configuracao: { moeda: 'BRL' },
+	contas: [
+		{
+			id: 'cc',
+			tipo: 'corrente',
+			nome: 'Nubank',
+			descricao: '',
+			saldoInicial: 0,
+			ativa: true,
+			criadoEm: '2026-01-01T00:00:00.000Z'
+		}
+	],
+	transacoes: [
+		{
+			id: 'salario',
+			data: '2026-01-05',
+			descricao: 'Salário',
+			tipo: 'entrada',
+			valor: 250000,
+			categoria: 'salario',
+			contaId: 'cc',
+			criadoEm: '2026-01-05T12:00:00.000Z'
+		},
+		{
+			id: 'pag-ledger',
+			data: '2026-01-10',
+			descricao: 'Fatura',
+			tipo: 'pagamento-fatura',
+			valor: 8000,
+			categoria: 'cartao-credito',
+			contaId: 'cc',
+			cartaoId: 'card-1',
+			criadoEm: '2026-01-10T12:00:00.000Z'
+		}
+	],
+	cartoes: [
+		{
+			id: 'card-1',
+			nome: 'Nubank',
+			limite: 500000,
+			diaFechamento: 10,
+			diaVencimento: 17,
+			cor: '#8A05BE',
+			ativo: true,
+			criadoEm: '2026-01-01T00:00:00.000Z'
+		}
+	],
+	transacoesCartao: [
+		{
+			id: 'tc-gasto',
+			cartaoId: 'card-1',
+			data: '2026-01-08',
+			descricao: 'Farmácia',
+			valor: 3000,
+			tipo: 'gasto',
+			categoria: 'farmacia',
+			faturaReferencia: '2026-01',
+			criadoEm: '2026-01-08T12:00:00.000Z'
+		},
+		{
+			id: 'tc-pag',
+			cartaoId: 'card-1',
+			data: '2026-01-10',
+			descricao: 'Fatura',
+			valor: 8000,
+			tipo: 'pagamento',
+			categoria: 'cartao-credito',
+			faturaReferencia: '2026-01',
+			transacaoLedgerId: 'pag-ledger',
+			criadoEm: '2026-01-10T12:00:00.000Z'
+		}
+	],
+	versao: 1
+};
+
+/** Recorte do export v18 do CLI (`import-inspect.test.ts`), chaves em português. */
+const v18 = {
+	versao: 18,
+	configuracao: {
+		moeda: 'BRL',
+		divisao: { geral: 70, dividas: 20, reserva: 10 },
+		margemSeguranca: 10000
+	},
+	contas: [
+		{
+			id: 'acc-1',
+			tipo: 'corrente',
+			nome: 'Cash',
+			descricao: '',
+			saldoInicial: 0,
+			ativa: true,
+			criadoEm: '2026-10-01T00:00:00.000Z'
+		}
+	],
+	cartoes: [
+		{
+			id: 'card-1',
+			nome: 'Nubank',
+			limite: 500000,
+			diaFechamento: 10,
+			diaVencimento: 17,
+			cor: '#8A05BE',
+			ativo: true,
+			criadoEm: '2026-09-01T00:00:00.000Z'
+		}
+	],
+	transacoes: [
+		{
+			id: 'tx-exp',
+			data: '2026-11-05',
+			descricao: 'Ótica',
+			tipo: 'saida',
+			valor: 900,
+			categoria: 'divida',
+			contaId: 'acc-1',
+			criadoEm: '2026-11-05T00:00:00.000Z'
+		},
+		{
+			id: 'tx-old',
+			data: '2026-10-04',
+			descricao: 'Old',
+			tipo: 'gasto-cartao',
+			valor: 100,
+			categoria: 'farmacia',
+			contaId: 'card-1',
+			cartaoId: 'card-1',
+			faturaReferencia: '2026-10',
+			criadoEm: '2026-10-04T00:00:00.000Z'
+		}
+	],
+	recorrentes: [
+		{
+			id: 'rec-debt',
+			nome: 'Otica',
+			categoria: 'divida',
+			tipo: 'saida',
+			valorEsperado: 900,
+			diaVencimento: 5,
+			dataInicio: '2026-09-05',
+			contaId: 'acc-1',
+			ativa: true,
+			statusPorMes: { '2026-11': 'paga' },
+			pagamentosPorMes: { '2026-11': 'tx-exp' },
+			criadoEm: '2026-09-05T00:00:00.000Z'
+		}
+	],
+	historicoSimulacoes: [
+		{
+			id: 'fc-1',
+			nome: 'Havan',
+			valor: 11999,
+			tipo: 'saida',
+			data: '2027-01-10',
+			categoria: 'divida',
+			frequencia: 'mensal',
+			dataFim: '2027-02-10'
+		}
+	]
+};
+
+const v19 = emptyDocument();
+v19.settings = { currency: 'BRL', split: { general: 70, debts: 20, reserve: 10 }, safetyMargin: 10000 };
+v19.accounts = [
+	{
+		id: 'cc',
+		type: 'checking',
+		name: 'Cash',
+		description: '',
+		openingBalance: 0,
+		active: true,
+		createdAt: '2026-03-01T00:00:00.000Z'
+	}
+];
+v19.transactions = [
+	{
+		id: 't1',
+		date: '2026-03-01',
+		description: 'Salário',
+		type: 'income',
+		amount: 250000,
+		category: 'salary',
+		accountId: 'cc',
+		createdAt: '2026-03-01T12:00:00.000Z'
+	}
+];
+v19.forecasts = [
+	{
+		id: 'fc-1',
+		name: 'Havan',
+		amount: 11999,
+		type: 'expense',
+		frequency: 'monthly',
+		date: '2027-01-10',
+		category: 'debt',
+		endsOn: '2027-02-10'
+	}
+];
+
+test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte', async () => {
+	const fromV1 = migrateDocument(v1, sequentialIds());
+	expect(fromV1.version).toBe(19);
+	expect(fromV1.settings.split).toEqual({ general: 70, debts: 20, reserve: 10 });
+	expect(fromV1.settings.safetyMargin).toBe(10000);
+	expect(fromV1.accounts[0]?.type).toBe('checking');
+	expect(fromV1.transactions.some((row) => row.id === 'mig-1' && row.type === 'card-expense')).toBe(true);
+	expect(fromV1.transactions.find((row) => row.id === 'pag-ledger')?.invoiceReference).toBe('2026-01');
+	expect(fromV1.transactions.find((row) => row.id === 'salario')?.category).toBe('salary');
+	expect(fromV1.forecasts).toEqual([]);
+	expect('historicoSimulacoes' in fromV1).toBe(false);
+
+	const fromV18 = migrateDocument(v18, sequentialIds());
+	expect(fromV18.version).toBe(19);
+	expect(fromV18.forecasts).toEqual([
+		{
+			id: 'fc-1',
+			name: 'Havan',
+			amount: 11999,
+			type: 'expense',
+			frequency: 'monthly',
+			date: '2027-01-10',
+			category: 'debt',
+			endsOn: '2027-02-10'
+		}
+	]);
+	expect(fromV18.recurrings[0]?.statusByMonth).toEqual({ '2026-11': 'paid' });
+	expect(fromV18.recurrings[0]?.paymentsByMonth).toEqual({ '2026-11': 'tx-exp' });
+	expect(fromV18.transactions.find((row) => row.id === 'tx-old')?.type).toBe('card-expense');
+	expect(fromV18.transactions.find((row) => row.id === 'tx-old')?.category).toBe('pharmacy');
+	expect('historicoSimulacoes' in fromV18).toBe(false);
+	expect(serializeDocument(fromV18).includes('historicoSimulacoes')).toBe(false);
+	expect(serializeDocument(fromV18).includes('"forecasts"')).toBe(true);
+
+	const fromV19 = migrateDocument(v19, sequentialIds());
+	expect(fromV19.version).toBe(19);
+	expect(fromV19.forecasts[0]?.frequency).toBe('monthly');
+
+	for (const source of [v1, v18, v19]) {
+		const { first, second, version } = await roundTrip(source, sequentialIds());
+		expect(version).toBe(19);
+		expect(first).toBe(second);
+		expect(first.includes('historicoSimulacoes')).toBe(false);
+		const parsed = JSON.parse(first) as { version: number };
+		expect(Object.keys(parsed)).toEqual([...DOCUMENT_KEYS]);
+	}
+
+	expect(readFileSync(join(import.meta.dir, '../../docs/document-v19.md'), 'utf8')).toBe(renderDocumentMarkdown());
+});

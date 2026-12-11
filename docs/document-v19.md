@@ -1,0 +1,566 @@
+# Documento v19
+
+O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.
+
+A ordem das chaves, na raiz e em cada objeto, é a desta lista. O `JSON.stringify` é compacto. Em mapa de chave livre (`statusByMonth` e os outros iguais), as chaves saem em ordem lexicográfica.
+
+Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.
+
+Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`.
+
+## `version`
+
+Sempre 19. Obrigatório. Versão do formato.
+
+## `settings`
+
+Objeto. Obrigatório. Configuração.
+
+### `currency`
+
+Texto. Obrigatório. Código da moeda, hoje só BRL.
+
+### `split`
+
+Objeto. Obrigatório. Divisão da renda, soma 100.
+
+#### `general`
+
+Número. Obrigatório. Percentual da faixa geral.
+
+#### `debts`
+
+Número. Obrigatório. Percentual da faixa de dívidas.
+
+#### `reserve`
+
+Número. Obrigatório. Percentual da faixa de reserva.
+
+### `safetyMargin`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+## `accounts`
+
+Lista de objeto. Obrigatório. Contas.
+
+### `id`
+
+Texto. Obrigatório. Identificador estável.
+
+### `type`
+
+Um de: checking, savings. Obrigatório. Tipo da conta.
+
+### `name`
+
+Texto. Obrigatório. Nome da instituição.
+
+### `description`
+
+Texto. Obrigatório. Descrição livre.
+
+### `openingBalance`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `active`
+
+Booleano. Obrigatório. Conta em uso.
+
+### `linkedAccountId`
+
+Texto. Opcional. Corrente vinculada da poupança.
+
+### `category`
+
+Um de: reserve, goal. Opcional. Propósito da poupança.
+
+### `createdAt`
+
+Texto. Obrigatório. Instante ISO-8601.
+
+## `transactions`
+
+Lista de objeto. Obrigatório. Lançamentos.
+
+### `id`
+
+Texto. Obrigatório. Identificador estável.
+
+### `date`
+
+Texto. Obrigatório. Data civil YYYY-MM-DD.
+
+### `description`
+
+Texto. Obrigatório. Texto do lançamento.
+
+### `type`
+
+Um de: income, expense, transfer, invoice-payment, card-expense. Obrigatório. Tipo do lançamento.
+
+### `amount`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `category`
+
+Texto. Obrigatório. Identificador de categoria no catálogo em vigor.
+
+### `accountId`
+
+Texto. Obrigatório. Conta de origem.
+
+### `destinationAccountId`
+
+Texto. Opcional. Conta destino da transferência.
+
+### `cardId`
+
+Texto. Opcional. Cartão do gasto ou do pagamento.
+
+### `invoiceReference`
+
+Texto. Opcional. Mês YYYY-MM.
+
+### `installment`
+
+Objeto. Opcional. Parcela da compra.
+
+#### `current`
+
+Número. Obrigatório. Parcela atual, a partir de 1.
+
+#### `total`
+
+Número. Obrigatório. Total de parcelas.
+
+### `installmentGroupId`
+
+Texto. Opcional. Grupo das N parcelas.
+
+### `createdAt`
+
+Texto. Obrigatório. Instante ISO-8601.
+
+## `cards`
+
+Lista de objeto. Obrigatório. Cartões.
+
+### `id`
+
+Texto. Obrigatório. Identificador estável.
+
+### `name`
+
+Texto. Obrigatório. Nome do cartão.
+
+### `limit`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `closingDay`
+
+Número. Obrigatório. Dia de fechamento, 1-31.
+
+### `dueDay`
+
+Número. Obrigatório. Dia de vencimento, 1-31.
+
+### `color`
+
+Texto. Obrigatório. Cor de exibição.
+
+### `active`
+
+Booleano. Obrigatório. Cartão em uso.
+
+### `createdAt`
+
+Texto. Obrigatório. Instante ISO-8601.
+
+## `recurrings`
+
+Lista de objeto. Obrigatório. Recorrências.
+
+### `id`
+
+Texto. Obrigatório. Identificador estável.
+
+### `name`
+
+Texto. Obrigatório. Nome da recorrência.
+
+### `category`
+
+Texto. Obrigatório. Identificador de categoria no catálogo em vigor.
+
+### `type`
+
+Um de: income, expense. Obrigatório. Direção da recorrência.
+
+### `expectedAmount`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `dueDay`
+
+Número. Obrigatório. Dia do vencimento, 1-31.
+
+### `startsOn`
+
+Texto. Obrigatório. Data civil YYYY-MM-DD.
+
+### `endsOn`
+
+Texto. Opcional. Data civil YYYY-MM-DD.
+
+### `accountId`
+
+Texto. Obrigatório. Conta da ocorrência.
+
+### `cardId`
+
+Texto. Opcional. Cartão quando a ocorrência é gasto no cartão.
+
+### `active`
+
+Booleano. Obrigatório. Recorrência em uso.
+
+### `removedAt`
+
+Texto. Opcional. Data civil YYYY-MM-DD.
+
+### `statusByMonth`
+
+Mapa de um de: scheduled, paid. Obrigatório. Status por YYYY-MM.
+
+### `paymentsByMonth`
+
+Mapa de texto. Opcional. Mês para id do lançamento de pagamento.
+
+### `paidOnByMonth`
+
+Mapa de texto. Opcional. Mês para data civil do pagamento.
+
+### `paidAmountByMonth`
+
+Mapa de número. Opcional. Mês para valor pago em centavos.
+
+### `createdAt`
+
+Texto. Obrigatório. Instante ISO-8601.
+
+## `forecasts`
+
+Lista de objeto. Obrigatório. Previsões.
+
+### `id`
+
+Texto. Obrigatório. Identificador estável.
+
+### `name`
+
+Texto. Obrigatório. Nome da previsão.
+
+### `amount`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `type`
+
+Um de: income, expense. Obrigatório. Direção da previsão.
+
+### `frequency`
+
+Um de: once, daily, monthly. Obrigatório. Frequência.
+
+### `weekdays`
+
+Lista de número. Opcional. Dias da semana 0-6, só no diário.
+
+### `endsOn`
+
+Texto. Opcional. Data civil YYYY-MM-DD.
+
+### `statusByDay`
+
+Mapa de um de: paid. Opcional. Dia para pago.
+
+### `paymentsByDay`
+
+Mapa de texto. Opcional. Dia para id do lançamento.
+
+### `paidOnByDay`
+
+Mapa de texto. Opcional. Dia para data civil do pagamento.
+
+### `paidAmountByDay`
+
+Mapa de número. Opcional. Dia para valor pago em centavos.
+
+### `amountsByDay`
+
+Mapa de número. Opcional. Dia para valor sobrescrito em centavos.
+
+### `excludedDates`
+
+Lista de texto. Opcional. Datas puladas.
+
+### `date`
+
+Texto. Obrigatório. Data civil YYYY-MM-DD.
+
+### `category`
+
+Texto. Opcional. Identificador de categoria no catálogo em vigor.
+
+## `budgets`
+
+Lista de objeto. Obrigatório. Tetos por categoria.
+
+### `category`
+
+Texto. Obrigatório. Identificador de categoria no catálogo em vigor.
+
+### `ceiling`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+## `funds`
+
+Lista de objeto. Obrigatório. Fundos de despesa irregular.
+
+### `id`
+
+Texto. Obrigatório. Identificador estável.
+
+### `name`
+
+Texto. Obrigatório. Nome do fundo.
+
+### `category`
+
+Texto. Obrigatório. Identificador de categoria no catálogo em vigor.
+
+### `target`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `due`
+
+Texto. Obrigatório. Data civil YYYY-MM-DD.
+
+### `start`
+
+Texto. Obrigatório. Data civil YYYY-MM-DD.
+
+### `movements`
+
+Lista de objeto. Obrigatório. Movimentos do fundo.
+
+#### `date`
+
+Texto. Obrigatório. Data civil YYYY-MM-DD.
+
+#### `amount`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+#### `kind`
+
+Um de: deposit, spend. Obrigatório. Direção do movimento.
+
+## `reserves`
+
+Lista de objeto. Obrigatório. Metas de cobertura da reserva.
+
+### `targetMonths`
+
+Número. Obrigatório. Meses de despesa essencial na meta.
+
+## `networth`
+
+Lista de objeto. Obrigatório. Ativos manuais do patrimônio.
+
+### `id`
+
+Texto. Obrigatório. Identificador estável.
+
+### `name`
+
+Texto. Obrigatório. Nome do ativo.
+
+### `kind`
+
+Um de: cash, investment, property, vehicle, other. Obrigatório. Classe do ativo informado.
+
+### `value`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `active`
+
+Booleano. Obrigatório. Ativo entra no patrimônio.
+
+## `closes`
+
+Lista de objeto. Obrigatório. Fechamentos mensais.
+
+### `month`
+
+Texto. Obrigatório. Mês YYYY-MM.
+
+### `cycle`
+
+Objeto. Obrigatório. Intervalo civil do ciclo.
+
+#### `start`
+
+Texto. Obrigatório. Data civil YYYY-MM-DD.
+
+#### `end`
+
+Texto. Obrigatório. Data civil YYYY-MM-DD.
+
+### `basis`
+
+Texto. Obrigatório. Cash, card ou all.
+
+### `planned`
+
+Número. Obrigatório. Planejado em centavos.
+
+### `actual`
+
+Número. Obrigatório. Realizado em centavos.
+
+### `variance`
+
+Número. Obrigatório. Planejado menos realizado.
+
+### `varianceBps`
+
+Número. Obrigatório. Pontos-base, ou nulo quando planned é zero.
+
+### `categories`
+
+Lista de objeto. Obrigatório. Variação por categoria.
+
+#### `category`
+
+Texto. Obrigatório. Identificador de categoria no catálogo em vigor.
+
+#### `planned`
+
+Número. Obrigatório. Planejado em centavos.
+
+#### `actual`
+
+Número. Obrigatório. Realizado em centavos.
+
+#### `variance`
+
+Número. Obrigatório. Planejado menos realizado.
+
+### `openCommitments`
+
+Número. Obrigatório. Comprometido ainda aberto em centavos.
+
+### `warnings`
+
+Lista de objeto. Obrigatório. Avisos do fechamento.
+
+#### `code`
+
+Texto. Obrigatório. Código do aviso, por exemplo month_open.
+
+### `closedAt`
+
+Texto. Opcional. Instante ISO-8601.
+
+## `rollovers`
+
+Lista de objeto. Obrigatório. Envelopes de rollover.
+
+### `category`
+
+Texto. Obrigatório. Identificador de categoria no catálogo em vigor.
+
+### `mode`
+
+Um de: none, surplus, full. Obrigatório. Modo do envelope.
+
+### `baseCeiling`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `cap`
+
+Número. Opcional. Centavos, inteiro não negativo.
+
+### `startMonth`
+
+Texto. Obrigatório. Mês YYYY-MM.
+
+### `history`
+
+Lista de objeto. Obrigatório. Meses da janela.
+
+#### `month`
+
+Texto. Obrigatório. Mês YYYY-MM.
+
+#### `spent`
+
+Número. Obrigatório. Gasto de caixa no mês.
+
+#### `committed`
+
+Número. Obrigatório. Comprometido até o fim do ciclo.
+
+## `debtPlans`
+
+Lista de objeto. Obrigatório. Dívidas do plano de quitação.
+
+### `id`
+
+Texto. Obrigatório. Identificador estável.
+
+### `name`
+
+Texto. Obrigatório. Nome da dívida.
+
+### `balance`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `monthlyRateBps`
+
+Número. Obrigatório. Taxa mensal em pontos-base.
+
+### `minimumPayment`
+
+Número. Obrigatório. Centavos, inteiro não negativo.
+
+## `categories`
+
+Lista de objeto. Obrigatório. Catálogo em vigor.
+
+### `value`
+
+Texto. Obrigatório. Identificador de categoria no catálogo em vigor.
+
+### `flow`
+
+Lista de um de: income, expense. Obrigatório. Fluxos em que a categoria aparece.
+
+### `group`
+
+Um de: debt. Opcional. Grupo opcional.
+
+### `builtin`
+
+Booleano. Obrigatório. Categoria embutida do catálogo.
+
