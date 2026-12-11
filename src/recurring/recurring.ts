@@ -15,6 +15,7 @@ export interface Recurring {
 	accountId: string;
 	cardId?: string;
 	active: boolean;
+	removedAt?: string;
 	statusByMonth: Record<string, 'scheduled' | 'paid'>;
 	paymentsByMonth?: Record<string, string>;
 	paidOnByMonth?: Record<string, string>;
