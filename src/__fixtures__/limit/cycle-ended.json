@@ -1,0 +1,270 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "cycle-ended",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"1000000",
+			"--date",
+			"2026-12-05",
+			"--description",
+			"Salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"income",
+			"--name",
+			"Salary",
+			"--amount",
+			"1000000",
+			"--day",
+			"5",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"salario"
+		],
+		[
+			"post",
+			"--type",
+			"income",
+			"--amount",
+			"300000",
+			"--date",
+			"2026-12-20",
+			"--description",
+			"Bonus salary",
+			"--category",
+			"salario",
+			"--account",
+			"$checking"
+		],
+		[
+			"post",
+			"--type",
+			"expense",
+			"--amount",
+			"200000",
+			"--date",
+			"2026-12-10",
+			"--description",
+			"Market",
+			"--category",
+			"mercado",
+			"--account",
+			"$checking"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [
+			{
+				"id": "txn_1",
+				"date": "2026-12-05",
+				"description": "Salary",
+				"type": "income",
+				"amount": 1000000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "txn_2",
+				"date": "2026-12-10",
+				"description": "Market",
+				"type": "expense",
+				"amount": 200000,
+				"category": "mercado",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			},
+			{
+				"id": "txn_3",
+				"date": "2026-12-20",
+				"description": "Bonus salary",
+				"type": "income",
+				"amount": 300000,
+				"category": "salario",
+				"accountId": "acc_1",
+				"destinationAccountId": null,
+				"cardId": null,
+				"invoiceReference": null,
+				"createdAt": "2026-01-01T00:00:02.000Z"
+			}
+		],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Salary",
+				"category": "salario",
+				"type": "income",
+				"expectedAmount": 1000000,
+				"dueDay": 5,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-19",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-19",
+				"cycle 2026-12-05 2026-12-19 1",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 0",
+				"spent 200000",
+				"remaining 500000",
+				"daily-limit 500000"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-19",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2026-12-19",
+					"daysRemaining": 1,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 0,
+				"spent": 200000,
+				"spentCash": 200000,
+				"spentCard": 0,
+				"remaining": 500000,
+				"dailyLimit": 500000,
+				"debts": {
+					"total": 0,
+					"ceiling": 200000,
+					"excess": 0
+				},
+				"reserve": {
+					"contributed": 0,
+					"ceiling": 100000,
+					"excess": 0
+				},
+				"netRemaining": 500000,
+				"dailyLimitNet": 500000,
+				"warnings": []
+			}
+		},
+		{
+			"month": "2026-12",
+			"date": "2026-12-25",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-25",
+				"cycle 2026-12-05 2026-12-19 0",
+				"income 1000000 actual",
+				"general 70 700000",
+				"committed 0",
+				"spent 200000",
+				"remaining 500000",
+				"daily-limit 0",
+				"warning cycle_ended"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-25",
+				"cycle": {
+					"start": "2026-12-05",
+					"end": "2026-12-19",
+					"daysRemaining": 0,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 1000000,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 700000
+				},
+				"basis": "cash+card",
+				"committed": 0,
+				"spent": 200000,
+				"spentCash": 200000,
+				"spentCard": 0,
+				"remaining": 500000,
+				"dailyLimit": 0,
+				"debts": {
+					"total": 0,
+					"ceiling": 200000,
+					"excess": 0
+				},
+				"reserve": {
+					"contributed": 0,
+					"ceiling": 100000,
+					"excess": 0
+				},
+				"netRemaining": 500000,
+				"dailyLimitNet": 0,
+				"warnings": [
+					"cycle_ended"
+				]
+			}
+		}
+	]
+}

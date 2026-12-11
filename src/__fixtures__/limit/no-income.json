@@ -1,0 +1,170 @@
+{
+	"cli": {
+		"package": "financeiro-cli",
+		"version": "0.4.3",
+		"commit": "09a5447"
+	},
+	"capturedAt": "2026-12-10",
+	"scenario": "no-income",
+	"steps": [
+		[
+			"account",
+			"open",
+			"--type",
+			"checking",
+			"--name",
+			"Checking",
+			"--balance",
+			"0"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"expense",
+			"--name",
+			"Loan",
+			"--amount",
+			"120000",
+			"--day",
+			"15",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"divida"
+		],
+		[
+			"recurring",
+			"add",
+			"--type",
+			"expense",
+			"--name",
+			"Rent",
+			"--amount",
+			"80000",
+			"--day",
+			"20",
+			"--start",
+			"2020-01-01",
+			"--account",
+			"$checking",
+			"--category",
+			"moradia"
+		]
+	],
+	"dump": {
+		"accounts": [
+			{
+				"id": "acc_1",
+				"type": "checking",
+				"name": "Checking",
+				"description": "",
+				"openingBalance": 0,
+				"active": 1,
+				"category": null,
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			}
+		],
+		"transactions": [],
+		"recurrings": [
+			{
+				"id": "rec_1",
+				"name": "Loan",
+				"category": "divida",
+				"type": "expense",
+				"expectedAmount": 120000,
+				"dueDay": 15,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:00.000Z"
+			},
+			{
+				"id": "rec_2",
+				"name": "Rent",
+				"category": "moradia",
+				"type": "expense",
+				"expectedAmount": 80000,
+				"dueDay": 20,
+				"startsOn": "2020-01-01",
+				"endsOn": null,
+				"accountId": "acc_1",
+				"cardId": null,
+				"active": 1,
+				"statusByMonth": "{}",
+				"paymentsByMonth": "{}",
+				"createdAt": "2026-01-01T00:00:01.000Z"
+			}
+		],
+		"forecasts": [],
+		"cards": []
+	},
+	"queries": [
+		{
+			"month": "2026-12",
+			"date": "2026-12-15",
+			"lines": [
+				"month 2026-12",
+				"asOf 2026-12-15",
+				"cycle 2026-12-01 2026-12-31 17",
+				"income 0 actual",
+				"general 70 0",
+				"committed 80000",
+				"spent 0",
+				"remaining -80000",
+				"daily-limit 0",
+				"warning no_income",
+				"warning negative_remaining",
+				"warning no_next_income"
+			],
+			"data": {
+				"month": "2026-12",
+				"asOf": "2026-12-15",
+				"cycle": {
+					"start": "2026-12-01",
+					"end": "2026-12-31",
+					"daysRemaining": 17,
+					"includesToday": true
+				},
+				"income": {
+					"amount": 0,
+					"source": "actual"
+				},
+				"general": {
+					"percent": 70,
+					"ceiling": 0
+				},
+				"basis": "cash+card",
+				"committed": 80000,
+				"spent": 0,
+				"spentCash": 0,
+				"spentCard": 0,
+				"remaining": -80000,
+				"dailyLimit": 0,
+				"debts": {
+					"total": 120000,
+					"ceiling": 0,
+					"excess": 0
+				},
+				"reserve": {
+					"contributed": 0,
+					"ceiling": 0,
+					"excess": 0
+				},
+				"netRemaining": 0,
+				"dailyLimitNet": 0,
+				"warnings": [
+					"no_income",
+					"negative_remaining",
+					"no_next_income"
+				]
+			}
+		}
+	]
+}

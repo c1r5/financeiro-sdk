@@ -64,6 +64,10 @@ export type { BudgetSummary } from './budget/report';
 export { rolloverBalance } from './rollover/balance';
 export type { RolloverBalance, RolloverInput, RolloverMode, RolloverMonth } from './rollover/balance';
 export { sweepAmount } from './rollover/sweep';
+export { bucket, dailyLimit, excess } from './limit/daily';
+export { netLimit } from './limit/net';
+export { limitWarnings } from './limit/warnings';
+export type { LimitWarning, LimitWarningInput } from './limit/warnings';
 export {
 	CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION,
 	BASE_INVOICE_VALUE_DESCRIPTION,
