@@ -14,7 +14,8 @@ export const REQUIREMENTS = [
 	'band',
 	'budget',
 	'rollover',
-	'balance-after'
+	'balance-after',
+	'card-competence'
 ] as const;
 
 export type Requirement = (typeof REQUIREMENTS)[number];

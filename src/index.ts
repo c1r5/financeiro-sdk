@@ -86,6 +86,8 @@ export {
 	registerOngoingInstallments
 } from './card/card';
 export type { Card, Invoice, NewCard, CardSummary } from './card/card';
+export { invoiceDueInMonth } from './card/competence';
+export { cardUsage, type CardUsage } from './card/usage';
 export {
 	appliesInMonth,
 	createRecurring,
