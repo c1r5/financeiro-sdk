@@ -27,7 +27,8 @@ export const REQUIREMENTS = [
 	'reserve',
 	'categories',
 	'paid-on',
-	'recurring-edit'
+	'recurring-edit',
+	'networth'
 ] as const;
 
 export type Requirement = (typeof REQUIREMENTS)[number];

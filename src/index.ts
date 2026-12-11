@@ -43,8 +43,10 @@ export {
 export type { Category, CategoryFlow } from './categories/catalog';
 export { validateSettings } from './settings/settings';
 export type { Settings, IncomeSplit } from './settings/settings';
-export { usageState } from './indicators/state';
+export { usageState, balanceState } from './indicators/state';
 export type { HealthState } from './indicators/state';
+export { netWorth, netWorthChange } from './networth/networth';
+export type { BreakdownLine, NetWorth, NetWorthAsset } from './networth/networth';
 export { openAccount, purposeSavings, linkedSavings } from './account/account';
 export type { AccountOpening } from './account/account';
 export { advanceMonth, utcDate, weekday, daysInMonth, parts, addDays } from './calendar';

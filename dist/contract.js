@@ -26,7 +26,8 @@ export const REQUIREMENTS = [
     'reserve',
     'categories',
     'paid-on',
-    'recurring-edit'
+    'recurring-edit',
+    'networth'
 ];
 export function conformance(covered) {
     const seen = new Set(covered);
