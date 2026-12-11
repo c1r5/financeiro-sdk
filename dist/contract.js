@@ -14,7 +14,8 @@ export const REQUIREMENTS = [
     'budget',
     'rollover',
     'balance-after',
-    'card-competence'
+    'card-competence',
+    'card-installment'
 ];
 export function conformance(covered) {
     const seen = new Set(covered);
