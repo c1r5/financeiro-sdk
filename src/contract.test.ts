@@ -25,7 +25,8 @@ test('o contrato declara exigências sem repetição', () => {
 		'reserve',
 		'categories',
 		'paid-on',
-		'recurring-edit'
+		'recurring-edit',
+		'networth'
 	]);
 });
 
@@ -40,7 +41,7 @@ test('a cobertura total devolve conformidade', () => {
 test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
 	expect(conformance(['ledger', 'ledger', 'next'])).toEqual({
 		ok: false,
-		missing: ['calendar', 'errors', 'cycle', 'band', 'budget', 'rollover', 'balance-after', 'card-competence', 'card-installment', 'recurring-occurrence', 'forecast', 'projection', 'debt-plan', 'limit', 'week', 'fund', 'reserve', 'categories', 'paid-on', 'recurring-edit']
+		missing: ['calendar', 'errors', 'cycle', 'band', 'budget', 'rollover', 'balance-after', 'card-competence', 'card-installment', 'recurring-occurrence', 'forecast', 'projection', 'debt-plan', 'limit', 'week', 'fund', 'reserve', 'categories', 'paid-on', 'recurring-edit', 'networth']
 	});
 	expect(
 		conformance([
@@ -65,6 +66,7 @@ test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
 			'categories',
 			'paid-on',
 			'recurring-edit',
+			'networth',
 			'next'
 		])
 	).toEqual({

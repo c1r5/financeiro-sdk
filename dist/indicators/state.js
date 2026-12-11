@@ -5,4 +5,12 @@ export function usageState(usedPercent) {
         return 'yellow';
     return 'green';
 }
+/** Verde acima da margem, amarelo do zero até a margem, vermelho abaixo de zero. */
+export function balanceState(net, margin) {
+    if (net < 0)
+        return 'red';
+    if (net <= margin)
+        return 'yellow';
+    return 'green';
+}
 //# sourceMappingURL=state.js.map
