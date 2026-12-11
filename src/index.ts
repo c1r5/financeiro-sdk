@@ -118,6 +118,7 @@ export {
 	linkUniquePayments
 } from './recurring/recurring';
 export type { Recurring } from './recurring/recurring';
+export { editRecurring, removeRecurring } from './recurring/edit';
 export {
 	occursInMonth,
 	applyToSeries,
