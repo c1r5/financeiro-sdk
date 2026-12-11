@@ -13,6 +13,8 @@ export interface Recurring {
     active: boolean;
     statusByMonth: Record<string, 'scheduled' | 'paid'>;
     paymentsByMonth?: Record<string, string>;
+    paidOnByMonth?: Record<string, string>;
+    paidAmountByMonth?: Record<string, number>;
     createdAt: string;
 }
 export declare function createRecurring(input: {
@@ -29,7 +31,7 @@ export declare function createRecurring(input: {
     cardId?: string;
 }): Recurring;
 export declare function statusInMonth(recurring: Recurring, monthRef: string): 'scheduled' | 'paid';
-export declare function markPaid(recurring: Recurring, monthRef: string, transactionId: string): Recurring;
+export declare function markPaid(recurring: Recurring, monthRef: string, transactionId: string, paidOn: string, amount: number, today: string): Recurring;
 export declare function markScheduled(recurring: Recurring, monthRef: string): Recurring;
 export { dayExistsInMonth, occurrenceDate, appliesInMonth } from './occurrence';
 export declare function pendingInMonth(recurrings: Recurring[], monthRef: string): Recurring[];

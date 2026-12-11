@@ -10,6 +10,8 @@ export interface Forecast {
     endsOn?: string;
     statusByDay?: Record<string, 'paid'>;
     paymentsByDay?: Record<string, string>;
+    paidOnByDay?: Record<string, string>;
+    paidAmountByDay?: Record<string, number>;
     amountsByDay?: Record<string, number>;
     excludedDates?: string[];
     date: string;
@@ -29,6 +31,6 @@ export declare function occursInMonth(forecast: Forecast, monthRef: string): boo
 export declare function excludeOccurrence(forecast: Forecast, date: string): Forecast;
 export declare function setDayAmount(forecast: Forecast, date: string, amount: number): Forecast;
 export declare function applyToSeries(original: Forecast, edited: Forecast): Forecast;
-export declare function markDayPaid(forecast: Forecast, date: string, transactionId: string): Forecast;
+export declare function markDayPaid(forecast: Forecast, date: string, transactionId: string, paidOn: string, amount: number, today: string): Forecast;
 export declare function revertDay(forecast: Forecast, date: string): Forecast;
 export declare function unlinkForecastPayment(forecasts: Forecast[], transactionId: string): Forecast[];

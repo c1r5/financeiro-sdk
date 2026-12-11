@@ -226,7 +226,7 @@ describe('o dedupe de pagamento vinculado', () => {
 
 	test('a recorrência paga sai do gasto genérico e volta pelo valor real, uma vez', () => {
 		const payment = entry({ id: 'txn_payment', date: '2026-12-10', amount: 190_000, category: 'housing' });
-		const paid = markPaid(rent, '2026-12', payment.id);
+		const paid = markPaid(rent, '2026-12', payment.id, payment.date, payment.amount, '2026-12-15');
 		const realized = collectRealized(input({ recurrings: [paid], transactions: [payment] }));
 		expect(realized.total).toBe(190_000);
 		expect(realized.expenses.map((item) => item.id)).toEqual(['txn_payment']);
@@ -241,7 +241,7 @@ describe('o dedupe de pagamento vinculado', () => {
 	});
 
 	test('paga sem lançamento vinculado marca `missingPayment` e conta o esperado', () => {
-		const orphan = markPaid(rent, '2026-12', 'txn_gone');
+		const orphan = markPaid(rent, '2026-12', 'txn_gone', '2026-12-20', 200_000, '2026-12-20');
 		const realized = collectRealized(input({ recurrings: [orphan] }));
 		expect(realized.missingPayment).toBe(true);
 		expect(realized.total).toBe(200_000);
@@ -307,7 +307,7 @@ describe('a previsão', () => {
 		};
 		const adjusted = setDayAmount(lunch, '2026-12-07', 6000);
 		const payment = entry({ id: 'txn_lunch', date: '2026-12-07', amount: 6000, category: 'food' });
-		const paid = markDayPaid(adjusted, '2026-12-07', payment.id);
+		const paid = markDayPaid(adjusted, '2026-12-07', payment.id, payment.date, payment.amount, '2026-12-15');
 		const realized = collectRealized(input({ forecasts: [paid], transactions: [payment] }));
 		expect(realized.total).toBe(6000);
 		expect(realized.expenses.map((item) => item.id)).toEqual(['txn_lunch']);
@@ -324,7 +324,7 @@ describe('a previsão', () => {
 			weekdays: [1],
 			category: 'food'
 		};
-		const paid = markDayPaid(lunch, '2026-12-07', 'txn_gone');
+		const paid = markDayPaid(lunch, '2026-12-07', 'txn_gone', '2026-12-07', 3000, '2026-12-15');
 		const realized = collectRealized(input({ forecasts: [paid] }));
 		expect(realized.missingPayment).toBe(false);
 		expect(realized.total).toBe(3000);
@@ -382,7 +382,7 @@ describe('a interação dos quatro casos', () => {
 		];
 		const band = input({
 			transactions,
-			recurrings: [rent, markPaid(internet, '2026-12', internetPayment.id)],
+			recurrings: [rent, markPaid(internet, '2026-12', internetPayment.id, internetPayment.date, internetPayment.amount, '2026-12-15')],
 			forecasts: [gym],
 			cards: [VISA]
 		});

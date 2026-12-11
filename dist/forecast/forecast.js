@@ -1,6 +1,8 @@
 import { daysInMonth, parts } from '../calendar';
 import { isExcluded, withinWindow } from '../occurrence/window';
 import { matchesWeekdays } from '../occurrence/weekday';
+import { Money } from '../ledger/domain/money';
+import { paidOnDate } from '../occurrence/paid-on';
 export function amountOnDay(forecast, date) {
     if (forecast.frequency !== 'daily')
         return forecast.amount;
@@ -81,19 +83,26 @@ export function applyToSeries(original, edited) {
     delete series.amountsByDay;
     return series;
 }
-export function markDayPaid(forecast, date, transactionId) {
+export function markDayPaid(forecast, date, transactionId, paidOn, amount, today) {
+    const on = paidOnDate(paidOn, today, forecast.date);
     return {
         ...forecast,
         statusByDay: { ...forecast.statusByDay, [date]: 'paid' },
-        paymentsByDay: { ...forecast.paymentsByDay, [date]: transactionId }
+        paymentsByDay: { ...forecast.paymentsByDay, [date]: transactionId },
+        paidOnByDay: { ...forecast.paidOnByDay, [date]: on },
+        paidAmountByDay: { ...forecast.paidAmountByDay, [date]: Money.from(amount).value }
     };
 }
 export function revertDay(forecast, date) {
     const statusByDay = { ...forecast.statusByDay };
     const paymentsByDay = { ...forecast.paymentsByDay };
+    const paidOnByDay = { ...forecast.paidOnByDay };
+    const paidAmountByDay = { ...forecast.paidAmountByDay };
     delete statusByDay[date];
     delete paymentsByDay[date];
-    return { ...forecast, statusByDay, paymentsByDay };
+    delete paidOnByDay[date];
+    delete paidAmountByDay[date];
+    return { ...forecast, statusByDay, paymentsByDay, paidOnByDay, paidAmountByDay };
 }
 export function unlinkForecastPayment(forecasts, transactionId) {
     let changed = false;

@@ -265,7 +265,10 @@ test('a projeção gasta o caixa, a fatura no vencimento e a margem antes do rat
 			accountId: 'cc'
 		}),
 		'2026-03',
-		'ontem'
+		'ontem',
+		'2026-03-08',
+		2000,
+		'2026-03-09'
 	);
 	expect(
 		averageDailyOneOffSpend({

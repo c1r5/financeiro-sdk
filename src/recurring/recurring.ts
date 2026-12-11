@@ -1,5 +1,6 @@
 import { Money } from '../ledger/domain/money';
 import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
+import { paidOnDate } from '../occurrence/paid-on';
 import { appliesInMonth } from './occurrence';
 
 export interface Recurring {
@@ -16,6 +17,8 @@ export interface Recurring {
 	active: boolean;
 	statusByMonth: Record<string, 'scheduled' | 'paid'>;
 	paymentsByMonth?: Record<string, string>;
+	paidOnByMonth?: Record<string, string>;
+	paidAmountByMonth?: Record<string, number>;
 	createdAt: string;
 }
 
@@ -57,12 +60,18 @@ export function statusInMonth(recurring: Recurring, monthRef: string): 'schedule
 export function markPaid(
 	recurring: Recurring,
 	monthRef: string,
-	transactionId: string
+	transactionId: string,
+	paidOn: string,
+	amount: number,
+	today: string
 ): Recurring {
+	const on = paidOnDate(paidOn, today, recurring.startsOn);
 	return {
 		...recurring,
 		statusByMonth: { ...recurring.statusByMonth, [monthRef]: 'paid' },
-		paymentsByMonth: { ...recurring.paymentsByMonth, [monthRef]: transactionId }
+		paymentsByMonth: { ...recurring.paymentsByMonth, [monthRef]: transactionId },
+		paidOnByMonth: { ...recurring.paidOnByMonth, [monthRef]: on },
+		paidAmountByMonth: { ...recurring.paidAmountByMonth, [monthRef]: Money.from(amount).value }
 	};
 }
 
@@ -71,7 +80,11 @@ export function markScheduled(recurring: Recurring, monthRef: string): Recurring
 	delete statusByMonth[monthRef];
 	const paymentsByMonth = { ...recurring.paymentsByMonth };
 	delete paymentsByMonth[monthRef];
-	return { ...recurring, statusByMonth, paymentsByMonth };
+	const paidOnByMonth = { ...recurring.paidOnByMonth };
+	delete paidOnByMonth[monthRef];
+	const paidAmountByMonth = { ...recurring.paidAmountByMonth };
+	delete paidAmountByMonth[monthRef];
+	return { ...recurring, statusByMonth, paymentsByMonth, paidOnByMonth, paidAmountByMonth };
 }
 
 export { dayExistsInMonth, occurrenceDate, appliesInMonth } from './occurrence';
