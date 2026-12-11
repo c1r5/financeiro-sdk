@@ -19,7 +19,8 @@ export const REQUIREMENTS = [
 	'card-installment',
 	'recurring-occurrence',
 	'forecast',
-	'projection'
+	'projection',
+	'debt-plan'
 ] as const;
 
 export type Requirement = (typeof REQUIREMENTS)[number];
