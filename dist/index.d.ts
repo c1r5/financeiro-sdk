@@ -53,7 +53,7 @@ export type { Card, Invoice, NewCard, CardSummary } from './card/card';
 export { invoiceDueInMonth } from './card/competence';
 export { cardUsage, type CardUsage } from './card/usage';
 export { installmentImpact } from './card/installment';
-export { appliesInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';
+export { appliesInMonth, dayExistsInMonth, createRecurring, occurrenceDate, unlinkPayment, pendingInMonth, markPaid, markScheduled, statusInMonth, linkUniquePayments } from './recurring/recurring';
 export type { Recurring } from './recurring/recurring';
 export { occursInMonth, applyToSeries, countsInProjection, setDayAmount, unlinkForecastPayment, excludeOccurrence, markDayPaid, occursOnDay, revertDay, statusOnDay, amountOnDay } from './forecast/forecast';
 export type { Frequency, Forecast } from './forecast/forecast';
