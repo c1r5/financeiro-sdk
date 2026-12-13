@@ -31,6 +31,10 @@ function memoryStorage(): Storage {
 			if (index >= 0) accounts[index] = account;
 			else accounts.push(account);
 		},
+		deleteAccount: async (id: string) => {
+			const index = accounts.findIndex((row) => row.id === id);
+			if (index >= 0) accounts.splice(index, 1);
+		},
 		listTransactions: async () => [],
 		insertTransaction: async () => {},
 		deleteTransaction: async () => {}
