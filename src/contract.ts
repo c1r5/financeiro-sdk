@@ -31,7 +31,8 @@ export const REQUIREMENTS = [
 	'networth',
 	'runway',
 	'close',
-	'document'
+	'document',
+	'storage'
 ] as const;
 
 export type Requirement = (typeof REQUIREMENTS)[number];
