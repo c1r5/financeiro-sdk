@@ -51,4 +51,6 @@ export { DOCUMENT_VERSION, DOCUMENT_KEYS, DOCUMENT_SCHEMA, emptyDocument, render
 export { migrateDocument } from './document/migrate';
 export { readDocument } from './document/read';
 export { writeDocument, serializeDocument } from './document/write';
+export { exportDocument } from './document/export';
+export { importDocument } from './document/import';
 //# sourceMappingURL=index.js.map

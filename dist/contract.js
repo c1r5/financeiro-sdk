@@ -30,7 +30,8 @@ export const REQUIREMENTS = [
     'networth',
     'runway',
     'close',
-    'document'
+    'document',
+    'storage'
 ];
 export function conformance(covered) {
     const seen = new Set(covered);
