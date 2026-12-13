@@ -1,7 +1,19 @@
-import type { Collection, KeyedCollection, ListStore, Storage } from '../ports';
+import type { Storage } from '../ports';
 import type { SqliteDriver } from './driver';
+import {
+	sqliteBudgets,
+	sqliteCards,
+	sqliteCategories,
+	sqliteCloses,
+	sqliteDebtPlans,
+	sqliteForecasts,
+	sqliteFunds,
+	sqliteNetWorth,
+	sqliteRecurrings,
+	sqliteReserves,
+	sqliteRollovers
+} from './aggregates';
 import { sqliteIdempotency, sqliteLedger, sqliteSettings } from './core';
-import { StorageError } from './schema';
 
 /**
  * Monta a porta `Storage` sobre o driver já migrado. A transação da porta é
@@ -14,17 +26,17 @@ export function createStorage(db: SqliteDriver): Storage {
 	const storage: Storage = {
 		ledger: sqliteLedger(db),
 		settings: sqliteSettings(db),
-		cards: missingCollection('cards'),
-		recurrings: missingCollection('recurrings'),
-		forecasts: missingCollection('forecasts'),
-		budgets: missingKeyed('budgets'),
-		funds: missingCollection('funds'),
-		reserves: missingList('reserves'),
-		networth: missingCollection('networth'),
-		closes: missingKeyed('closes'),
-		rollovers: missingKeyed('rollovers'),
-		debtPlans: missingCollection('debtPlans'),
-		categories: missingList('categories'),
+		cards: sqliteCards(db),
+		recurrings: sqliteRecurrings(db),
+		forecasts: sqliteForecasts(db),
+		budgets: sqliteBudgets(db),
+		funds: sqliteFunds(db),
+		reserves: sqliteReserves(db),
+		networth: sqliteNetWorth(db),
+		closes: sqliteCloses(db),
+		rollovers: sqliteRollovers(db),
+		debtPlans: sqliteDebtPlans(db),
+		categories: sqliteCategories(db),
 		idempotency: sqliteIdempotency(db),
 		transaction: async (work) => {
 			if (depth > 0) return work(storage);
@@ -46,33 +58,4 @@ export function createStorage(db: SqliteDriver): Storage {
 		}
 	};
 	return storage;
-}
-
-function unavailable(aggregate: string): never {
-	throw new StorageError('storage_not_implemented', aggregate);
-}
-
-function missingCollection<T extends { id: string }>(name: string): Collection<T> {
-	return {
-		list: async () => unavailable(name),
-		find: async () => unavailable(name),
-		save: async () => unavailable(name),
-		remove: async () => unavailable(name)
-	};
-}
-
-function missingKeyed<T>(name: string): KeyedCollection<T> {
-	return {
-		list: async () => unavailable(name),
-		find: async () => unavailable(name),
-		save: async () => unavailable(name),
-		remove: async () => unavailable(name)
-	};
-}
-
-function missingList<T>(name: string): ListStore<T> {
-	return {
-		read: async () => unavailable(name),
-		save: async () => unavailable(name)
-	};
 }
