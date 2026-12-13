@@ -219,3 +219,16 @@ export type {
 export { migrateDocument } from './document/migrate';
 export { readDocument } from './document/read';
 export { writeDocument, serializeDocument } from './document/write';
+export { exportDocument } from './document/export';
+export { importDocument } from './document/import';
+export type {
+	Collection,
+	KeyedCollection,
+	ListStore,
+	SingletonStore,
+	IdempotencyRecord,
+	IdempotencyStore,
+	SchemaMigration,
+	Storage,
+	StorageStrategy
+} from './storage/ports';
