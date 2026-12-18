@@ -131,7 +131,8 @@ test('a estratégia abre o storage e cada agregado faz ida e volta', async () =>
 	await storage.settings.save({
 		currency: 'BRL',
 		split: { general: 70, debts: 20, reserve: 10 },
-		safetyMargin: 10000
+		safetyMargin: 10000,
+		installments: 'block'
 	});
 	expect((await storage.settings.read())?.split.reserve).toBe(10);
 
