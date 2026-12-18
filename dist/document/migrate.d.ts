@@ -1,12 +1,13 @@
 import type { IdGenerator } from '../ledger/ports/id-generator';
-import { type DocumentV21 } from './schema';
+import { type DocumentV22 } from './schema';
 /**
- * Sobe o documento até a v21. Os passos 1 a 18 copiam a escada de
+ * Sobe o documento até a v22. Os passos 1 a 18 copiam a escada de
  * `controle-financeiro/frontend/src/lib/services/storage.service.ts` (linhas 41-417).
  * A v19 troca as chaves e os enumeradores para o inglês do SDK. A v20
  * acrescenta `settings.installments`, `forecasts[].accountId` e
- * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`.
+ * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`. A v22
+ * acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`.
  *
  * IDs novos (v1 e v17) saem do `IdGenerator` no lugar de `gerarId()`.
  */
-export declare function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV21;
+export declare function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV22;
