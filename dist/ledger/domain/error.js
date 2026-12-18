@@ -10,7 +10,8 @@ export const DOMAIN_ERROR_CODES = [
     'unknown_category',
     'invalid_category',
     'category_in_use',
-    'invalid_civil_date'
+    'invalid_civil_date',
+    'recurring_has_payments'
 ];
 export class DomainError extends Error {
     code;
