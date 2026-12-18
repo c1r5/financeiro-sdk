@@ -244,9 +244,38 @@ const v19 = {
 	]
 };
 
+test('v21 sobe para v22 preservando reserveAccountId e sweeps do rollover', () => {
+	const v21 = {
+		...emptyDocument(),
+		version: 21,
+		rollovers: [
+			{
+				category: 'groceries',
+				mode: 'surplus',
+				baseCeiling: 60000,
+				reserveAccountId: 'acc_2',
+				startMonth: '2026-11',
+				history: [{ month: '2026-11', spent: 50000, committed: 0 }],
+				sweeps: [{ month: '2026-12', amount: 13000, transactionId: 'txn_1' }]
+			}
+		]
+	};
+	const migrated = migrateDocument(v21, sequentialIds());
+	expect(migrated.version).toBe(22);
+	expect(migrated.rollovers[0]).toEqual({
+		category: 'groceries',
+		mode: 'surplus',
+		baseCeiling: 60000,
+		reserveAccountId: 'acc_2',
+		startMonth: '2026-11',
+		history: [{ month: '2026-11', spent: 50000, committed: 0 }],
+		sweeps: [{ month: '2026-12', amount: 13000, transactionId: 'txn_1' }]
+	});
+});
+
 test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte', async () => {
 	const fromV1 = migrateDocument(v1, sequentialIds());
-	expect(fromV1.version).toBe(21);
+	expect(fromV1.version).toBe(22);
 	expect(fromV1.settings.split).toEqual({ general: 70, debts: 20, reserve: 10 });
 	expect(fromV1.settings.safetyMargin).toBe(10000);
 	expect(fromV1.settings.installments).toBe('block');
@@ -258,7 +287,7 @@ test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte', async
 	expect('historicoSimulacoes' in fromV1).toBe(false);
 
 	const fromV18 = migrateDocument(v18, sequentialIds());
-	expect(fromV18.version).toBe(21);
+	expect(fromV18.version).toBe(22);
 	expect(fromV18.forecasts).toEqual([
 		{
 			id: 'fc-1',
@@ -280,18 +309,18 @@ test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte', async
 	expect(serializeDocument(fromV18).includes('"forecasts"')).toBe(true);
 
 	const fromV19 = migrateDocument(v19, sequentialIds());
-	expect(fromV19.version).toBe(21);
+	expect(fromV19.version).toBe(22);
 	expect(fromV19.settings.installments).toBe('block');
 	expect(fromV19.forecasts[0]?.frequency).toBe('monthly');
 
 	for (const source of [v1, v18, v19]) {
 		const { first, second, version } = await roundTrip(source, sequentialIds());
-		expect(version).toBe(21);
+		expect(version).toBe(22);
 		expect(first).toBe(second);
 		expect(first.includes('historicoSimulacoes')).toBe(false);
 		const parsed = JSON.parse(first) as { version: number };
 		expect(Object.keys(parsed)).toEqual([...DOCUMENT_KEYS]);
 	}
 
-	expect(readFileSync(join(import.meta.dir, '../../docs/document-v21.md'), 'utf8')).toBe(renderDocumentMarkdown());
+	expect(readFileSync(join(import.meta.dir, '../../docs/document-v22.md'), 'utf8')).toBe(renderDocumentMarkdown());
 });

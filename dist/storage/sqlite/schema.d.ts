@@ -5,7 +5,7 @@ import type { SqliteDriver } from './driver';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export declare const SCHEMA_VERSION = 3;
+export declare const SCHEMA_VERSION = 4;
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export declare class StorageError extends Error {
     readonly code: string;

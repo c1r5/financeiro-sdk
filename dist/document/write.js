@@ -1,5 +1,5 @@
 import { DOCUMENT_SCHEMA } from './schema';
-/** Grava o documento v21 com a ordem de chave do esquema, sem espaço extra. */
+/** Grava o documento v22 com a ordem de chave do esquema, sem espaço extra. */
 export async function writeDocument(store, document) {
     await store.write(serializeDocument(document));
 }

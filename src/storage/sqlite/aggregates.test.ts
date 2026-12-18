@@ -122,8 +122,10 @@ const rollover: StoredRollover = {
 	mode: 'surplus',
 	baseCeiling: 90000,
 	cap: 45000,
+	reserveAccountId: 'acc_reserve',
 	startMonth: '2026-09',
-	history: [{ month: '2026-09', spent: 80000, committed: 5000 }]
+	history: [{ month: '2026-09', spent: 80000, committed: 5000 }],
+	sweeps: [{ month: '2026-10', amount: 13000, transactionId: 'txn_sweep' }]
 };
 
 const debt: PlannedDebt = {
@@ -215,6 +217,11 @@ test('o upsert substitui o registro anterior sem duplicar', async () => {
 	await storage.rollovers.save({ ...rollover, mode: 'full', cap: undefined });
 	expect((await storage.rollovers.find('groceries'))?.mode).toBe('full');
 	expect((await storage.rollovers.find('groceries'))?.cap).toBeUndefined();
+
+	await storage.rollovers.save({ ...rollover, sweeps: undefined, reserveAccountId: undefined });
+	const cleared = await storage.rollovers.find('groceries');
+	expect(cleared?.sweeps).toBeUndefined();
+	expect(cleared?.reserveAccountId).toBeUndefined();
 
 	await storage.reserves.save(reserves);
 	await storage.reserves.save([{ targetMonths: 3 }]);

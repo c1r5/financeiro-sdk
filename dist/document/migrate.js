@@ -23,11 +23,12 @@ const CATEGORY_FROM_LEGACY = {
     'cartao-credito': 'credit-card'
 };
 /**
- * Sobe o documento até a v21. Os passos 1 a 18 copiam a escada de
+ * Sobe o documento até a v22. Os passos 1 a 18 copiam a escada de
  * `controle-financeiro/frontend/src/lib/services/storage.service.ts` (linhas 41-417).
  * A v19 troca as chaves e os enumeradores para o inglês do SDK. A v20
  * acrescenta `settings.installments`, `forecasts[].accountId` e
- * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`.
+ * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`. A v22
+ * acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`.
  *
  * IDs novos (v1 e v17) saem do `IdGenerator` no lugar de `gerarId()`.
  */
@@ -103,18 +104,21 @@ export function migrateDocument(raw, ids) {
         versao = 18;
     }
     if (versao === 18) {
-        return migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)));
+        return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))));
     }
     if (versao === 19) {
-        return migrarV20ParaV21(migrarV19ParaV20(dados));
+        return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(dados)));
     }
     if (versao === 20) {
-        return migrarV20ParaV21(dados);
+        return migrarV21ParaV22(migrarV20ParaV21(dados));
+    }
+    if (versao === 21) {
+        return migrarV21ParaV22(dados);
     }
     if (versao === DOCUMENT_VERSION) {
         return asDocument(dados);
     }
-    return migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)));
+    return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))));
 }
 function versionOf(dados) {
     const value = dados.versao ?? dados.version;
@@ -466,9 +470,21 @@ function migrarV20ParaV21(dados) {
     return {
         ...base,
         ...dados,
+        version: 21,
+        settings: mapSettings(dados.settings),
+        rollovers: asLooseArray(dados.rollovers).map(mapRollover),
+        categories: asLooseArray(dados.categories).map(mapCategoryRow)
+    };
+}
+/** A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. */
+function migrarV21ParaV22(dados) {
+    const base = emptyDocument();
+    return {
+        ...base,
+        ...dados,
         version: DOCUMENT_VERSION,
         settings: mapSettings(dados.settings),
-        categories: asLooseArray(dados.categories).map(mapCategoryRow)
+        rollovers: asLooseArray(dados.rollovers).map(mapRollover)
     };
 }
 function asDocument(dados) {
@@ -479,7 +495,7 @@ function asDocument(dados) {
             version: DOCUMENT_VERSION
         };
     }
-    return migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)));
+    return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))));
 }
 function mapSettings(raw) {
     const fallback = emptyDocument().settings;
@@ -723,6 +739,21 @@ function mapRollover(raw) {
     };
     if (typeof raw.cap === 'number')
         stored.cap = raw.cap;
+    if (typeof raw.reserveAccountId === 'string' && raw.reserveAccountId.length > 0) {
+        stored.reserveAccountId = raw.reserveAccountId;
+    }
+    if (Array.isArray(raw.sweeps)) {
+        stored.sweeps = asLooseArray(raw.sweeps).map((row) => {
+            const sweep = {
+                month: stringOf(row.month),
+                amount: numberOf(row.amount)
+            };
+            if (typeof row.transactionId === 'string' && row.transactionId.length > 0) {
+                sweep.transactionId = row.transactionId;
+            }
+            return sweep;
+        });
+    }
     return stored;
 }
 function mapDebtPlan(raw) {

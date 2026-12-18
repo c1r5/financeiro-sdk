@@ -71,9 +71,24 @@ export { categoryConsumption, unbudgetedCategories } from './budget/consumption'
 export type { CategoryBudget, CategoryConsumption, SpentLine } from './budget/consumption';
 export { budgetSummary, budgetText } from './budget/report';
 export type { BudgetSummary } from './budget/report';
-export { rolloverBalance } from './rollover/balance';
-export type { RolloverBalance, RolloverInput, RolloverMode, RolloverMonth } from './rollover/balance';
-export { sweepAmount } from './rollover/sweep';
+export {
+	ROLLOVER_WINDOW_MONTHS,
+	rolloverBalance,
+	rolloverEnvelope,
+	rolloverWindowStart
+} from './rollover/balance';
+export type {
+	RolloverBalance,
+	RolloverEnvelope,
+	RolloverInput,
+	RolloverMode,
+	RolloverMonth,
+	RolloverSweep,
+	RolloverWarning,
+	RolloverWindow
+} from './rollover/balance';
+export { rolloverSweepAmount, sweepAmount } from './rollover/sweep';
+export { orphanRollovers } from './rollover/orphan';
 export { fundAccrual, fundSpend, possibleDuplicate } from './fund/fund';
 export type { Fund, FundMovement } from './fund/fund';
 export { bucket, dailyLimit, excess } from './limit/daily';
@@ -210,7 +225,7 @@ export {
 } from './document/schema';
 export type {
 	DocumentKey,
-	DocumentV21,
+	DocumentV22,
 	CloseRecord,
 	ReserveTarget,
 	StoredRollover,

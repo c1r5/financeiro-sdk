@@ -3,7 +3,7 @@ import type { IdGenerator } from '../ledger/ports/id-generator';
 import {
 	DOCUMENT_VERSION,
 	emptyDocument,
-	type DocumentV21,
+	type DocumentV22,
 	type CloseRecord,
 	type NetWorthAsset,
 	type ReserveTarget,
@@ -19,7 +19,7 @@ import type { Fund, FundMovement } from '../fund/fund';
 import type { PlannedDebt } from '../debt/plan';
 import type { Category, CategoryFlow } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
-import type { RolloverMode, RolloverMonth } from '../rollover/balance';
+import type { RolloverMode, RolloverMonth, RolloverSweep } from '../rollover/balance';
 
 type Loose = Record<string, unknown>;
 
@@ -47,15 +47,16 @@ const CATEGORY_FROM_LEGACY: Record<string, string> = {
 };
 
 /**
- * Sobe o documento até a v21. Os passos 1 a 18 copiam a escada de
+ * Sobe o documento até a v22. Os passos 1 a 18 copiam a escada de
  * `controle-financeiro/frontend/src/lib/services/storage.service.ts` (linhas 41-417).
  * A v19 troca as chaves e os enumeradores para o inglês do SDK. A v20
  * acrescenta `settings.installments`, `forecasts[].accountId` e
- * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`.
+ * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`. A v22
+ * acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`.
  *
  * IDs novos (v1 e v17) saem do `IdGenerator` no lugar de `gerarId()`.
  */
-export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV21 {
+export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV22 {
 	let dados = isLoose(raw) ? { ...raw } : {};
 	let versao = versionOf(dados);
 
@@ -128,18 +129,21 @@ export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV21 {
 		versao = 18;
 	}
 	if (versao === 18) {
-		return migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)));
+		return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))));
 	}
 	if (versao === 19) {
-		return migrarV20ParaV21(migrarV19ParaV20(dados));
+		return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(dados)));
 	}
 	if (versao === 20) {
-		return migrarV20ParaV21(dados);
+		return migrarV21ParaV22(migrarV20ParaV21(dados));
+	}
+	if (versao === 21) {
+		return migrarV21ParaV22(dados);
 	}
 	if (versao === DOCUMENT_VERSION) {
 		return asDocument(dados);
 	}
-	return migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)));
+	return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))));
 }
 
 function versionOf(dados: Loose): number {
@@ -514,26 +518,39 @@ function migrarV19ParaV20(dados: Loose): Loose {
 }
 
 /** A v21 só acrescenta `categories[].label`; o que veio na v20 já cabe. */
-function migrarV20ParaV21(dados: Loose): DocumentV21 {
+function migrarV20ParaV21(dados: Loose): Loose {
+	const base = emptyDocument();
+	return {
+		...base,
+		...dados,
+		version: 21,
+		settings: mapSettings(dados.settings),
+		rollovers: asLooseArray(dados.rollovers).map(mapRollover),
+		categories: asLooseArray(dados.categories).map(mapCategoryRow)
+	};
+}
+
+/** A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. */
+function migrarV21ParaV22(dados: Loose): DocumentV22 {
 	const base = emptyDocument();
 	return {
 		...base,
 		...dados,
 		version: DOCUMENT_VERSION,
 		settings: mapSettings(dados.settings),
-		categories: asLooseArray(dados.categories).map(mapCategoryRow)
-	} as DocumentV21;
+		rollovers: asLooseArray(dados.rollovers).map(mapRollover)
+	} as DocumentV22;
 }
 
-function asDocument(dados: Loose): DocumentV21 {
+function asDocument(dados: Loose): DocumentV22 {
 	if (typeof dados.version === 'number' && dados.settings) {
 		return {
 			...emptyDocument(),
 			...dados,
 			version: DOCUMENT_VERSION
-		} as DocumentV21;
+		} as DocumentV22;
 	}
-	return migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)));
+	return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))));
 }
 
 function mapSettings(raw: unknown): Settings {
@@ -768,6 +785,21 @@ function mapRollover(raw: Loose): StoredRollover {
 		)
 	};
 	if (typeof raw.cap === 'number') stored.cap = raw.cap;
+	if (typeof raw.reserveAccountId === 'string' && raw.reserveAccountId.length > 0) {
+		stored.reserveAccountId = raw.reserveAccountId;
+	}
+	if (Array.isArray(raw.sweeps)) {
+		stored.sweeps = asLooseArray(raw.sweeps).map((row): RolloverSweep => {
+			const sweep: RolloverSweep = {
+				month: stringOf(row.month),
+				amount: numberOf(row.amount)
+			};
+			if (typeof row.transactionId === 'string' && row.transactionId.length > 0) {
+				sweep.transactionId = row.transactionId;
+			}
+			return sweep;
+		});
+	}
 	return stored;
 }
 

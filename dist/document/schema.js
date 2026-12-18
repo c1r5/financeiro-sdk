@@ -1,4 +1,4 @@
-export const DOCUMENT_VERSION = 21;
+export const DOCUMENT_VERSION = 22;
 export const DOCUMENT_KEYS = [
     'version',
     'settings',
@@ -254,13 +254,23 @@ const rolloverMonthFields = [
     { name: 'spent', schema: { kind: 'number', required: true, domain: 'gasto de caixa no mês' } },
     { name: 'committed', schema: { kind: 'number', required: true, domain: 'comprometido até o fim do ciclo' } }
 ];
+const rolloverSweepFields = [
+    { name: 'month', schema: monthRef },
+    { name: 'amount', schema: { kind: 'number', required: true, domain: 'centavos varridos, inteiro não negativo' } },
+    { name: 'transactionId', schema: optional(id) }
+];
 const rolloverFields = [
     { name: 'category', schema: categoryValue },
     { name: 'mode', schema: enumNode(['none', 'surplus', 'full'], 'modo do envelope') },
     { name: 'baseCeiling', schema: money },
     { name: 'cap', schema: optional(money) },
+    {
+        name: 'reserveAccountId',
+        schema: optional({ kind: 'string', required: false, domain: 'conta reserva destino da varredura' })
+    },
     { name: 'startMonth', schema: monthRef },
-    { name: 'history', schema: arrayNode('meses da janela', objectNode('mês do rollover', rolloverMonthFields)) }
+    { name: 'history', schema: arrayNode('meses da janela', objectNode('mês do rollover', rolloverMonthFields)) },
+    { name: 'sweeps', schema: optional(arrayNode('varreduras já feitas', objectNode('varredura', rolloverSweepFields), false)) }
 ];
 const debtPlanFields = [
     { name: 'id', schema: id },
@@ -279,7 +289,7 @@ const categoryFields = [
     { name: 'group', schema: optional(enumNode(['debt'], 'grupo opcional', false)) },
     { name: 'builtin', schema: { kind: 'boolean', required: true, domain: 'categoria embutida do catálogo' } }
 ];
-export const DOCUMENT_SCHEMA = objectNode('documento v21', [
+export const DOCUMENT_SCHEMA = objectNode('documento v22', [
     {
         name: 'version',
         schema: { kind: 'const', required: true, domain: 'versão do formato', constValue: DOCUMENT_VERSION }
@@ -325,7 +335,7 @@ export function emptyDocument() {
 }
 export function renderDocumentMarkdown() {
     const lines = [
-        '# Documento v21',
+        '# Documento v22',
         '',
         'O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.',
         '',
@@ -333,7 +343,7 @@ export function renderDocumentMarkdown() {
         '',
         'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.',
         '',
-        'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional.',
+        'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais.',
         ''
     ];
     writeFields(lines, DOCUMENT_SCHEMA.fields ?? [], 2);

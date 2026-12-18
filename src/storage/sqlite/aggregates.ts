@@ -11,7 +11,7 @@ import type {
 	ReserveTarget,
 	StoredRollover
 } from '../../document/schema';
-import type { RolloverMode, RolloverMonth } from '../../rollover/balance';
+import type { RolloverMode, RolloverMonth, RolloverSweep } from '../../rollover/balance';
 import type {
 	Collection,
 	KeyedCollection,
@@ -335,21 +335,25 @@ export function sqliteRollovers(db: SqliteDriver): KeyedCollection<StoredRollove
 		},
 		save: async (envelope) => {
 			db.run(
-				`INSERT INTO rollovers (category, mode, base_ceiling, cap, start_month, history)
-				 VALUES (?, ?, ?, ?, ?, ?)
+				`INSERT INTO rollovers (category, mode, base_ceiling, cap, reserve_account_id, start_month, history, sweeps)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(category) DO UPDATE SET
 					mode = excluded.mode,
 					base_ceiling = excluded.base_ceiling,
 					cap = excluded.cap,
+					reserve_account_id = excluded.reserve_account_id,
 					start_month = excluded.start_month,
-					history = excluded.history`,
+					history = excluded.history,
+					sweeps = excluded.sweeps`,
 				[
 					envelope.category,
 					envelope.mode,
 					envelope.baseCeiling,
 					envelope.cap ?? null,
+					envelope.reserveAccountId ?? null,
 					envelope.startMonth,
-					JSON.stringify(envelope.history)
+					JSON.stringify(envelope.history),
+					envelope.sweeps === undefined ? null : JSON.stringify(envelope.sweeps)
 				]
 			);
 		},
@@ -556,6 +560,11 @@ function rolloverFromRow(row: Row): StoredRollover {
 	};
 	const cap = readOptionalNumber(row.cap);
 	if (cap !== undefined) envelope.cap = cap;
+	const reserveAccountId = readOptionalText(row.reserve_account_id);
+	if (reserveAccountId !== undefined) envelope.reserveAccountId = reserveAccountId;
+	if (typeof row.sweeps === 'string' && row.sweeps.length > 0) {
+		envelope.sweeps = readJson<RolloverSweep[]>(row.sweeps, []);
+	}
 	return envelope;
 }
 

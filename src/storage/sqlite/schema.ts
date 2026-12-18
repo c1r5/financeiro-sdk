@@ -7,7 +7,7 @@ import type { SqliteDriver } from './driver';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
@@ -159,8 +159,10 @@ CREATE TABLE IF NOT EXISTS rollovers (
 	mode TEXT NOT NULL,
 	base_ceiling INTEGER NOT NULL,
 	cap INTEGER,
+	reserve_account_id TEXT,
 	start_month TEXT NOT NULL,
-	history TEXT NOT NULL
+	history TEXT NOT NULL,
+	sweeps TEXT
 );
 
 CREATE TABLE IF NOT EXISTS debt_plans (
@@ -204,7 +206,9 @@ const ADDED_COLUMNS: ReadonlyArray<{ table: string; column: string; ddl: string 
 	{ table: 'categories', column: 'flow', ddl: "TEXT NOT NULL DEFAULT '[]'" },
 	{ table: 'categories', column: 'group', ddl: 'TEXT' },
 	{ table: 'categories', column: 'builtin', ddl: 'INTEGER NOT NULL DEFAULT 0' },
-	{ table: 'categories', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" }
+	{ table: 'categories', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" },
+	{ table: 'rollovers', column: 'reserve_account_id', ddl: 'TEXT' },
+	{ table: 'rollovers', column: 'sweeps', ddl: 'TEXT' }
 ];
 
 /**
@@ -278,6 +282,13 @@ function steps(db: SqliteDriver, clientMigrations: readonly SchemaMigration[]): 
 				addMissingColumns(db);
 				renameLegacyData(db);
 				seedBuiltinCategories(db);
+			}
+		},
+		{
+			version: 4,
+			apply: () => {
+				addMissingColumns(db);
+				renameLegacyData(db);
 			}
 		}
 	];

@@ -117,6 +117,43 @@ describe('o envelope da categoria', () => {
 		expect(result).toEqual({ carryIn: 0, available: 60000, carryOut: 10000 });
 	});
 
+	test('o modo full tem piso -base e não carrega estouro além de um teto', () => {
+		// Outubro estoura 90000 (base 60000). O carryOut fica em -90000, mas
+		// novembro abre com o piso -60000, então o disponível zera.
+		const result = rolloverBalance({
+			mode: 'full',
+			baseCeiling: 60000,
+			startMonth: '2026-10',
+			asOfMonth: '2026-11',
+			history: [
+				{ month: '2026-10', spent: 150000, committed: 0 },
+				{ month: '2026-11', spent: 0, committed: 0 }
+			]
+		});
+		expect(result).toEqual({ carryIn: -60000, available: 0, carryOut: 0 });
+	});
+
+	test('a sobra já varrida sai do carryOut antes de rolar', () => {
+		const input: RolloverInput = {
+			mode: 'surplus',
+			baseCeiling: 60000,
+			startMonth: '2026-11',
+			asOfMonth: '2027-01',
+			history: [
+				{ month: '2026-11', spent: 50000, committed: 0 },
+				{ month: '2026-12', spent: 42000, committed: 15000 },
+				{ month: '2027-01', spent: 72000, committed: 15000 }
+			],
+			sweeps: [{ month: '2026-12', amount: 13000 }]
+		};
+		expect(rolloverBalance({ ...input, asOfMonth: '2026-12' })).toEqual({
+			carryIn: 10000,
+			available: 70000,
+			carryOut: 0
+		});
+		expect(rolloverBalance(input)).toEqual({ carryIn: 0, available: 60000, carryOut: 0 });
+	});
+
 	test('o primeiro mês da janela abre com zero, mesmo com start anterior', () => {
 		const result = rolloverBalance({
 			mode: 'surplus',
