@@ -1,0 +1,20 @@
+import type { SchemaMigration } from '../ports';
+import type { SqliteDriver, SqliteDriverFactory } from './driver';
+export interface SqliteConfig {
+    /** Caminho do arquivo ou `:memory:`. */
+    file: string;
+    /** Driver alternativo. O padrão é `bun:sqlite`. */
+    driver?: SqliteDriverFactory;
+    /** Migrações do cliente por versão. Cada uma precisa passar de `SCHEMA_VERSION`. */
+    migrations?: readonly SchemaMigration[];
+    /** Chamado com o caminho antes de abrir, para o cliente copiar o arquivo. */
+    onBeforeMigrate?: (file: string) => void;
+}
+/**
+ * Abre o arquivo com o esquema do SDK e a escada de migração aplicada. Devolve
+ * o driver já pronto, que é a base da porta `Storage`.
+ */
+export declare function openSqliteDatabase(config: SqliteConfig): Promise<SqliteDriver>;
+export { bunSqliteDriver } from './bun-driver';
+export type { SqliteDriver, SqliteDriverFactory, SqliteRow } from './driver';
+export { SCHEMA_VERSION, StorageError } from './schema';
