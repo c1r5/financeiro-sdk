@@ -1,0 +1,22 @@
+import type { Card } from '../../card/card';
+import type { Recurring } from '../../recurring/recurring';
+import type { Forecast } from '../../forecast/forecast';
+import type { CategoryBudget } from '../../budget/consumption';
+import type { Fund } from '../../fund/fund';
+import type { PlannedDebt } from '../../debt/plan';
+import type { Category } from '../../categories/catalog';
+import type { CloseRecord, NetWorthAsset, ReserveTarget, StoredRollover } from '../../document/schema';
+import type { Collection, KeyedCollection, ListStore } from '../ports';
+import type { SqliteDriver } from './driver';
+/** Agregados com `id` próprio, na ordem `created_at, id`. */
+export declare function sqliteCards(db: SqliteDriver): Collection<Card>;
+export declare function sqliteRecurrings(db: SqliteDriver): Collection<Recurring>;
+export declare function sqliteForecasts(db: SqliteDriver): Collection<Forecast>;
+export declare function sqliteBudgets(db: SqliteDriver): KeyedCollection<CategoryBudget>;
+export declare function sqliteFunds(db: SqliteDriver): Collection<Fund>;
+export declare function sqliteReserves(db: SqliteDriver): ListStore<ReserveTarget>;
+export declare function sqliteNetWorth(db: SqliteDriver): Collection<NetWorthAsset>;
+export declare function sqliteCloses(db: SqliteDriver): KeyedCollection<CloseRecord>;
+export declare function sqliteRollovers(db: SqliteDriver): KeyedCollection<StoredRollover>;
+export declare function sqliteDebtPlans(db: SqliteDriver): Collection<PlannedDebt>;
+export declare function sqliteCategories(db: SqliteDriver): ListStore<Category>;

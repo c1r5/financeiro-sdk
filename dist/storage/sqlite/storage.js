@@ -1,5 +1,5 @@
+import { sqliteBudgets, sqliteCards, sqliteCategories, sqliteCloses, sqliteDebtPlans, sqliteForecasts, sqliteFunds, sqliteNetWorth, sqliteRecurrings, sqliteReserves, sqliteRollovers } from './aggregates';
 import { sqliteIdempotency, sqliteLedger, sqliteSettings } from './core';
-import { StorageError } from './schema';
 /**
  * Monta a porta `Storage` sobre o driver já migrado. A transação da porta é
  * assíncrona porque `work` é; o driver é síncrono, então a transação aberta
@@ -10,17 +10,17 @@ export function createStorage(db) {
     const storage = {
         ledger: sqliteLedger(db),
         settings: sqliteSettings(db),
-        cards: missingCollection('cards'),
-        recurrings: missingCollection('recurrings'),
-        forecasts: missingCollection('forecasts'),
-        budgets: missingKeyed('budgets'),
-        funds: missingCollection('funds'),
-        reserves: missingList('reserves'),
-        networth: missingCollection('networth'),
-        closes: missingKeyed('closes'),
-        rollovers: missingKeyed('rollovers'),
-        debtPlans: missingCollection('debtPlans'),
-        categories: missingList('categories'),
+        cards: sqliteCards(db),
+        recurrings: sqliteRecurrings(db),
+        forecasts: sqliteForecasts(db),
+        budgets: sqliteBudgets(db),
+        funds: sqliteFunds(db),
+        reserves: sqliteReserves(db),
+        networth: sqliteNetWorth(db),
+        closes: sqliteCloses(db),
+        rollovers: sqliteRollovers(db),
+        debtPlans: sqliteDebtPlans(db),
+        categories: sqliteCategories(db),
         idempotency: sqliteIdempotency(db),
         transaction: async (work) => {
             if (depth > 0)
@@ -45,30 +45,5 @@ export function createStorage(db) {
         }
     };
     return storage;
-}
-function unavailable(aggregate) {
-    throw new StorageError('storage_not_implemented', aggregate);
-}
-function missingCollection(name) {
-    return {
-        list: async () => unavailable(name),
-        find: async () => unavailable(name),
-        save: async () => unavailable(name),
-        remove: async () => unavailable(name)
-    };
-}
-function missingKeyed(name) {
-    return {
-        list: async () => unavailable(name),
-        find: async () => unavailable(name),
-        save: async () => unavailable(name),
-        remove: async () => unavailable(name)
-    };
-}
-function missingList(name) {
-    return {
-        read: async () => unavailable(name),
-        save: async () => unavailable(name)
-    };
 }
 //# sourceMappingURL=storage.js.map
