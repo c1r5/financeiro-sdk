@@ -7,7 +7,7 @@ import { exportDocument } from './export';
 import { importDocument } from './import';
 import { serializeDocument } from './write';
 import { validateDocument } from './schema';
-import { emptyDocument, type DocumentV20 } from './schema';
+import { emptyDocument, type DocumentV21 } from './schema';
 
 const dirs: string[] = [];
 
@@ -21,7 +21,7 @@ afterEach(() => {
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function sample(): DocumentV20 {
+function sample(): DocumentV21 {
 	const document = emptyDocument();
 	document.settings = {
 		currency: 'BRL',
@@ -167,7 +167,8 @@ function sample(): DocumentV20 {
 	];
 	document.categories = [
 		{ value: 'groceries', flow: ['expense'], builtin: true },
-		{ value: 'debt', flow: ['expense'], group: 'debt', builtin: true }
+		{ value: 'debt', flow: ['expense'], group: 'debt', builtin: true },
+		{ value: 'gifts', label: 'Presentes', flow: ['expense'], builtin: false }
 	];
 	return document;
 }
@@ -214,13 +215,13 @@ test('exportar monta o documento, importar substitui e exportar de novo devolve 
 	reopened.close();
 });
 
-test('o texto exportado é o mesmo que serializeDocument produz para o documento v20', async () => {
+test('o texto exportado é o mesmo que serializeDocument produz para o documento v21', async () => {
 	const storage = await openSqliteStorage({ file: ':memory:' });
 	await importDocument(storage, sample());
 	const exported = await exportDocument(storage);
 	const text = serializeDocument(exported);
 
-	expect(JSON.parse(text)).toHaveProperty('version', 20);
+	expect(JSON.parse(text)).toHaveProperty('version', 21);
 	expect(text).toBe(serializeDocument(await exportDocument(storage)));
 	expect(text.includes('historicoSimulacoes')).toBe(false);
 	storage.close();
@@ -231,7 +232,7 @@ test('importar substitui o banco em vez de somar ao que já estava lá', async (
 	const full = sample();
 	await importDocument(storage, full);
 
-	const smaller: DocumentV20 = {
+	const smaller: DocumentV21 = {
 		...full,
 		accounts: [full.accounts[0]!],
 		transactions: [full.transactions[0]!],

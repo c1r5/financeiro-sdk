@@ -3,7 +3,7 @@ import type { IdGenerator } from '../ledger/ports/id-generator';
 import {
 	DOCUMENT_VERSION,
 	emptyDocument,
-	type DocumentV20,
+	type DocumentV21,
 	type CloseRecord,
 	type NetWorthAsset,
 	type ReserveTarget,
@@ -47,15 +47,15 @@ const CATEGORY_FROM_LEGACY: Record<string, string> = {
 };
 
 /**
- * Sobe o documento até a v20. Os passos 1 a 18 copiam a escada de
+ * Sobe o documento até a v21. Os passos 1 a 18 copiam a escada de
  * `controle-financeiro/frontend/src/lib/services/storage.service.ts` (linhas 41-417).
  * A v19 troca as chaves e os enumeradores para o inglês do SDK. A v20
  * acrescenta `settings.installments`, `forecasts[].accountId` e
- * `budgets[].updatedAt`.
+ * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`.
  *
  * IDs novos (v1 e v17) saem do `IdGenerator` no lugar de `gerarId()`.
  */
-export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV20 {
+export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV21 {
 	let dados = isLoose(raw) ? { ...raw } : {};
 	let versao = versionOf(dados);
 
@@ -128,15 +128,18 @@ export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV20 {
 		versao = 18;
 	}
 	if (versao === 18) {
-		return migrarV19ParaV20(migrarV18ParaV19(dados));
+		return migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)));
 	}
 	if (versao === 19) {
-		return migrarV19ParaV20(dados);
+		return migrarV20ParaV21(migrarV19ParaV20(dados));
+	}
+	if (versao === 20) {
+		return migrarV20ParaV21(dados);
 	}
 	if (versao === DOCUMENT_VERSION) {
 		return asDocument(dados);
 	}
-	return migrarV19ParaV20(migrarV18ParaV19(dados));
+	return migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)));
 }
 
 function versionOf(dados: Loose): number {
@@ -488,11 +491,11 @@ function mapSplit(raw: unknown): Settings['split'] {
 	};
 }
 
-function migrarV19ParaV20(dados: Loose): DocumentV20 {
+function migrarV19ParaV20(dados: Loose): Loose {
 	const base = emptyDocument();
 	return {
 		...base,
-		version: DOCUMENT_VERSION,
+		version: 20,
 		settings: mapSettings(dados.settings),
 		accounts: asLooseArray(dados.accounts).map(mapAccount),
 		transactions: asLooseArray(dados.transactions).map(mapTransaction),
@@ -510,15 +513,27 @@ function migrarV19ParaV20(dados: Loose): DocumentV20 {
 	};
 }
 
-function asDocument(dados: Loose): DocumentV20 {
+/** A v21 só acrescenta `categories[].label`; o que veio na v20 já cabe. */
+function migrarV20ParaV21(dados: Loose): DocumentV21 {
+	const base = emptyDocument();
+	return {
+		...base,
+		...dados,
+		version: DOCUMENT_VERSION,
+		settings: mapSettings(dados.settings),
+		categories: asLooseArray(dados.categories).map(mapCategoryRow)
+	} as DocumentV21;
+}
+
+function asDocument(dados: Loose): DocumentV21 {
 	if (typeof dados.version === 'number' && dados.settings) {
 		return {
 			...emptyDocument(),
 			...dados,
 			version: DOCUMENT_VERSION
-		} as DocumentV20;
+		} as DocumentV21;
 	}
-	return migrarV19ParaV20(migrarV18ParaV19(dados));
+	return migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)));
 }
 
 function mapSettings(raw: unknown): Settings {
@@ -774,6 +789,7 @@ function mapCategoryRow(raw: Loose): Category {
 			: [],
 		builtin: booleanOf(raw.builtin, false)
 	};
+	if (typeof raw.label === 'string' && raw.label.length > 0) row.label = raw.label;
 	if (raw.group === 'debt') row.group = 'debt';
 	return row;
 }
