@@ -1,6 +1,7 @@
 export type CategoryFlow = 'income' | 'expense';
 export interface Category {
     value: string;
+    label?: string;
     flow: CategoryFlow[];
     group?: 'debt';
     builtin: boolean;
@@ -11,8 +12,9 @@ export declare function listCategories(catalog: Category[]): Category[];
 export declare function addCategory(catalog: Category[], input: {
     value: string;
     flow: CategoryFlow[];
+    label?: string;
 }): Category[];
-export declare function renameCategory(catalog: Category[], from: string, to: string): {
+export declare function renameCategory(catalog: Category[], from: string, to: string, label?: string): {
     catalog: Category[];
     rename: {
         from: string;

@@ -310,8 +310,9 @@ export function sqliteCategories(db) {
         save: async (catalog) => {
             db.run('DELETE FROM categories');
             for (const category of catalog) {
-                db.run('INSERT INTO categories (value, flow, "group", builtin) VALUES (?, ?, ?, ?)', [
+                db.run('INSERT INTO categories (value, label, flow, "group", builtin) VALUES (?, ?, ?, ?, ?)', [
                     category.value,
+                    category.label ?? null,
                     JSON.stringify(category.flow),
                     category.group ?? null,
                     bit(category.builtin)
@@ -496,6 +497,9 @@ function categoryFromRow(row) {
         flow: readJson(row.flow, []).filter((flow) => flow === 'income' || flow === 'expense'),
         builtin: readBoolean(row.builtin, false)
     };
+    const label = readOptionalText(row.label);
+    if (label !== undefined)
+        category.label = label;
     if (row.group === 'debt')
         category.group = 'debt';
     return category;
