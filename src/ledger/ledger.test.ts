@@ -21,6 +21,10 @@ class InMemoryLedger implements LedgerRepository {
 		this.accounts.push(account);
 	}
 
+	async deleteAccount(id: string): Promise<void> {
+		this.accounts = this.accounts.filter((account) => account.id !== id);
+	}
+
 	async listTransactions(): Promise<Transaction[]> {
 		return [...this.transactions];
 	}
