@@ -1,3 +1,4 @@
+import { CATEGORIES } from '../../categories/catalog';
 import type { SchemaMigration } from '../ports';
 import type { SqliteDriver } from './driver';
 
@@ -6,7 +7,7 @@ import type { SqliteDriver } from './driver';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
@@ -172,9 +173,11 @@ CREATE TABLE IF NOT EXISTS debt_plans (
 
 CREATE TABLE IF NOT EXISTS categories (
 	value TEXT PRIMARY KEY,
+	label TEXT,
 	flow TEXT NOT NULL,
 	"group" TEXT,
-	builtin INTEGER NOT NULL
+	builtin INTEGER NOT NULL,
+	created_at TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS idempotency_keys (
@@ -196,7 +199,12 @@ const ADDED_COLUMNS: ReadonlyArray<{ table: string; column: string; ddl: string 
 	{ table: 'recurrings', column: 'paid_amount_by_month', ddl: "TEXT NOT NULL DEFAULT '{}'" },
 	{ table: 'forecasts', column: 'paid_on_by_day', ddl: "TEXT NOT NULL DEFAULT '{}'" },
 	{ table: 'forecasts', column: 'paid_amount_by_day', ddl: "TEXT NOT NULL DEFAULT '{}'" },
-	{ table: 'settings', column: 'installments', ddl: "TEXT NOT NULL DEFAULT 'block'" }
+	{ table: 'settings', column: 'installments', ddl: "TEXT NOT NULL DEFAULT 'block'" },
+	{ table: 'categories', column: 'label', ddl: 'TEXT' },
+	{ table: 'categories', column: 'flow', ddl: "TEXT NOT NULL DEFAULT '[]'" },
+	{ table: 'categories', column: 'group', ddl: 'TEXT' },
+	{ table: 'categories', column: 'builtin', ddl: 'INTEGER NOT NULL DEFAULT 0' },
+	{ table: 'categories', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" }
 ];
 
 /**
@@ -263,6 +271,14 @@ function steps(db: SqliteDriver, clientMigrations: readonly SchemaMigration[]): 
 				renameLegacyData(db);
 				normalizeSettings(db);
 			}
+		},
+		{
+			version: 3,
+			apply: () => {
+				addMissingColumns(db);
+				renameLegacyData(db);
+				seedBuiltinCategories(db);
+			}
 		}
 	];
 
@@ -321,7 +337,7 @@ function addMissingColumns(db: SqliteDriver): void {
 	for (const { table, column, ddl } of ADDED_COLUMNS) {
 		const columns = db.all<{ name: string }>(`PRAGMA table_info(${table})`);
 		if (columns.some((row) => row.name === column)) continue;
-		db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+		db.exec(`ALTER TABLE ${table} ADD COLUMN "${column}" ${ddl}`);
 	}
 }
 
@@ -345,4 +361,20 @@ function renameLegacyData(db: SqliteDriver): void {
 
 function normalizeSettings(db: SqliteDriver): void {
 	db.run(`UPDATE settings SET installments = 'block' WHERE installments IS NULL OR installments NOT IN ('warn', 'block')`);
+}
+
+/** As 20 embutidas entram em ordem fixa; o que já existe não é tocado. */
+function seedBuiltinCategories(db: SqliteDriver): void {
+	for (const category of CATEGORIES) {
+		db.run(
+			`INSERT OR IGNORE INTO categories (value, label, flow, "group", builtin) VALUES (?, ?, ?, ?, ?)`,
+			[
+				category.value,
+				category.label ?? null,
+				JSON.stringify(category.flow),
+				category.group ?? null,
+				category.builtin ? 1 : 0
+			]
+		);
+	}
 }
