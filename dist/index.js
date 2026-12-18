@@ -44,6 +44,7 @@ export { ESSENTIAL_CATEGORIES, essentialMonthly } from './reserve/essential';
 export { coverage } from './reserve/coverage';
 export { runway } from './runway/runway';
 export { calculateSplit, projectedIncome, accumulatedReserve, debtUsage, projectDebtCost } from './split/split';
+export { debtsInCycle, reserveInCycle } from './split/window';
 export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
 export { weekBounds } from './week/bounds';
 export { closeMonth } from './close/close';

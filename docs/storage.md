@@ -41,7 +41,7 @@ O driver alternativo entra por `SqliteConfig.driver`, então um processo em Node
 `PRAGMA user_version` guarda a versão. O SDK conhece `SCHEMA_VERSION`; o cliente soma `SchemaMigration` acima dela.
 
 - Banco vazio: cria as tabelas e grava a versão.
-- Banco do `financeiro-cli`: acrescenta as colunas que faltam, reescreve categoria em português para o slug do catálogo e `prevista|paga` para `scheduled|paid`.
+- Banco do `financeiro-cli`: acrescenta as colunas que faltam, reescreve categoria em português para o slug do catálogo e `prevista|paga|expected` para `scheduled|paid`; o passo 2 acrescenta `settings.installments`, reescreve `investimento` e normaliza a política para `block`.
 - Banco mais novo que o build: falha com `storage_schema_newer`.
 - Migração do cliente abaixo do SDK: falha com `storage_migration_below_sdk`.
 
@@ -49,6 +49,6 @@ O driver alternativo entra por `SqliteConfig.driver`, então um processo em Node
 
 ## Documento
 
-O documento v19 continua em texto. `exportDocument(storage, ids)` monta a fotografia a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. O import é troca inteira: o que não está no documento sai do banco.
+O documento v20 continua em texto. `exportDocument(storage, ids)` monta a fotografia a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. O import é troca inteira: o que não está no documento sai do banco.
 
 `DocumentStore`, `readDocument`, `writeDocument` e `serializeDocument` seguem iguais, para um modo offline gravar o JSON em arquivo ou `localStorage`.

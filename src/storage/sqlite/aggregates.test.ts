@@ -70,10 +70,15 @@ const forecast: Forecast = {
 	amountsByDay: { '2027-01-10': 118000 },
 	excludedDates: ['2027-02-10'],
 	date: '2026-12-10',
-	category: 'debt'
+	category: 'debt',
+	accountId: 'acc_1'
 };
 
-const budget: CategoryBudget = { category: 'groceries', ceiling: 90000 };
+const budget: CategoryBudget = {
+	category: 'groceries',
+	ceiling: 90000,
+	updatedAt: '2026-11-01T10:00:00.000Z'
+};
 
 const fund: Fund = {
 	id: 'fund_1',
@@ -197,8 +202,14 @@ test('o upsert substitui o registro anterior sem duplicar', async () => {
 	expect(await storage.cards.list()).toEqual([{ ...card, name: 'Inter', limit: 300000 }]);
 
 	await storage.budgets.save(budget);
-	await storage.budgets.save({ ...budget, ceiling: 120000 });
-	expect(await storage.budgets.list()).toEqual([{ ...budget, ceiling: 120000 }]);
+	await storage.budgets.save({ ...budget, ceiling: 120000, updatedAt: '2026-11-02T10:00:00.000Z' });
+	expect(await storage.budgets.list()).toEqual([
+		{ ...budget, ceiling: 120000, updatedAt: '2026-11-02T10:00:00.000Z' }
+	]);
+
+	await storage.budgets.save({ category: 'food', ceiling: 50000 });
+	const generated = await storage.budgets.find('food');
+	expect(generated?.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
 	await storage.rollovers.save(rollover);
 	await storage.rollovers.save({ ...rollover, mode: 'full', cap: undefined });

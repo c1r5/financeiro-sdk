@@ -124,7 +124,7 @@ export function sqliteForecasts(db) {
                 JSON.stringify(forecast.excludedDates ?? []),
                 forecast.date,
                 forecast.category ?? 'other',
-                ''
+                forecast.accountId ?? ''
             ]);
         },
         remove: async (id) => {
@@ -134,23 +134,18 @@ export function sqliteForecasts(db) {
 }
 export function sqliteBudgets(db) {
     return {
-        list: async () => db.all('SELECT * FROM category_budgets ORDER BY category').map((row) => ({
-            category: readText(row.category),
-            ceiling: readNumber(row.amount)
-        })),
+        list: async () => db.all('SELECT * FROM category_budgets ORDER BY category').map(budgetFromRow),
         find: async (category) => {
             const row = db.all('SELECT * FROM category_budgets WHERE category = ?', [category])[0];
-            return row === undefined
-                ? null
-                : { category: readText(row.category), ceiling: readNumber(row.amount) };
+            return row === undefined ? null : budgetFromRow(row);
         },
         save: async (budget) => {
-            // O carimbo é do banco: o SDK não tem relógio.
+            // Sem carimbo do cliente, o banco preenche a hora.
             db.run(`INSERT INTO category_budgets (category, amount, updated_at)
-				 VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+				 VALUES (?, ?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))
 				 ON CONFLICT(category) DO UPDATE SET
 					amount = excluded.amount,
-					updated_at = excluded.updated_at`, [budget.category, budget.ceiling]);
+					updated_at = excluded.updated_at`, [budget.category, budget.ceiling, budget.updatedAt ?? null]);
         },
         remove: async (category) => {
             db.run('DELETE FROM category_budgets WHERE category = ?', [category]);
@@ -402,7 +397,20 @@ function forecastFromRow(row) {
     const category = readOptionalText(row.category);
     if (category !== undefined)
         forecast.category = category;
+    const accountId = readOptionalText(row.account_id);
+    if (accountId !== undefined)
+        forecast.accountId = accountId;
     return forecast;
+}
+function budgetFromRow(row) {
+    const budget = {
+        category: readText(row.category),
+        ceiling: readNumber(row.amount)
+    };
+    const updatedAt = readOptionalText(row.updated_at);
+    if (updatedAt !== undefined)
+        budget.updatedAt = updatedAt;
+    return budget;
 }
 function frequency(value) {
     if (value === 'daily')

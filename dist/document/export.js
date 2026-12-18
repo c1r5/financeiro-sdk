@@ -1,6 +1,6 @@
 import { emptyDocument } from './schema';
 /**
- * Fotografia portátil do banco no formato v19. As tabelas ficam com o estado
+ * Fotografia portátil do banco no formato v20. As tabelas ficam com o estado
  * vivo; o documento é o que sai do processo, em arquivo ou `localStorage`, e
  * volta por `importDocument`.
  *

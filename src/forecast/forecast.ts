@@ -23,6 +23,7 @@ export interface Forecast {
 	excludedDates?: string[];
 	date: string;
 	category?: TransactionCategory;
+	accountId?: string;
 }
 
 export function amountOnDay(forecast: Forecast, date: string): number {
