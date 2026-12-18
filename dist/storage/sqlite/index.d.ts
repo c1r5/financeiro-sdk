@@ -1,4 +1,4 @@
-import type { SchemaMigration } from '../ports';
+import type { SchemaMigration, Storage, StorageStrategy } from '../ports';
 import type { SqliteDriver, SqliteDriverFactory } from './driver';
 export interface SqliteConfig {
     /** Caminho do arquivo ou `:memory:`. */
@@ -15,6 +15,10 @@ export interface SqliteConfig {
  * o driver já pronto, que é a base da porta `Storage`.
  */
 export declare function openSqliteDatabase(config: SqliteConfig): Promise<SqliteDriver>;
+/** Abre o arquivo e devolve a porta `Storage` pronta. */
+export declare function openSqliteStorage(config: SqliteConfig): Promise<Storage>;
+export declare const sqliteStrategy: StorageStrategy<SqliteConfig>;
 export { bunSqliteDriver } from './bun-driver';
 export type { SqliteDriver, SqliteDriverFactory, SqliteRow } from './driver';
 export { SCHEMA_VERSION, StorageError } from './schema';
+export { createStorage } from './storage';
