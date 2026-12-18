@@ -2,7 +2,7 @@
 
 Contexto de domínio do planejamento financeiro, com persistência opcional.
 
-O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 4; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
+O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 5; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
 
 A persistência vem em duas entradas:
 
@@ -33,25 +33,25 @@ await storage.close();
 
 ## Migração
 
-`PRAGMA user_version` guarda a versão aplicada. O passo `0 → 1` cria as tabelas, acrescenta as colunas que faltam num banco antigo e reescreve os dados legados: categoria em português vira slug do catálogo e `prevista|paga` vira `scheduled|paid`. Os nomes de tabela e coluna são os do `financeiro-cli`, então o banco existente abre sem cópia manual.
+`PRAGMA user_version` guarda a versão aplicada. O passo `0 → 1` cria as tabelas, acrescenta as colunas que faltam num banco antigo e reescreve os dados legados: categoria em português vira slug do catálogo e `prevista|paga` vira `scheduled|paid`. O passo `2` acrescenta `settings.installments`, reescreve `investimento` e `expected` e normaliza a política para `block` quando ausenta ou inválida. Os nomes de tabela e coluna são os do `financeiro-cli`, então o banco existente abre sem cópia manual.
 
-O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION`. Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
+O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION` (hoje 2). Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
 
 ```ts
 await openSqliteStorage({
 	file,
 	onBeforeMigrate: (path) => copyFileSync(path, `${path}.bak`),
 	migrations: [
-		{ version: 2, statements: ['ALTER TABLE settings ADD COLUMN installments TEXT NOT NULL DEFAULT \'block\''] }
+		{ version: 3, statements: ['CREATE TABLE client_prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)'] }
 	]
 });
 ```
 
 ## Documento
 
-O formato v19 continua em texto, para um aplicativo offline gravar o JSON em arquivo ou `localStorage`. `serializeDocument` produz o texto compacto; `readDocument` e `writeDocument` continuam funcionando sobre `DocumentStore`.
+O formato v20 continua em texto, para um aplicativo offline gravar o JSON em arquivo ou `localStorage`. `serializeDocument` produz o texto compacto; `readDocument` e `writeDocument` continuam funcionando sobre `DocumentStore`.
 
-Com a porta `Storage`, o documento vira fotografia do banco: `exportDocument(storage, ids)` monta o v19 a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. As tabelas ficam com o estado vivo e o documento com a fotografia portátil. Esquema em [docs/document-v19.md](docs/document-v19.md).
+Com a porta `Storage`, o documento vira fotografia do banco: `exportDocument(storage, ids)` monta o v20 a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. As tabelas ficam com o estado vivo e o documento com a fotografia portátil. Esquema em [docs/document-v20.md](docs/document-v20.md).
 
 ## O que o host faz
 
@@ -160,7 +160,7 @@ Simulação avalanche / snowball. Taxa mensal em pontos-base.
 
 - `simulatePayoff`
 
-Contas a pagar do mês (recorrência, previsão, fatura, lançamento): `debtUsage`, `projectDebtCost`. Rateio da renda: `calculateSplit`, `projectedIncome`, `accumulatedReserve`.
+Contas a pagar do mês (recorrência, previsão, fatura, lançamento): `debtUsage`, `projectDebtCost`. Janela do ciclo: `debtsInCycle`, `reserveInCycle`. Rateio da renda: `calculateSplit`, `projectedIncome`, `accumulatedReserve`.
 
 ### limit
 
@@ -225,7 +225,7 @@ Fechamento do mês: teto contra realizado por categoria. `closedAt` fica no clie
 
 ### document
 
-Arquivo v19, escada 1–19 e porta de persistência. Esquema em [docs/document-v19.md](docs/document-v19.md).
+Arquivo v20, escada 1–20 e porta de persistência. Esquema em [docs/document-v20.md](docs/document-v20.md).
 
 - `readDocument`, `writeDocument`, `serializeDocument`, `migrateDocument`
 - `exportDocument`, `importDocument`

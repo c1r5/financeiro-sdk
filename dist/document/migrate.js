@@ -23,9 +23,11 @@ const CATEGORY_FROM_LEGACY = {
     'cartao-credito': 'credit-card'
 };
 /**
- * Sobe o documento até a v19. Os passos 1 a 18 copiam a escada de
+ * Sobe o documento até a v20. Os passos 1 a 18 copiam a escada de
  * `controle-financeiro/frontend/src/lib/services/storage.service.ts` (linhas 41-417).
- * A v19 troca as chaves e os enumeradores para o inglês do SDK.
+ * A v19 troca as chaves e os enumeradores para o inglês do SDK. A v20
+ * acrescenta `settings.installments`, `forecasts[].accountId` e
+ * `budgets[].updatedAt`.
  *
  * IDs novos (v1 e v17) saem do `IdGenerator` no lugar de `gerarId()`.
  */
@@ -101,12 +103,15 @@ export function migrateDocument(raw, ids) {
         versao = 18;
     }
     if (versao === 18) {
-        return migrarV18ParaV19(dados);
+        return migrarV19ParaV20(migrarV18ParaV19(dados));
+    }
+    if (versao === 19) {
+        return migrarV19ParaV20(dados);
     }
     if (versao === DOCUMENT_VERSION) {
         return asDocument(dados);
     }
-    return migrarV18ParaV19(dados);
+    return migrarV19ParaV20(migrarV18ParaV19(dados));
 }
 function versionOf(dados) {
     const value = dados.versao ?? dados.version;
@@ -400,15 +405,48 @@ function vincularPagamentosUnicos(recorrentes, transacoes) {
     });
 }
 function migrarV18ParaV19(dados) {
-    const base = emptyDocument();
+    const configuracao = isLoose(dados.configuracao) ? dados.configuracao : {};
     return {
-        ...base,
-        settings: mapSettings(dados.configuracao),
+        version: 19,
+        settings: {
+            currency: stringOf(configuracao.moeda, 'BRL'),
+            split: mapSplit(configuracao.divisao),
+            safetyMargin: numberOf(configuracao.margemSeguranca, 10000)
+        },
         accounts: asLooseArray(dados.contas).map(mapAccount),
         transactions: asLooseArray(dados.transacoes).map(mapTransaction),
         cards: asLooseArray(dados.cartoes).map(mapCard),
         recurrings: asLooseArray(dados.recorrentes).map(mapRecurring),
         forecasts: asLooseArray(dados.historicoSimulacoes ?? dados.forecasts).map(mapForecast),
+        budgets: asLooseArray(dados.budgets).map(mapBudget),
+        funds: asLooseArray(dados.funds).map(mapFund),
+        reserves: asLooseArray(dados.reserves).map(mapReserve),
+        networth: asLooseArray(dados.networth).map(mapNetworth),
+        closes: asLooseArray(dados.closes).map(mapClose),
+        rollovers: asLooseArray(dados.rollovers).map(mapRollover),
+        debtPlans: asLooseArray(dados.debtPlans).map(mapDebtPlan),
+        categories: asLooseArray(dados.categories).map(mapCategoryRow)
+    };
+}
+function mapSplit(raw) {
+    const split = isLoose(raw) ? raw : {};
+    return {
+        general: numberOf(split.geral ?? split.general, 70),
+        debts: numberOf(split.dividas ?? split.debts, 20),
+        reserve: numberOf(split.reserva ?? split.reserve, 10)
+    };
+}
+function migrarV19ParaV20(dados) {
+    const base = emptyDocument();
+    return {
+        ...base,
+        version: DOCUMENT_VERSION,
+        settings: mapSettings(dados.settings),
+        accounts: asLooseArray(dados.accounts).map(mapAccount),
+        transactions: asLooseArray(dados.transactions).map(mapTransaction),
+        cards: asLooseArray(dados.cards).map(mapCard),
+        recurrings: asLooseArray(dados.recurrings).map(mapRecurring),
+        forecasts: asLooseArray(dados.forecasts).map(mapForecast),
         budgets: asLooseArray(dados.budgets).map(mapBudget),
         funds: asLooseArray(dados.funds).map(mapFund),
         reserves: asLooseArray(dados.reserves).map(mapReserve),
@@ -427,7 +465,7 @@ function asDocument(dados) {
             version: DOCUMENT_VERSION
         };
     }
-    return migrarV18ParaV19(dados);
+    return migrarV19ParaV20(migrarV18ParaV19(dados));
 }
 function mapSettings(raw) {
     const fallback = emptyDocument().settings;
@@ -441,7 +479,8 @@ function mapSettings(raw) {
             debts: numberOf(split.dividas ?? split.debts, fallback.split.debts),
             reserve: numberOf(split.reserva ?? split.reserve, fallback.split.reserve)
         },
-        safetyMargin: numberOf(raw.margemSeguranca ?? raw.safetyMargin, fallback.safetyMargin)
+        safetyMargin: numberOf(raw.margemSeguranca ?? raw.safetyMargin, fallback.safetyMargin),
+        installments: raw.installments === 'warn' || raw.installments === 'block' ? raw.installments : 'block'
     };
 }
 function mapAccount(raw) {
@@ -584,13 +623,19 @@ function mapForecast(raw) {
     const category = raw.categoria ?? raw.category;
     if (typeof category === 'string')
         forecast.category = mapCategory(category);
+    const accountId = raw.contaId ?? raw.accountId;
+    if (typeof accountId === 'string' && accountId.length > 0)
+        forecast.accountId = accountId;
     return forecast;
 }
 function mapBudget(raw) {
-    return {
+    const budget = {
         category: mapCategory(raw.category ?? raw.categoria),
         ceiling: numberOf(raw.ceiling ?? raw.teto)
     };
+    if (typeof raw.updatedAt === 'string')
+        budget.updatedAt = raw.updatedAt;
+    return budget;
 }
 function mapFund(raw) {
     return {

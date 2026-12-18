@@ -59,7 +59,8 @@ const savings: Account = {
 const settings: Settings = {
 	currency: 'BRL',
 	split: { general: 70, debts: 20, reserve: 10 },
-	safetyMargin: 10000
+	safetyMargin: 10000,
+	installments: 'block'
 };
 
 test('conta, lançamento, configuração e chave sobrevivem a fechar e reabrir', async () => {
