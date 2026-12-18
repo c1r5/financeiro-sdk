@@ -7,7 +7,7 @@ import { exportDocument } from './export';
 import { importDocument } from './import';
 import { serializeDocument } from './write';
 import { validateDocument } from './schema';
-import { emptyDocument, type DocumentV21 } from './schema';
+import { emptyDocument, type DocumentV22 } from './schema';
 
 const dirs: string[] = [];
 
@@ -21,7 +21,7 @@ afterEach(() => {
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function sample(): DocumentV21 {
+function sample(): DocumentV22 {
 	const document = emptyDocument();
 	document.settings = {
 		currency: 'BRL',
@@ -215,13 +215,13 @@ test('exportar monta o documento, importar substitui e exportar de novo devolve 
 	reopened.close();
 });
 
-test('o texto exportado é o mesmo que serializeDocument produz para o documento v21', async () => {
+test('o texto exportado é o mesmo que serializeDocument produz para o documento v22', async () => {
 	const storage = await openSqliteStorage({ file: ':memory:' });
 	await importDocument(storage, sample());
 	const exported = await exportDocument(storage);
 	const text = serializeDocument(exported);
 
-	expect(JSON.parse(text)).toHaveProperty('version', 21);
+	expect(JSON.parse(text)).toHaveProperty('version', 22);
 	expect(text).toBe(serializeDocument(await exportDocument(storage)));
 	expect(text.includes('historicoSimulacoes')).toBe(false);
 	storage.close();
@@ -232,7 +232,7 @@ test('importar substitui o banco em vez de somar ao que já estava lá', async (
 	const full = sample();
 	await importDocument(storage, full);
 
-	const smaller: DocumentV21 = {
+	const smaller: DocumentV22 = {
 		...full,
 		accounts: [full.accounts[0]!],
 		transactions: [full.transactions[0]!],
