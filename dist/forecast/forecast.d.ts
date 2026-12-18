@@ -16,6 +16,7 @@ export interface Forecast {
     excludedDates?: string[];
     date: string;
     category?: TransactionCategory;
+    accountId?: string;
 }
 export declare function amountOnDay(forecast: Forecast, date: string): number;
 /** Ocorrência de calendário. Dia pago continua na série; dia excluído não. */

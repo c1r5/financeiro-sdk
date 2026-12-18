@@ -169,7 +169,7 @@ export function sqliteForecasts(db: SqliteDriver): Collection<Forecast> {
 					JSON.stringify(forecast.excludedDates ?? []),
 					forecast.date,
 					forecast.category ?? 'other',
-					''
+					forecast.accountId ?? ''
 				]
 			);
 		},
@@ -182,25 +182,20 @@ export function sqliteForecasts(db: SqliteDriver): Collection<Forecast> {
 export function sqliteBudgets(db: SqliteDriver): KeyedCollection<CategoryBudget> {
 	return {
 		list: async () =>
-			db.all<Row>('SELECT * FROM category_budgets ORDER BY category').map((row) => ({
-				category: readText(row.category),
-				ceiling: readNumber(row.amount)
-			})),
+			db.all<Row>('SELECT * FROM category_budgets ORDER BY category').map(budgetFromRow),
 		find: async (category) => {
 			const row = db.all<Row>('SELECT * FROM category_budgets WHERE category = ?', [category])[0];
-			return row === undefined
-				? null
-				: { category: readText(row.category), ceiling: readNumber(row.amount) };
+			return row === undefined ? null : budgetFromRow(row);
 		},
 		save: async (budget) => {
-			// O carimbo é do banco: o SDK não tem relógio.
+			// Sem carimbo do cliente, o banco preenche a hora.
 			db.run(
 				`INSERT INTO category_budgets (category, amount, updated_at)
-				 VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+				 VALUES (?, ?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))
 				 ON CONFLICT(category) DO UPDATE SET
 					amount = excluded.amount,
 					updated_at = excluded.updated_at`,
-				[budget.category, budget.ceiling]
+				[budget.category, budget.ceiling, budget.updatedAt ?? null]
 			);
 		},
 		remove: async (category) => {
@@ -479,7 +474,19 @@ function forecastFromRow(row: Row): Forecast {
 	forecast.excludedDates = readJson<string[]>(row.excluded_dates, []);
 	const category = readOptionalText(row.category);
 	if (category !== undefined) forecast.category = category;
+	const accountId = readOptionalText(row.account_id);
+	if (accountId !== undefined) forecast.accountId = accountId;
 	return forecast;
+}
+
+function budgetFromRow(row: Row): CategoryBudget {
+	const budget: CategoryBudget = {
+		category: readText(row.category),
+		ceiling: readNumber(row.amount)
+	};
+	const updatedAt = readOptionalText(row.updated_at);
+	if (updatedAt !== undefined) budget.updatedAt = updatedAt;
+	return budget;
 }
 
 function frequency(value: unknown): Frequency {

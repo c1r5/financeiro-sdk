@@ -42,7 +42,7 @@ export {
 } from './categories/catalog';
 export type { Category, CategoryFlow } from './categories/catalog';
 export { validateSettings } from './settings/settings';
-export type { Settings, IncomeSplit } from './settings/settings';
+export type { Settings, IncomeSplit, InstallmentPolicy } from './settings/settings';
 export { usageState, balanceState } from './indicators/state';
 export type { HealthState } from './indicators/state';
 export { netWorth, netWorthChange } from './networth/networth';
@@ -184,6 +184,8 @@ export type {
 	SplitResult,
 	DebtUsage
 } from './split/split';
+export { debtsInCycle, reserveInCycle } from './split/window';
+export type { CycleDebtLine, CycleDebts, CycleReserve, CycleWindow } from './split/window';
 export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
 export type { OvertakeRule, OvertakeRuleInput, OvertakeStatus } from './week/overtake';
 export { weekBounds } from './week/bounds';
@@ -208,7 +210,7 @@ export {
 } from './document/schema';
 export type {
 	DocumentKey,
-	DocumentV19,
+	DocumentV20,
 	CloseRecord,
 	ReserveTarget,
 	StoredRollover,

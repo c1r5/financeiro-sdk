@@ -203,49 +203,53 @@ const v18 = {
 	]
 };
 
-const v19 = emptyDocument();
-v19.settings = { currency: 'BRL', split: { general: 70, debts: 20, reserve: 10 }, safetyMargin: 10000 };
-v19.accounts = [
-	{
-		id: 'cc',
-		type: 'checking',
-		name: 'Cash',
-		description: '',
-		openingBalance: 0,
-		active: true,
-		createdAt: '2026-03-01T00:00:00.000Z'
-	}
-];
-v19.transactions = [
-	{
-		id: 't1',
-		date: '2026-03-01',
-		description: 'Salário',
-		type: 'income',
-		amount: 250000,
-		category: 'salary',
-		accountId: 'cc',
-		createdAt: '2026-03-01T12:00:00.000Z'
-	}
-];
-v19.forecasts = [
-	{
-		id: 'fc-1',
-		name: 'Havan',
-		amount: 11999,
-		type: 'expense',
-		frequency: 'monthly',
-		date: '2027-01-10',
-		category: 'debt',
-		endsOn: '2027-02-10'
-	}
-];
+const v19 = {
+	...emptyDocument(),
+	version: 19,
+	settings: { currency: 'BRL', split: { general: 70, debts: 20, reserve: 10 }, safetyMargin: 10000 },
+	accounts: [
+		{
+			id: 'cc',
+			type: 'checking',
+			name: 'Cash',
+			description: '',
+			openingBalance: 0,
+			active: true,
+			createdAt: '2026-03-01T00:00:00.000Z'
+		}
+	],
+	transactions: [
+		{
+			id: 't1',
+			date: '2026-03-01',
+			description: 'Salário',
+			type: 'income',
+			amount: 250000,
+			category: 'salary',
+			accountId: 'cc',
+			createdAt: '2026-03-01T12:00:00.000Z'
+		}
+	],
+	forecasts: [
+		{
+			id: 'fc-1',
+			name: 'Havan',
+			amount: 11999,
+			type: 'expense',
+			frequency: 'monthly',
+			date: '2027-01-10',
+			category: 'debt',
+			endsOn: '2027-02-10'
+		}
+	]
+};
 
 test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte', async () => {
 	const fromV1 = migrateDocument(v1, sequentialIds());
-	expect(fromV1.version).toBe(19);
+	expect(fromV1.version).toBe(20);
 	expect(fromV1.settings.split).toEqual({ general: 70, debts: 20, reserve: 10 });
 	expect(fromV1.settings.safetyMargin).toBe(10000);
+	expect(fromV1.settings.installments).toBe('block');
 	expect(fromV1.accounts[0]?.type).toBe('checking');
 	expect(fromV1.transactions.some((row) => row.id === 'mig-1' && row.type === 'card-expense')).toBe(true);
 	expect(fromV1.transactions.find((row) => row.id === 'pag-ledger')?.invoiceReference).toBe('2026-01');
@@ -254,7 +258,7 @@ test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte', async
 	expect('historicoSimulacoes' in fromV1).toBe(false);
 
 	const fromV18 = migrateDocument(v18, sequentialIds());
-	expect(fromV18.version).toBe(19);
+	expect(fromV18.version).toBe(20);
 	expect(fromV18.forecasts).toEqual([
 		{
 			id: 'fc-1',
@@ -276,17 +280,18 @@ test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte', async
 	expect(serializeDocument(fromV18).includes('"forecasts"')).toBe(true);
 
 	const fromV19 = migrateDocument(v19, sequentialIds());
-	expect(fromV19.version).toBe(19);
+	expect(fromV19.version).toBe(20);
+	expect(fromV19.settings.installments).toBe('block');
 	expect(fromV19.forecasts[0]?.frequency).toBe('monthly');
 
 	for (const source of [v1, v18, v19]) {
 		const { first, second, version } = await roundTrip(source, sequentialIds());
-		expect(version).toBe(19);
+		expect(version).toBe(20);
 		expect(first).toBe(second);
 		expect(first.includes('historicoSimulacoes')).toBe(false);
 		const parsed = JSON.parse(first) as { version: number };
 		expect(Object.keys(parsed)).toEqual([...DOCUMENT_KEYS]);
 	}
 
-	expect(readFileSync(join(import.meta.dir, '../../docs/document-v19.md'), 'utf8')).toBe(renderDocumentMarkdown());
+	expect(readFileSync(join(import.meta.dir, '../../docs/document-v20.md'), 'utf8')).toBe(renderDocumentMarkdown());
 });

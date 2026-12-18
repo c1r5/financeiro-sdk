@@ -105,7 +105,12 @@ describe('cada código é produzido pela função pública que o lança', () => 
 
 	test('settings_sum_invalid sai de validateSettings com soma diferente de 100', () => {
 		const error = captured(() =>
-			validateSettings({ currency: 'BRL', split: { general: 70, debts: 20, reserve: 20 }, safetyMargin: 0 })
+			validateSettings({
+				currency: 'BRL',
+				split: { general: 70, debts: 20, reserve: 20 },
+				safetyMargin: 0,
+				installments: 'block'
+			})
 		);
 		expect(error.code).toBe('settings_sum_invalid');
 	});

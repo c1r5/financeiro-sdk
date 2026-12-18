@@ -2,10 +2,11 @@ import { assertKnownCategory, CATEGORIES, type Category } from '../categories/ca
 import type { TransactionCategory } from '../ledger/domain/transaction';
 import { budgetStatus, type BudgetStatus } from './state';
 
-/** Um teto por categoria. O carimbo de atualização é do repositório do cliente. */
+/** Um teto por categoria. `updatedAt` é carimbo do cliente, preservado como veio. */
 export interface CategoryBudget {
 	category: TransactionCategory;
 	ceiling: number;
+	updatedAt?: string;
 }
 
 /** Uma linha de gasto ou de comprometido já recortada pelo cliente. */

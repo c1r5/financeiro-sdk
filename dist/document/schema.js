@@ -1,4 +1,4 @@
-export const DOCUMENT_VERSION = 19;
+export const DOCUMENT_VERSION = 20;
 export const DOCUMENT_KEYS = [
     'version',
     'settings',
@@ -69,7 +69,11 @@ const splitFields = [
 const settingsFields = [
     { name: 'currency', schema: { kind: 'string', required: true, domain: 'código da moeda, hoje só BRL' } },
     { name: 'split', schema: objectNode('divisão da renda, soma 100', splitFields) },
-    { name: 'safetyMargin', schema: money }
+    { name: 'safetyMargin', schema: money },
+    {
+        name: 'installments',
+        schema: enumNode(['warn', 'block'], 'política de parcelamento')
+    }
 ];
 const accountFields = [
     { name: 'id', schema: id },
@@ -181,11 +185,13 @@ const forecastFields = [
         schema: optional(arrayNode('datas puladas', civilDate, false))
     },
     { name: 'date', schema: civilDate },
-    { name: 'category', schema: optional(categoryValue) }
+    { name: 'category', schema: optional(categoryValue) },
+    { name: 'accountId', schema: optional({ kind: 'string', required: false, domain: 'conta da previsão' }) }
 ];
 const budgetFields = [
     { name: 'category', schema: categoryValue },
-    { name: 'ceiling', schema: money }
+    { name: 'ceiling', schema: money },
+    { name: 'updatedAt', schema: optional({ ...isoInstant, required: false }) }
 ];
 const fundMovementFields = [
     { name: 'date', schema: civilDate },
@@ -272,7 +278,7 @@ const categoryFields = [
     { name: 'group', schema: optional(enumNode(['debt'], 'grupo opcional', false)) },
     { name: 'builtin', schema: { kind: 'boolean', required: true, domain: 'categoria embutida do catálogo' } }
 ];
-export const DOCUMENT_SCHEMA = objectNode('documento v19', [
+export const DOCUMENT_SCHEMA = objectNode('documento v20', [
     {
         name: 'version',
         schema: { kind: 'const', required: true, domain: 'versão do formato', constValue: DOCUMENT_VERSION }
@@ -298,7 +304,8 @@ export function emptyDocument() {
         settings: {
             currency: 'BRL',
             split: { general: 70, debts: 20, reserve: 10 },
-            safetyMargin: 10000
+            safetyMargin: 10000,
+            installments: 'block'
         },
         accounts: [],
         transactions: [],
@@ -317,7 +324,7 @@ export function emptyDocument() {
 }
 export function renderDocumentMarkdown() {
     const lines = [
-        '# Documento v19',
+        '# Documento v20',
         '',
         'O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.',
         '',
@@ -325,7 +332,7 @@ export function renderDocumentMarkdown() {
         '',
         'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.',
         '',
-        'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`.',
+        'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes.',
         ''
     ];
     writeFields(lines, DOCUMENT_SCHEMA.fields ?? [], 2);

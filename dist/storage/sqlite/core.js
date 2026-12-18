@@ -3,25 +3,27 @@ export function sqliteSettings(db) {
     return {
         read: async () => readSettings(db),
         save: async (settings) => {
-            db.run(`INSERT INTO settings (id, currency, general, debts, reserve, safety_margin)
-				 VALUES (1, ?, ?, ?, ?, ?)
+            db.run(`INSERT INTO settings (id, currency, general, debts, reserve, safety_margin, installments)
+				 VALUES (1, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(id) DO UPDATE SET
 					currency = excluded.currency,
 					general = excluded.general,
 					debts = excluded.debts,
 					reserve = excluded.reserve,
-					safety_margin = excluded.safety_margin`, [
+					safety_margin = excluded.safety_margin,
+					installments = excluded.installments`, [
                 settings.currency,
                 settings.split.general,
                 settings.split.debts,
                 settings.split.reserve,
-                settings.safetyMargin
+                settings.safetyMargin,
+                settings.installments
             ]);
         }
     };
 }
 function readSettings(db) {
-    const row = db.all('SELECT currency, general, debts, reserve, safety_margin FROM settings WHERE id = 1')[0];
+    const row = db.all('SELECT currency, general, debts, reserve, safety_margin, installments FROM settings WHERE id = 1')[0];
     if (row === undefined)
         return null;
     return {
@@ -31,7 +33,8 @@ function readSettings(db) {
             debts: readNumber(row.debts, 20),
             reserve: readNumber(row.reserve, 10)
         },
-        safetyMargin: readNumber(row.safety_margin)
+        safetyMargin: readNumber(row.safety_margin),
+        installments: row.installments === 'warn' ? 'warn' : 'block'
     };
 }
 /**
