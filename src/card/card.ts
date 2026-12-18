@@ -1,6 +1,7 @@
 import { advanceMonth, utcDate, daysInMonth, parts } from '../calendar';
 import { Money } from '../ledger/domain/money';
 import { DomainError } from '../ledger/domain/error';
+import type { Category } from '../categories/catalog';
 import { recordEntry } from '../ledger/domain/record-entry';
 import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
 
@@ -108,19 +109,23 @@ export function registerPurchase(input: {
 	description: string;
 	amount: number;
 	category: TransactionCategory;
+	catalog?: Category[];
 }): Transaction {
-	return recordEntry({
-		id: input.id,
-		createdAt: input.createdAt,
-		date: input.date,
-		description: input.description,
-		type: 'card-expense',
-		amount: input.amount,
-		category: input.category,
-		accountId: input.card.id,
-		cardId: input.card.id,
-		invoiceReference: invoiceReferenceFor(input.date, input.card)
-	});
+	return recordEntry(
+		{
+			id: input.id,
+			createdAt: input.createdAt,
+			date: input.date,
+			description: input.description,
+			type: 'card-expense',
+			amount: input.amount,
+			category: input.category,
+			accountId: input.card.id,
+			cardId: input.card.id,
+			invoiceReference: invoiceReferenceFor(input.date, input.card)
+		},
+		input.catalog
+	);
 }
 
 export function registerInstallmentPurchase(input: {
@@ -133,6 +138,7 @@ export function registerInstallmentPurchase(input: {
 	totalAmount: number;
 	totalInstallments: number;
 	category: TransactionCategory;
+	catalog?: Category[];
 }): Transaction[] {
 	if (input.ids.length !== input.totalInstallments) {
 		throw new DomainError('installment_ids_missing');
@@ -146,18 +152,21 @@ export function registerInstallmentPurchase(input: {
 		const last = index === total - 1;
 		const amount = last ? remaining : installmentAmount;
 		remaining -= amount;
-		const line = recordEntry({
-			id,
-			createdAt: input.createdAt,
-			date: input.date,
-			description: input.description,
-			type: 'card-expense',
-			amount,
-			category: input.category,
-			accountId: input.card.id,
-			cardId: input.card.id,
-			invoiceReference: advanceReference(first, index)
-		});
+		const line = recordEntry(
+			{
+				id,
+				createdAt: input.createdAt,
+				date: input.date,
+				description: input.description,
+				type: 'card-expense',
+				amount,
+				category: input.category,
+				accountId: input.card.id,
+				cardId: input.card.id,
+				invoiceReference: advanceReference(first, index)
+			},
+			input.catalog
+		);
 		line.installment = { current: index + 1, total };
 		line.installmentGroupId = input.groupId;
 		return line;
@@ -176,6 +185,7 @@ export function registerOngoingInstallments(input: {
 	remainingInstallments: number;
 	totalInstallments?: number;
 	baseReference?: string;
+	catalog?: Category[];
 }): Transaction[] {
 	if (input.ids.length !== input.remainingInstallments) {
 		throw new DomainError('installment_ids_missing');
@@ -184,18 +194,21 @@ export function registerOngoingInstallments(input: {
 	const firstInstallment = totalInstallments - input.remainingInstallments + 1;
 	const baseReference = input.baseReference ?? currentReference(input.card, input.today);
 	return input.ids.map((id, index) => {
-		const line = recordEntry({
-			id,
-			createdAt: input.createdAt,
-			date: input.today,
-			description: input.description,
-			type: 'card-expense',
-			amount: input.installmentAmount,
-			category: input.category,
-			accountId: input.card.id,
-			cardId: input.card.id,
-			invoiceReference: advanceReference(baseReference, index + 1)
-		});
+		const line = recordEntry(
+			{
+				id,
+				createdAt: input.createdAt,
+				date: input.today,
+				description: input.description,
+				type: 'card-expense',
+				amount: input.installmentAmount,
+				category: input.category,
+				accountId: input.card.id,
+				cardId: input.card.id,
+				invoiceReference: advanceReference(baseReference, index + 1)
+			},
+			input.catalog
+		);
 		line.installment = { current: firstInstallment + index, total: totalInstallments };
 		line.installmentGroupId = input.groupId;
 		return line;
