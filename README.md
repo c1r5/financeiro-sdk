@@ -2,7 +2,7 @@
 
 Contexto de domínio do planejamento financeiro, com persistência opcional.
 
-O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 6; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
+O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 7; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
 
 A persistência vem em duas entradas:
 
@@ -83,7 +83,7 @@ Datas civis, sem `Date` de relógio.
 
 ### errors
 
-`DomainError` e `DomainErrorCode`. Códigos atuais: `installment_ids_missing`, `invalid_amount`, `settings_sum_invalid`, `unknown_category`, `invalid_category`, `category_in_use`, `invalid_civil_date`.
+`DomainError` e `DomainErrorCode`. Códigos atuais: `installment_ids_missing`, `invalid_amount`, `settings_sum_invalid`, `unknown_category`, `invalid_category`, `category_in_use`, `invalid_civil_date`, `recurring_has_payments`.
 
 ### cycle
 
@@ -201,7 +201,7 @@ Data real do pagamento na ocorrência.
 
 ### recurring-edit
 
-Reajuste preserva o histórico de pagamento. Remoção avisa pendência no mês.
+Reajuste parcial preserva status e pagamentos; aceita nome, valor, categoria, dia, conta, cartão, início, fim e estado ativo. Remoção bloqueia recorrência com pagamento (`recurring_has_payments`) e devolve `{ removed: id }` quando nunca foi paga.
 
 - `editRecurring`, `removeRecurring`
 
