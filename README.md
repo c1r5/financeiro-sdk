@@ -2,7 +2,7 @@
 
 Contexto de domínio do planejamento financeiro, com persistência opcional.
 
-O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 5; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
+O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 6; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
 
 A persistência vem em duas entradas:
 
@@ -114,7 +114,7 @@ Envelope que carrega sobra ou estouro para o mês seguinte (`none` | `surplus` |
 
 ### balance-after
 
-Saldo de caixa depois de cada lançamento. Linha de cartão e poupança devolve `null`; `availableBalanceDelta` usa 0 no lugar.
+Saldo da conta depois de cada lançamento, na ordem `created_at, id`. Todas as contas entram com o `opening_balance`, inclusive poupança e inativas. `card-expense` devolve `null` e não altera saldo; transferência devolve a origem após o débito e credita o destino para as linhas seguintes. `availableBalanceDelta` mede o delta agregado das contas correntes.
 
 - `balanceAfterEach`, `availableBalanceDelta`
 
