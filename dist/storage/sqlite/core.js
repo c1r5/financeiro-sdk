@@ -68,6 +68,9 @@ export function sqliteLedger(db) {
                 account.createdAt
             ]);
         },
+        deleteAccount: async (id) => {
+            db.run('DELETE FROM accounts WHERE id = ?', [id]);
+        },
         listTransactions: async () => db
             .all('SELECT * FROM transactions ORDER BY created_at, id')
             .map(transactionFromRow),
