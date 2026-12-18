@@ -5,6 +5,12 @@ export interface RolloverMonth {
     spent: number;
     committed: number;
 }
+/** Sobra positiva de um ciclo fechado já transferida para a conta reserva. */
+export interface RolloverSweep {
+    month: string;
+    amount: number;
+    transactionId?: string;
+}
 export interface RolloverInput {
     mode: RolloverMode;
     baseCeiling: number;
@@ -14,17 +20,37 @@ export interface RolloverInput {
     asOfMonth: string;
     /** Ordenado por mês, crescente. Mês ausente no meio conta como zero. */
     history: RolloverMonth[];
+    /** Varreduras já feitas; o valor sai do `carryOut` do mês antes de rolar. */
+    sweeps?: RolloverSweep[];
 }
 export interface RolloverBalance {
     carryIn: number;
     available: number;
     carryOut: number;
 }
+export type RolloverWarning = 'carry_capped' | 'carry_floored' | 'rollover_window_truncated';
+/** Limite de ciclos que o envelope percorre para trás a partir do ciclo consultado. */
+export declare const ROLLOVER_WINDOW_MONTHS = 60;
+export interface RolloverWindow {
+    startMonth: string;
+    truncated: boolean;
+}
+/** Envelope do ciclo consultado, com o quanto ainda pode ser varrido e os avisos. */
+export interface RolloverEnvelope {
+    month: string;
+    base: number;
+    cap: number;
+    carryIn: number;
+    available: number;
+    carryOut: number;
+    sweepable: number;
+    warnings: RolloverWarning[];
+}
 /**
  * Envelope da categoria no mês `asOfMonth`. O `cap` limita o carry que entra no
  * mês seguinte, não a soma acumulada: a sobra de um mês nunca abre o próximo com
- * mais que o `cap`, e o estouro passa adiante inteiro. `cap: 0` desliga a sobra
- * sem desligar o estouro de `full`.
+ * mais que o `cap`, e o estouro passa adiante até o piso `-baseCeiling` no modo
+ * `full`. `cap: 0` desliga a sobra sem desligar o estouro de `full`.
  *
  * A janela começa no primeiro mês de `history` (ou no próprio `asOfMonth`, se
  * ele vier antes), e esse mês abre com carry zero. Todo mês anterior a
@@ -34,3 +60,16 @@ export interface RolloverBalance {
  * um mês zerado encadeado depois do último mês presente.
  */
 export declare function rolloverBalance(input: RolloverInput): RolloverBalance;
+/**
+ * Primeiro ciclo que o envelope percorre: `startMonth` quando cabe na janela de
+ * `ROLLOVER_WINDOW_MONTHS` ciclos até `asOfMonth`, o próprio `asOfMonth` quando
+ * `startMonth` ainda está no futuro, ou o início da janela com `truncated`.
+ */
+export declare function rolloverWindowStart(startMonth: string, asOfMonth: string): RolloverWindow;
+/**
+ * Envelope do ciclo `asOfMonth` pela regra da RFC-009. Percorre a janela a
+ * partir de `rolloverWindowStart`, tratando mês sem linha como gasto zero, e
+ * desconta do `carryOut` de cada mês o que já foi varrido para a reserva. O
+ * `sweepable` é a sobra positiva que ainda pode ser varrida.
+ */
+export declare function rolloverEnvelope(input: RolloverInput): RolloverEnvelope;

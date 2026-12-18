@@ -146,7 +146,7 @@ describe('esquema', () => {
 		const columnsOf = (table: string) => db.all<{ name: string }>(`PRAGMA table_info(${table})`).map((row) => row.name);
 
 		expect(db.userVersion()).toBe(SCHEMA_VERSION);
-		expect(SCHEMA_VERSION).toBe(3);
+		expect(SCHEMA_VERSION).toBe(4);
 		expect(tables(file)).toEqual([...TABLES].sort());
 
 		expect(columnsOf('settings')).toEqual([
@@ -163,9 +163,11 @@ describe('esquema', () => {
 		expect(columnsOf('recurrings')).toContain('removed_at');
 		expect(columnsOf('forecasts')).toContain('paid_on_by_day');
 		expect(columnsOf('forecasts')).toContain('paid_amount_by_day');
+		expect(columnsOf('rollovers')).toContain('reserve_account_id');
+		expect(columnsOf('rollovers')).toContain('sweeps');
 		db.close();
 
-		expect(version(file)).toBe(3);
+		expect(version(file)).toBe(4);
 	});
 
 	test('reabrir não duplica nem apaga dado', async () => {
@@ -189,7 +191,7 @@ describe('esquema', () => {
 		expect(version(file)).toBe(0);
 
 		const db = await openSqliteDatabase({ file });
-		expect(db.userVersion()).toBe(3);
+		expect(db.userVersion()).toBe(4);
 
 		expect(db.all<{ category: string }>('SELECT category FROM transactions ORDER BY id')).toEqual([
 			{ category: 'debt' },
@@ -302,7 +304,7 @@ describe('esquema', () => {
 		await expect(
 			openSqliteDatabase({
 				file,
-				migrations: [{ version: 3, statements: ['CREATE TABLE wrong (id TEXT)'] }]
+				migrations: [{ version: 4, statements: ['CREATE TABLE wrong (id TEXT)'] }]
 			})
 		).rejects.toThrow('storage_migration_below_sdk');
 	});
@@ -351,7 +353,7 @@ describe('esquema', () => {
 		db.close();
 
 		const opened = await openSqliteDatabase({ file });
-		expect(opened.userVersion()).toBe(3);
+		expect(opened.userVersion()).toBe(4);
 		expect(opened.all<{ installments: string }>('SELECT installments FROM settings')).toEqual([
 			{ installments: 'block' }
 		]);
@@ -363,21 +365,21 @@ describe('esquema', () => {
 		const file = tempFile();
 		const db = await openSqliteDatabase({
 			file,
-			migrations: [{ version: 4, statements: ['CREATE TABLE client_table (id TEXT PRIMARY KEY)'] }]
+			migrations: [{ version: 5, statements: ['CREATE TABLE client_table (id TEXT PRIMARY KEY)'] }]
 		});
-		expect(db.userVersion()).toBe(4);
+		expect(db.userVersion()).toBe(5);
 		db.close();
 		expect(tables(file)).toContain('client_table');
 	});
 
 	test('migração do cliente não roda duas vezes', async () => {
 		const file = tempFile();
-		const migrations = [{ version: 4, statements: ['CREATE TABLE client_only (id TEXT PRIMARY KEY)'] }];
+		const migrations = [{ version: 5, statements: ['CREATE TABLE client_only (id TEXT PRIMARY KEY)'] }];
 		const first = await openSqliteDatabase({ file, migrations });
 		first.close();
 
 		const second = await openSqliteDatabase({ file, migrations });
-		expect(second.userVersion()).toBe(4);
+		expect(second.userVersion()).toBe(5);
 		second.close();
 		expect(tables(file)).toContain('client_only');
 	});
