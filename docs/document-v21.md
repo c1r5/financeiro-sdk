@@ -1,4 +1,4 @@
-# Documento v20
+# Documento v21
 
 O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.
 
@@ -6,11 +6,11 @@ A ordem das chaves, na raiz e em cada objeto, é a desta lista. O `JSON.stringif
 
 Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.
 
-Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes.
+Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional.
 
 ## `version`
 
-Sempre 20. Obrigatório. Versão do formato.
+Sempre 21. Obrigatório. Versão do formato.
 
 ## `settings`
 
@@ -563,6 +563,10 @@ Lista de objeto. Obrigatório. Catálogo em vigor.
 ### `value`
 
 Texto. Obrigatório. Identificador de categoria no catálogo em vigor.
+
+### `label`
+
+Texto. Opcional. Rótulo exibido da categoria.
 
 ### `flow`
 

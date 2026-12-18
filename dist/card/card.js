@@ -63,7 +63,7 @@ export function registerPurchase(input) {
         accountId: input.card.id,
         cardId: input.card.id,
         invoiceReference: invoiceReferenceFor(input.date, input.card)
-    });
+    }, input.catalog);
 }
 export function registerInstallmentPurchase(input) {
     if (input.ids.length !== input.totalInstallments) {
@@ -89,7 +89,7 @@ export function registerInstallmentPurchase(input) {
             accountId: input.card.id,
             cardId: input.card.id,
             invoiceReference: advanceReference(first, index)
-        });
+        }, input.catalog);
         line.installment = { current: index + 1, total };
         line.installmentGroupId = input.groupId;
         return line;
@@ -114,7 +114,7 @@ export function registerOngoingInstallments(input) {
             accountId: input.card.id,
             cardId: input.card.id,
             invoiceReference: advanceReference(baseReference, index + 1)
-        });
+        }, input.catalog);
         line.installment = { current: firstInstallment + index, total: totalInstallments };
         line.installmentGroupId = input.groupId;
         return line;

@@ -1,4 +1,6 @@
 import { DomainError } from '../ledger/domain/error';
+const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/;
+const LABEL_MAX = 60;
 const RESERVED = new Set([
     'transfer',
     'credit-card',
@@ -64,15 +66,28 @@ export function listCategories(catalog) {
 }
 export function addCategory(catalog, input) {
     assertUsableName(input.value, catalog);
-    return [...catalog, { value: input.value, flow: [...input.flow], builtin: false }];
+    assertUsableLabel(input.label);
+    const created = { value: input.value, flow: [...input.flow], builtin: false };
+    if (input.label !== undefined)
+        created.label = input.label;
+    return [...catalog, created];
 }
-export function renameCategory(catalog, from, to) {
+export function renameCategory(catalog, from, to, label) {
     const current = findCategory(catalog, from);
     if (current.builtin)
         throw new DomainError('category_in_use');
     assertUsableName(to, catalog);
+    assertUsableLabel(label);
     return {
-        catalog: catalog.map((category) => category.value === from ? { ...copyCategory(category), value: to } : copyCategory(category)),
+        catalog: catalog.map((category) => {
+            const copy = copyCategory(category);
+            if (category.value !== from)
+                return copy;
+            copy.value = to;
+            if (label !== undefined)
+                copy.label = label;
+            return copy;
+        }),
         rename: { from, to }
     };
 }
@@ -110,12 +125,23 @@ function findCategory(catalog, value) {
     return current;
 }
 function assertUsableName(value, catalog) {
-    if (value.length === 0 || RESERVED.has(value) || catalog.some((category) => category.value === value)) {
+    if (!NAME_PATTERN.test(value) ||
+        RESERVED.has(value) ||
+        catalog.some((category) => category.value === value)) {
+        throw new DomainError('invalid_category');
+    }
+}
+function assertUsableLabel(label) {
+    if (label === undefined)
+        return;
+    if (label.trim().length === 0 || label.length > LABEL_MAX) {
         throw new DomainError('invalid_category');
     }
 }
 function copyCategory(category) {
     const copy = { value: category.value, flow: [...category.flow], builtin: category.builtin };
+    if (category.label !== undefined)
+        copy.label = category.label;
     if (category.group !== undefined)
         copy.group = category.group;
     return copy;

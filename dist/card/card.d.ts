@@ -1,3 +1,4 @@
+import type { Category } from '../categories/catalog';
 import type { TransactionCategory, Transaction } from '../ledger/domain/transaction';
 export declare const CURRENT_INVOICE_ADJUSTMENT_DESCRIPTION = "Saldo inicial da fatura";
 export declare const BASE_INVOICE_VALUE_DESCRIPTION = "Valor base da fatura";
@@ -58,6 +59,7 @@ export declare function registerPurchase(input: {
     description: string;
     amount: number;
     category: TransactionCategory;
+    catalog?: Category[];
 }): Transaction;
 export declare function registerInstallmentPurchase(input: {
     groupId: string;
@@ -69,6 +71,7 @@ export declare function registerInstallmentPurchase(input: {
     totalAmount: number;
     totalInstallments: number;
     category: TransactionCategory;
+    catalog?: Category[];
 }): Transaction[];
 export declare function registerOngoingInstallments(input: {
     groupId: string;
@@ -82,6 +85,7 @@ export declare function registerOngoingInstallments(input: {
     remainingInstallments: number;
     totalInstallments?: number;
     baseReference?: string;
+    catalog?: Category[];
 }): Transaction[];
 export declare function payInvoice(input: {
     id: string;

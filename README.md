@@ -2,7 +2,7 @@
 
 Contexto de domínio do planejamento financeiro, com persistência opcional.
 
-O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 7; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
+O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 8; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
 
 A persistência vem em duas entradas:
 
@@ -33,25 +33,25 @@ await storage.close();
 
 ## Migração
 
-`PRAGMA user_version` guarda a versão aplicada. O passo `0 → 1` cria as tabelas, acrescenta as colunas que faltam num banco antigo e reescreve os dados legados: categoria em português vira slug do catálogo e `prevista|paga` vira `scheduled|paid`. O passo `2` acrescenta `settings.installments`, reescreve `investimento` e `expected` e normaliza a política para `block` quando ausenta ou inválida. Os nomes de tabela e coluna são os do `financeiro-cli`, então o banco existente abre sem cópia manual.
+`PRAGMA user_version` guarda a versão aplicada. O passo `0 → 1` cria as tabelas, acrescenta as colunas que faltam num banco antigo e reescreve os dados legados: categoria em português vira slug do catálogo e `prevista|paga` vira `scheduled|paid`. O passo `2` acrescenta `settings.installments`, reescreve `investimento` e `expected` e normaliza a política para `block` quando ausenta ou inválida. O passo `3` acrescenta `categories.label` e `categories.created_at` e semeia as 20 embutidas em `INSERT OR IGNORE`. Os nomes de tabela e coluna são os do `financeiro-cli`, então o banco existente abre sem cópia manual.
 
-O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION` (hoje 2). Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
+O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION` (hoje 3). Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
 
 ```ts
 await openSqliteStorage({
 	file,
 	onBeforeMigrate: (path) => copyFileSync(path, `${path}.bak`),
 	migrations: [
-		{ version: 3, statements: ['CREATE TABLE client_prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)'] }
+		{ version: 4, statements: ['CREATE TABLE client_prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)'] }
 	]
 });
 ```
 
 ## Documento
 
-O formato v20 continua em texto, para um aplicativo offline gravar o JSON em arquivo ou `localStorage`. `serializeDocument` produz o texto compacto; `readDocument` e `writeDocument` continuam funcionando sobre `DocumentStore`.
+O formato v21 continua em texto, para um aplicativo offline gravar o JSON em arquivo ou `localStorage`. `serializeDocument` produz o texto compacto; `readDocument` e `writeDocument` continuam funcionando sobre `DocumentStore`.
 
-Com a porta `Storage`, o documento vira fotografia do banco: `exportDocument(storage, ids)` monta o v20 a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. As tabelas ficam com o estado vivo e o documento com a fotografia portátil. Esquema em [docs/document-v20.md](docs/document-v20.md).
+Com a porta `Storage`, o documento vira fotografia do banco: `exportDocument(storage, ids)` monta o v21 a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. As tabelas ficam com o estado vivo e o documento com a fotografia portátil. Esquema em [docs/document-v21.md](docs/document-v21.md).
 
 ## O que o host faz
 
@@ -188,7 +188,7 @@ Custo essencial médio e cobertura em meses de reserva.
 
 ### categories
 
-Catálogo em inglês. Embutidas não saem; personalizada entra com `addCategory`.
+Catálogo em inglês. Embutidas não saem; personalizada entra com `addCategory`. `Category.label` é opcional e o catálogo embutido não traz rótulo. Nome personalizado é slug `a-z0-9-`, de 2 a 32 caracteres, sem hífen nas pontas. `registerTransaction` e as compras de cartão aceitam um catálogo como último argumento ou campo `catalog`.
 
 - `CATEGORIES`, `listCategories`, `categoriesByFlow`, `isDebt`
 - `addCategory`, `renameCategory`, `removeCategory`
@@ -225,7 +225,7 @@ Fechamento do mês: teto contra realizado por categoria. `closedAt` fica no clie
 
 ### document
 
-Arquivo v20, escada 1–20 e porta de persistência. Esquema em [docs/document-v20.md](docs/document-v20.md).
+Arquivo v21, escada 1–21 e porta de persistência. Esquema em [docs/document-v21.md](docs/document-v21.md).
 
 - `readDocument`, `writeDocument`, `serializeDocument`, `migrateDocument`
 - `exportDocument`, `importDocument`

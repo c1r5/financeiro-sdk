@@ -10,7 +10,7 @@ import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
 
-export const DOCUMENT_VERSION = 20;
+export const DOCUMENT_VERSION = 21;
 
 export const DOCUMENT_KEYS = [
 	'version',
@@ -75,7 +75,7 @@ export interface StoredRollover {
 	history: RolloverMonth[];
 }
 
-export interface DocumentV20 {
+export interface DocumentV21 {
 	version: typeof DOCUMENT_VERSION;
 	settings: Settings;
 	accounts: Account[];
@@ -397,6 +397,7 @@ const debtPlanFields: readonly SchemaField[] = [
 
 const categoryFields: readonly SchemaField[] = [
 	{ name: 'value', schema: categoryValue },
+	{ name: 'label', schema: optional({ kind: 'string', required: false, domain: 'rótulo exibido da categoria' }) },
 	{
 		name: 'flow',
 		schema: arrayNode('fluxos em que a categoria aparece', enumNode(['income', 'expense'], 'fluxo'))
@@ -405,7 +406,7 @@ const categoryFields: readonly SchemaField[] = [
 	{ name: 'builtin', schema: { kind: 'boolean', required: true, domain: 'categoria embutida do catálogo' } }
 ];
 
-export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v20', [
+export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v21', [
 	{
 		name: 'version',
 		schema: { kind: 'const', required: true, domain: 'versão do formato', constValue: DOCUMENT_VERSION }
@@ -426,7 +427,7 @@ export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v20', [
 	{ name: 'categories', schema: arrayNode('catálogo em vigor', objectNode('categoria', categoryFields)) }
 ]);
 
-export function emptyDocument(): DocumentV20 {
+export function emptyDocument(): DocumentV21 {
 	return {
 		version: DOCUMENT_VERSION,
 		settings: {
@@ -453,7 +454,7 @@ export function emptyDocument(): DocumentV20 {
 
 export function renderDocumentMarkdown(): string {
 	const lines: string[] = [
-		'# Documento v20',
+		'# Documento v21',
 		'',
 		'O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.',
 		'',
@@ -461,7 +462,7 @@ export function renderDocumentMarkdown(): string {
 		'',
 		'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.',
 		'',
-		'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes.',
+		'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional.',
 		''
 	];
 	writeFields(lines, DOCUMENT_SCHEMA.fields ?? [], 2);
@@ -503,7 +504,7 @@ function shape(node: SchemaNode): string {
 	return node.kind;
 }
 
-export function validateDocument(document: DocumentV20): boolean {
+export function validateDocument(document: DocumentV21): boolean {
 	if (document.version !== DOCUMENT_VERSION) return false;
 	for (const key of DOCUMENT_KEYS) {
 		if (!(key in document)) return false;

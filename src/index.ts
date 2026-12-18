@@ -210,7 +210,7 @@ export {
 } from './document/schema';
 export type {
 	DocumentKey,
-	DocumentV20,
+	DocumentV21,
 	CloseRecord,
 	ReserveTarget,
 	StoredRollover,

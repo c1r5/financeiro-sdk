@@ -1,10 +1,10 @@
 import { recordEntry } from '../domain/record-entry';
-export async function registerTransaction(repository, clock, ids, input) {
+export async function registerTransaction(repository, clock, ids, input, catalog) {
     const transaction = recordEntry({
         ...input,
         id: ids.newId(),
         createdAt: clock.now()
-    });
+    }, catalog);
     await repository.insertTransaction(transaction);
     return transaction;
 }
