@@ -1,0 +1,306 @@
+/**
+ * Versão do esquema do SDK. Sobe só quando a escada muda uma tabela existente
+ * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
+ * numa versão, para o banco antigo saber que precisa da tabela.
+ */
+export const SCHEMA_VERSION = 1;
+/** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
+export class StorageError extends Error {
+    code;
+    constructor(code, detail) {
+        super(detail === undefined ? code : `${code}: ${detail}`);
+        this.name = 'StorageError';
+        this.code = code;
+    }
+}
+const TABLES = `
+CREATE TABLE IF NOT EXISTS settings (
+	id INTEGER PRIMARY KEY CHECK (id = 1),
+	currency TEXT NOT NULL,
+	general INTEGER NOT NULL,
+	debts INTEGER NOT NULL,
+	reserve INTEGER NOT NULL,
+	safety_margin INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS accounts (
+	id TEXT PRIMARY KEY,
+	type TEXT NOT NULL,
+	name TEXT NOT NULL,
+	description TEXT NOT NULL,
+	opening_balance INTEGER NOT NULL,
+	active INTEGER NOT NULL,
+	linked_account_id TEXT,
+	category TEXT,
+	created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transactions (
+	id TEXT PRIMARY KEY,
+	date TEXT NOT NULL,
+	description TEXT NOT NULL,
+	type TEXT NOT NULL,
+	amount INTEGER NOT NULL,
+	category TEXT NOT NULL,
+	account_id TEXT NOT NULL,
+	destination_account_id TEXT,
+	card_id TEXT,
+	invoice_reference TEXT,
+	installment_current INTEGER,
+	installment_total INTEGER,
+	installment_group_id TEXT,
+	created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cards (
+	id TEXT PRIMARY KEY,
+	name TEXT NOT NULL,
+	credit_limit INTEGER NOT NULL,
+	closing_day INTEGER NOT NULL,
+	due_day INTEGER NOT NULL,
+	color TEXT NOT NULL,
+	active INTEGER NOT NULL,
+	created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS recurrings (
+	id TEXT PRIMARY KEY,
+	name TEXT NOT NULL,
+	category TEXT NOT NULL,
+	type TEXT NOT NULL,
+	expected_amount INTEGER NOT NULL,
+	due_day INTEGER NOT NULL,
+	starts_on TEXT NOT NULL,
+	ends_on TEXT,
+	account_id TEXT NOT NULL,
+	card_id TEXT,
+	active INTEGER NOT NULL,
+	removed_at TEXT,
+	status_by_month TEXT NOT NULL,
+	payments_by_month TEXT NOT NULL,
+	paid_on_by_month TEXT NOT NULL DEFAULT '{}',
+	paid_amount_by_month TEXT NOT NULL DEFAULT '{}',
+	created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS forecasts (
+	id TEXT PRIMARY KEY,
+	name TEXT NOT NULL,
+	amount INTEGER NOT NULL,
+	type TEXT NOT NULL,
+	frequency TEXT NOT NULL,
+	weekdays TEXT,
+	ends_on TEXT,
+	status_by_day TEXT NOT NULL,
+	payments_by_day TEXT NOT NULL,
+	paid_on_by_day TEXT NOT NULL DEFAULT '{}',
+	paid_amount_by_day TEXT NOT NULL DEFAULT '{}',
+	amounts_by_day TEXT NOT NULL,
+	excluded_dates TEXT NOT NULL,
+	date TEXT NOT NULL,
+	category TEXT NOT NULL,
+	account_id TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS category_budgets (
+	category TEXT PRIMARY KEY,
+	amount INTEGER NOT NULL CHECK (amount >= 0),
+	updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS funds (
+	id TEXT PRIMARY KEY,
+	name TEXT NOT NULL,
+	category TEXT NOT NULL,
+	target INTEGER NOT NULL,
+	due TEXT NOT NULL,
+	start TEXT NOT NULL,
+	movements TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reserves (
+	position INTEGER PRIMARY KEY,
+	target_months INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS networth_assets (
+	id TEXT PRIMARY KEY,
+	name TEXT NOT NULL,
+	kind TEXT NOT NULL,
+	value INTEGER NOT NULL,
+	active INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS closes (
+	month TEXT PRIMARY KEY,
+	cycle_start TEXT NOT NULL,
+	cycle_end TEXT NOT NULL,
+	basis TEXT NOT NULL,
+	planned INTEGER NOT NULL,
+	actual INTEGER NOT NULL,
+	variance INTEGER NOT NULL,
+	variance_bps INTEGER,
+	categories TEXT NOT NULL,
+	open_commitments INTEGER NOT NULL,
+	warnings TEXT NOT NULL,
+	closed_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS rollovers (
+	category TEXT PRIMARY KEY,
+	mode TEXT NOT NULL,
+	base_ceiling INTEGER NOT NULL,
+	cap INTEGER,
+	start_month TEXT NOT NULL,
+	history TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS debt_plans (
+	id TEXT PRIMARY KEY,
+	name TEXT NOT NULL,
+	balance INTEGER NOT NULL,
+	monthly_rate_bps INTEGER NOT NULL,
+	minimum_payment INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+	value TEXT PRIMARY KEY,
+	flow TEXT NOT NULL,
+	"group" TEXT,
+	builtin INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+	key TEXT PRIMARY KEY,
+	command TEXT NOT NULL,
+	result TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions (date);
+CREATE INDEX IF NOT EXISTS idx_transactions_account ON transactions (account_id);
+CREATE INDEX IF NOT EXISTS idx_forecasts_date ON forecasts (date);
+CREATE INDEX IF NOT EXISTS idx_recurrings_account ON recurrings (account_id);
+`;
+/** Tabelas do CLI que ganharam coluna depois da criação. */
+const ADDED_COLUMNS = [
+    { table: 'recurrings', column: 'removed_at', ddl: 'TEXT' },
+    { table: 'recurrings', column: 'paid_on_by_month', ddl: "TEXT NOT NULL DEFAULT '{}'" },
+    { table: 'recurrings', column: 'paid_amount_by_month', ddl: "TEXT NOT NULL DEFAULT '{}'" },
+    { table: 'forecasts', column: 'paid_on_by_day', ddl: "TEXT NOT NULL DEFAULT '{}'" },
+    { table: 'forecasts', column: 'paid_amount_by_day', ddl: "TEXT NOT NULL DEFAULT '{}'" }
+];
+/**
+ * Categorias do formato antigo. Só entram aqui os slugs que mudaram no rename
+ * do SDK para inglês; os demais já eram iguais.
+ */
+const LEGACY_CATEGORIES = {
+    salario: 'salary',
+    rendimentos: 'earnings',
+    alimentacao: 'food',
+    mercado: 'groceries',
+    farmacia: 'pharmacy',
+    saude: 'health',
+    transporte: 'transport',
+    moradia: 'housing',
+    contas: 'utilities',
+    assinaturas: 'subscriptions',
+    lazer: 'leisure',
+    educacao: 'education',
+    poupanca: 'savings',
+    divida: 'debt',
+    impostos: 'taxes',
+    outros: 'other',
+    transferencia: 'transfer',
+    'cartao-credito': 'credit-card'
+};
+/** Colunas de categoria espalhadas pelas tabelas de movimento. */
+const CATEGORY_COLUMNS = [
+    { table: 'transactions', column: 'category' },
+    { table: 'recurrings', column: 'category' },
+    { table: 'forecasts', column: 'category' },
+    { table: 'category_budgets', column: 'category' },
+    { table: 'funds', column: 'category' },
+    { table: 'rollovers', column: 'category' },
+    { table: 'categories', column: 'value' }
+];
+/**
+ * Escada única do SDK e do cliente. `user_version` guarda a última versão
+ * aplicada, então a migração do cliente precisa começar acima de
+ * `SCHEMA_VERSION`; o SDK só roda os passos próprios que o banco ainda não tem.
+ */
+function steps(db, clientMigrations) {
+    const all = [
+        {
+            version: 1,
+            apply: () => {
+                db.exec(TABLES);
+                addMissingColumns(db);
+                renameLegacyData(db);
+            }
+        }
+    ];
+    const grouped = new Map();
+    for (const migration of clientMigrations) {
+        if (migration.version <= SCHEMA_VERSION) {
+            throw new StorageError('storage_migration_below_sdk', `migração ${migration.version} precisa ser maior que ${SCHEMA_VERSION}`);
+        }
+        const statements = grouped.get(migration.version) ?? [];
+        statements.push(...migration.statements);
+        grouped.set(migration.version, statements);
+    }
+    for (const [version, statements] of grouped) {
+        all.push({
+            version,
+            apply: () => {
+                for (const statement of statements)
+                    db.exec(statement);
+            }
+        });
+    }
+    return all.sort((left, right) => left.version - right.version);
+}
+/**
+ * Cria o que falta e sobe o banco até a última versão conhecida. Um arquivo
+ * vazio e um banco do CLI chegam os dois ao topo; o que distingue é o estado
+ * das tabelas, conferido a cada passo.
+ */
+export function migrateSchema(db, clientMigrations = []) {
+    const ladder = steps(db, clientMigrations);
+    const top = ladder.at(-1)?.version ?? 0;
+    const current = db.userVersion();
+    if (current > top) {
+        throw new StorageError('storage_schema_newer', `banco na versão ${current}, este build conhece ${top}`);
+    }
+    if (current === top)
+        return;
+    db.transaction(() => {
+        for (const step of ladder) {
+            if (step.version <= current)
+                continue;
+            step.apply();
+            db.setUserVersion(step.version);
+        }
+    });
+}
+function addMissingColumns(db) {
+    for (const { table, column, ddl } of ADDED_COLUMNS) {
+        const columns = db.all(`PRAGMA table_info(${table})`);
+        if (columns.some((row) => row.name === column))
+            continue;
+        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+    }
+}
+/**
+ * Reescreve os valores em português deixados pelas versões anteriores: as
+ * categorias dos movimentos e o status de recorrência e previsão.
+ */
+function renameLegacyData(db) {
+    for (const [legacy, current] of Object.entries(LEGACY_CATEGORIES)) {
+        for (const { table, column } of CATEGORY_COLUMNS) {
+            db.run(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ?`, [current, legacy]);
+        }
+    }
+    db.exec(`UPDATE recurrings SET status_by_month = replace(replace(replace(replace(status_by_month, '"paga"', '"paid"'), '"prevista"', '"scheduled"'), '"esperada"', '"scheduled"'), '"pendente"', '"scheduled"') WHERE status_by_month LIKE '%"paga"%' OR status_by_month LIKE '%"prevista"%' OR status_by_month LIKE '%"esperada"%' OR status_by_month LIKE '%"pendente"%'`);
+    db.exec(`UPDATE forecasts SET status_by_day = replace(status_by_day, '"paga"', '"paid"') WHERE status_by_day LIKE '%"paga"%'`);
+}
+//# sourceMappingURL=schema.js.map
