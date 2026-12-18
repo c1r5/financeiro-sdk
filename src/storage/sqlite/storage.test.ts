@@ -194,8 +194,20 @@ test('configuração ausente lê nulo em vez de inventar valor', async () => {
 	storage.close();
 });
 
-test('o agregado ainda não implementado falha com código próprio', async () => {
+test('nenhum agregado da porta ficou de fora', async () => {
 	const storage = await openSqliteStorage({ file: ':memory:' });
-	await expect(storage.cards.list()).rejects.toThrow('storage_not_implemented');
+	await storage.cards.save({
+		id: 'card_1',
+		name: 'Nubank',
+		limit: 100000,
+		closingDay: 10,
+		dueDay: 17,
+		color: '#000',
+		active: true,
+		createdAt: '2026-01-01T00:00:00.000Z'
+	});
+	expect(await storage.cards.list()).toHaveLength(1);
+	await storage.cards.remove('card_1');
+	expect(await storage.cards.list()).toEqual([]);
 	storage.close();
 });
