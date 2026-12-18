@@ -1,24 +1,61 @@
 # financeiro-sdk
 
-Contexto de domínio do planejamento financeiro, sem banco e sem interface.
+Contexto de domínio do planejamento financeiro, com persistência opcional.
 
-O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. Quem grava é o host: PostgreSQL no backend, SQLite no CLI, localStorage no site.
+O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 4; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
 
-O SDK recebe objetos e devolve objetos. Valores monetários entram e saem em centavos (inteiros). Datas civis são `YYYY-MM-DD`. Falha de domínio sai como `DomainError` com `code`. Relógio, sorte e I/O ficam no host. `CONTRACT` é 4; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
+A persistência vem em duas entradas:
+
+- `financeiro-sdk` — domínio puro, sem I/O. Importar daqui não carrega runtime.
+- `financeiro-sdk/sqlite` — a estratégia SQLite, com `bun:sqlite` como driver padrão.
 
 ```ts
-import {
-	CONTRACT,
-	REQUIREMENTS,
-	conformance,
-	registerTransaction,
-	resolveCycle
-} from 'financeiro-sdk';
+import { exportDocument, registerTransaction, resolveCycle } from 'financeiro-sdk';
+import { openSqliteStorage, sqliteStrategy } from 'financeiro-sdk/sqlite';
 ```
+
+## Persistência
+
+`Storage` é a porta agregada. Ela reúne `ledger`, `settings`, `cards`, `recurrings`, `forecasts`, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans`, `categories` e `idempotency`, mais `transaction(work)` e `close()`. Cada agregado tem métodos próprios com semântica de upsert; `transaction` aninhada junta na transação externa.
+
+`StorageStrategy<Config>` é a costura de banco: `name` e `open(config)`. `sqliteStrategy` implementa a porta hoje. Uma estratégia PostgreSQL entra em `src/storage/postgres/` sem tocar no núcleo, porque o domínio só conhece `Storage`.
+
+O driver SQLite também é injetável. `SqliteDriver` expõe `all`, `run`, `exec`, `userVersion`, `setUserVersion`, `transaction` e `close`; `bunSqliteDriver` é o padrão e o único arquivo do pacote que importa `bun:sqlite`.
+
+```ts
+const storage = await openSqliteStorage({ file: 'financeiro.sqlite' });
+await storage.transaction(async (tx) => {
+	await registerTransaction(tx.ledger, clock, ids, entry);
+	await tx.settings.save(settings);
+});
+await storage.close();
+```
+
+## Migração
+
+`PRAGMA user_version` guarda a versão aplicada. O passo `0 → 1` cria as tabelas, acrescenta as colunas que faltam num banco antigo e reescreve os dados legados: categoria em português vira slug do catálogo e `prevista|paga` vira `scheduled|paid`. Os nomes de tabela e coluna são os do `financeiro-cli`, então o banco existente abre sem cópia manual.
+
+O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION`. Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
+
+```ts
+await openSqliteStorage({
+	file,
+	onBeforeMigrate: (path) => copyFileSync(path, `${path}.bak`),
+	migrations: [
+		{ version: 2, statements: ['ALTER TABLE settings ADD COLUMN installments TEXT NOT NULL DEFAULT \'block\''] }
+	]
+});
+```
+
+## Documento
+
+O formato v19 continua em texto, para um aplicativo offline gravar o JSON em arquivo ou `localStorage`. `serializeDocument` produz o texto compacto; `readDocument` e `writeDocument` continuam funcionando sobre `DocumentStore`.
+
+Com a porta `Storage`, o documento vira fotografia do banco: `exportDocument(storage, ids)` monta o v19 a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. As tabelas ficam com o estado vivo e o documento com a fotografia portátil. Esquema em [docs/document-v19.md](docs/document-v19.md).
 
 ## O que o host faz
 
-Persistir contas, lançamentos, cartões, recorrências, previsões, tetos, fundos e o documento. Implementar `LedgerRepository`, `IdGenerator` e, no arquivo versionado, `DocumentStore` (`read` / `write` / `remove`). Passar `today` / `asOf` em toda consulta que depende de “agora”.
+Implementar `IdGenerator`, `Clock` e um `DocumentStore` quando quiser o arquivo de texto. Passar `today` / `asOf` em toda consulta que depende de "agora". Escolher a estratégia: `openSqliteStorage` ou outra implementação de `Storage`.
 
 ## Mapa para integração
 
@@ -191,10 +228,19 @@ Fechamento do mês: teto contra realizado por categoria. `closedAt` fica no clie
 Arquivo v19, escada 1–19 e porta de persistência. Esquema em [docs/document-v19.md](docs/document-v19.md).
 
 - `readDocument`, `writeDocument`, `serializeDocument`, `migrateDocument`
+- `exportDocument`, `importDocument`
 - `emptyDocument`, `validateDocument`, `renderDocumentMarkdown`
 - `DOCUMENT_VERSION`, `DOCUMENT_KEYS`, `DOCUMENT_SCHEMA`
 
-O host implementa `DocumentStore`. `NetWorthAsset` do barrel é o do patrimônio. `CloseWarning` do barrel é o do fechamento (`month_open`). O aviso persistido no documento é `{ code: string }` em `document/schema`.
+O host implementa `DocumentStore` para gravar o texto. `NetWorthAsset` do barrel é o do patrimônio. `CloseWarning` do barrel é o do fechamento (`month_open`). O aviso persistido no documento é `{ code: string }` em `document/schema`.
+
+### storage
+
+Porta agregada e estratégia SQLite.
+
+- `Storage`, `StorageStrategy`, `Collection`, `KeyedCollection`, `SingletonStore`, `ListStore`
+- `IdempotencyStore`, `IdempotencyRecord`, `SchemaMigration`
+- de `financeiro-sdk/sqlite`: `sqliteStrategy`, `openSqliteStorage`, `openSqliteDatabase`, `createStorage`, `bunSqliteDriver`, `SqliteConfig`, `SqliteDriver`, `SCHEMA_VERSION`, `StorageError`
 
 ## Fora de um id, usados junto
 
