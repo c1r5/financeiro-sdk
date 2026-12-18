@@ -10,7 +10,7 @@ import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
 
-export const DOCUMENT_VERSION = 19;
+export const DOCUMENT_VERSION = 20;
 
 export const DOCUMENT_KEYS = [
 	'version',
@@ -75,7 +75,7 @@ export interface StoredRollover {
 	history: RolloverMonth[];
 }
 
-export interface DocumentV19 {
+export interface DocumentV20 {
 	version: typeof DOCUMENT_VERSION;
 	settings: Settings;
 	accounts: Account[];
@@ -176,7 +176,11 @@ const splitFields: readonly SchemaField[] = [
 const settingsFields: readonly SchemaField[] = [
 	{ name: 'currency', schema: { kind: 'string', required: true, domain: 'código da moeda, hoje só BRL' } },
 	{ name: 'split', schema: objectNode('divisão da renda, soma 100', splitFields) },
-	{ name: 'safetyMargin', schema: money }
+	{ name: 'safetyMargin', schema: money },
+	{
+		name: 'installments',
+		schema: enumNode(['warn', 'block'], 'política de parcelamento')
+	}
 ];
 
 const accountFields: readonly SchemaField[] = [
@@ -294,12 +298,14 @@ const forecastFields: readonly SchemaField[] = [
 		schema: optional(arrayNode('datas puladas', civilDate, false))
 	},
 	{ name: 'date', schema: civilDate },
-	{ name: 'category', schema: optional(categoryValue) }
+	{ name: 'category', schema: optional(categoryValue) },
+	{ name: 'accountId', schema: optional({ kind: 'string', required: false, domain: 'conta da previsão' }) }
 ];
 
 const budgetFields: readonly SchemaField[] = [
 	{ name: 'category', schema: categoryValue },
-	{ name: 'ceiling', schema: money }
+	{ name: 'ceiling', schema: money },
+	{ name: 'updatedAt', schema: optional({ ...isoInstant, required: false }) }
 ];
 
 const fundMovementFields: readonly SchemaField[] = [
@@ -399,7 +405,7 @@ const categoryFields: readonly SchemaField[] = [
 	{ name: 'builtin', schema: { kind: 'boolean', required: true, domain: 'categoria embutida do catálogo' } }
 ];
 
-export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v19', [
+export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v20', [
 	{
 		name: 'version',
 		schema: { kind: 'const', required: true, domain: 'versão do formato', constValue: DOCUMENT_VERSION }
@@ -420,13 +426,14 @@ export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v19', [
 	{ name: 'categories', schema: arrayNode('catálogo em vigor', objectNode('categoria', categoryFields)) }
 ]);
 
-export function emptyDocument(): DocumentV19 {
+export function emptyDocument(): DocumentV20 {
 	return {
 		version: DOCUMENT_VERSION,
 		settings: {
 			currency: 'BRL',
 			split: { general: 70, debts: 20, reserve: 10 },
-			safetyMargin: 10000
+			safetyMargin: 10000,
+			installments: 'block'
 		},
 		accounts: [],
 		transactions: [],
@@ -446,7 +453,7 @@ export function emptyDocument(): DocumentV19 {
 
 export function renderDocumentMarkdown(): string {
 	const lines: string[] = [
-		'# Documento v19',
+		'# Documento v20',
 		'',
 		'O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.',
 		'',
@@ -454,7 +461,7 @@ export function renderDocumentMarkdown(): string {
 		'',
 		'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.',
 		'',
-		'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`.',
+		'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes.',
 		''
 	];
 	writeFields(lines, DOCUMENT_SCHEMA.fields ?? [], 2);
@@ -496,7 +503,7 @@ function shape(node: SchemaNode): string {
 	return node.kind;
 }
 
-export function validateDocument(document: DocumentV19): boolean {
+export function validateDocument(document: DocumentV20): boolean {
 	if (document.version !== DOCUMENT_VERSION) return false;
 	for (const key of DOCUMENT_KEYS) {
 		if (!(key in document)) return false;

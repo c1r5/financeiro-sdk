@@ -3,7 +3,7 @@
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
     code;
@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS settings (
 	general INTEGER NOT NULL,
 	debts INTEGER NOT NULL,
 	reserve INTEGER NOT NULL,
-	safety_margin INTEGER NOT NULL
+	safety_margin INTEGER NOT NULL,
+	installments TEXT NOT NULL DEFAULT 'block'
 );
 
 CREATE TABLE IF NOT EXISTS accounts (
@@ -187,7 +188,8 @@ const ADDED_COLUMNS = [
     { table: 'recurrings', column: 'paid_on_by_month', ddl: "TEXT NOT NULL DEFAULT '{}'" },
     { table: 'recurrings', column: 'paid_amount_by_month', ddl: "TEXT NOT NULL DEFAULT '{}'" },
     { table: 'forecasts', column: 'paid_on_by_day', ddl: "TEXT NOT NULL DEFAULT '{}'" },
-    { table: 'forecasts', column: 'paid_amount_by_day', ddl: "TEXT NOT NULL DEFAULT '{}'" }
+    { table: 'forecasts', column: 'paid_amount_by_day', ddl: "TEXT NOT NULL DEFAULT '{}'" },
+    { table: 'settings', column: 'installments', ddl: "TEXT NOT NULL DEFAULT 'block'" }
 ];
 /**
  * Categorias do formato antigo. Só entram aqui os slugs que mudaram no rename
@@ -206,6 +208,7 @@ const LEGACY_CATEGORIES = {
     assinaturas: 'subscriptions',
     lazer: 'leisure',
     educacao: 'education',
+    investimento: 'investment',
     poupanca: 'savings',
     divida: 'debt',
     impostos: 'taxes',
@@ -236,6 +239,14 @@ function steps(db, clientMigrations) {
                 db.exec(TABLES);
                 addMissingColumns(db);
                 renameLegacyData(db);
+            }
+        },
+        {
+            version: 2,
+            apply: () => {
+                addMissingColumns(db);
+                renameLegacyData(db);
+                normalizeSettings(db);
             }
         }
     ];
@@ -300,7 +311,10 @@ function renameLegacyData(db) {
             db.run(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ?`, [current, legacy]);
         }
     }
-    db.exec(`UPDATE recurrings SET status_by_month = replace(replace(replace(replace(status_by_month, '"paga"', '"paid"'), '"prevista"', '"scheduled"'), '"esperada"', '"scheduled"'), '"pendente"', '"scheduled"') WHERE status_by_month LIKE '%"paga"%' OR status_by_month LIKE '%"prevista"%' OR status_by_month LIKE '%"esperada"%' OR status_by_month LIKE '%"pendente"%'`);
+    db.exec(`UPDATE recurrings SET status_by_month = replace(replace(replace(replace(replace(status_by_month, '"paga"', '"paid"'), '"prevista"', '"scheduled"'), '"esperada"', '"scheduled"'), '"pendente"', '"scheduled"'), '"expected"', '"scheduled"') WHERE status_by_month LIKE '%"paga"%' OR status_by_month LIKE '%"prevista"%' OR status_by_month LIKE '%"esperada"%' OR status_by_month LIKE '%"pendente"%' OR status_by_month LIKE '%"expected"%'`);
     db.exec(`UPDATE forecasts SET status_by_day = replace(status_by_day, '"paga"', '"paid"') WHERE status_by_day LIKE '%"paga"%'`);
+}
+function normalizeSettings(db) {
+    db.run(`UPDATE settings SET installments = 'block' WHERE installments IS NULL OR installments NOT IN ('warn', 'block')`);
 }
 //# sourceMappingURL=schema.js.map
