@@ -3,7 +3,6 @@ import { migrateDocument } from './migrate';
 import { validateDocument, type DocumentV25 } from './schema';
 import type { DocumentStore } from './store';
 
-/** Lê o texto do store, sobe até a v25 e confere as chaves do esquema. */
 export async function readDocument(
 	store: DocumentStore,
 	ids: IdGenerator
