@@ -6,7 +6,6 @@ import {
 } from './schema';
 import type { DocumentStore } from './store';
 
-/** Grava o documento v25 com a ordem de chave do esquema, sem espaço extra. */
 export async function writeDocument(store: DocumentStore, document: DocumentV25): Promise<void> {
 	await store.write(serializeDocument(document));
 }
