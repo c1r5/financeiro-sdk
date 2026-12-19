@@ -4,7 +4,7 @@
  * lista de comportamentos obrigatórios; cada issue que implementa um deles
  * acrescenta o próprio id.
  */
-export const CONTRACT = 10;
+export const CONTRACT = 11;
 export const REQUIREMENTS = [
     'ledger',
     'calendar',
@@ -31,7 +31,8 @@ export const REQUIREMENTS = [
     'runway',
     'close',
     'document',
-    'storage'
+    'storage',
+    'fund-cli'
 ];
 export function conformance(covered) {
     const seen = new Set(covered);
