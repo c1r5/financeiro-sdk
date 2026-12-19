@@ -206,19 +206,22 @@ export function sqliteBudgets(db: SqliteDriver): KeyedCollection<CategoryBudget>
 
 export function sqliteFunds(db: SqliteDriver): Collection<Fund> {
 	return {
-		list: async () =>
-			db.all<Row>('SELECT * FROM funds ORDER BY name, id').map(fundFromRow),
+		list: async () => db.all<Row>('SELECT * FROM funds ORDER BY name, id').map(fundFromRow),
 		find: async (id) => first(db.all<Row>('SELECT * FROM funds WHERE id = ?', [id]), fundFromRow),
 		save: async (fund) => {
 			db.run(
-				`INSERT INTO funds (id, name, category, target, due, start, movements)
-				 VALUES (?, ?, ?, ?, ?, ?, ?)
+				`INSERT INTO funds (id, name, category, target, due, start, account_id, active, created_at, updated_at, movements)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(id) DO UPDATE SET
 					name = excluded.name,
 					category = excluded.category,
 					target = excluded.target,
 					due = excluded.due,
 					start = excluded.start,
+					account_id = excluded.account_id,
+					active = excluded.active,
+					created_at = excluded.created_at,
+					updated_at = excluded.updated_at,
 					movements = excluded.movements`,
 				[
 					fund.id,
@@ -227,6 +230,10 @@ export function sqliteFunds(db: SqliteDriver): Collection<Fund> {
 					fund.target,
 					fund.due,
 					fund.start,
+					fund.accountId ?? null,
+					bit(fund.active),
+					fund.createdAt ?? '',
+					fund.updatedAt ?? '',
 					JSON.stringify(fund.movements)
 				]
 			);
@@ -511,6 +518,10 @@ function fundFromRow(row: Row): Fund {
 		target: readNumber(row.target),
 		due: readText(row.due),
 		start: readText(row.start),
+		accountId: readOptionalText(row.account_id),
+		active: readBoolean(row.active, true),
+		createdAt: readText(row.created_at),
+		updatedAt: readText(row.updated_at),
 		movements: readJson<FundMovement[]>(row.movements, [])
 	};
 }

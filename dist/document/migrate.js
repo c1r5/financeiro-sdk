@@ -23,12 +23,13 @@ const CATEGORY_FROM_LEGACY = {
     'cartao-credito': 'credit-card'
 };
 /**
- * Sobe o documento até a v22. Os passos 1 a 18 copiam a escada de
+ * Sobe o documento até a v23. Os passos 1 a 18 copiam a escada de
  * `controle-financeiro/frontend/src/lib/services/storage.service.ts` (linhas 41-417).
  * A v19 troca as chaves e os enumeradores para o inglês do SDK. A v20
  * acrescenta `settings.installments`, `forecasts[].accountId` e
  * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`. A v22
- * acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`.
+ * acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`. A v23
+ * acrescenta estado, conta padrão e metadados aos fundos.
  *
  * IDs novos (v1 e v17) saem do `IdGenerator` no lugar de `gerarId()`.
  */
@@ -104,21 +105,24 @@ export function migrateDocument(raw, ids) {
         versao = 18;
     }
     if (versao === 18) {
-        return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))));
+        return migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
     }
     if (versao === 19) {
-        return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(dados)));
+        return migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(dados))));
     }
     if (versao === 20) {
-        return migrarV21ParaV22(migrarV20ParaV21(dados));
+        return migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(dados)));
     }
     if (versao === 21) {
-        return migrarV21ParaV22(dados);
+        return migrarV22ParaV23(migrarV21ParaV22(dados));
+    }
+    if (versao === 22) {
+        return migrarV22ParaV23(dados);
     }
     if (versao === DOCUMENT_VERSION) {
         return asDocument(dados);
     }
-    return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))));
+    return migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
 }
 function versionOf(dados) {
     const value = dados.versao ?? dados.version;
@@ -482,20 +486,34 @@ function migrarV21ParaV22(dados) {
     return {
         ...base,
         ...dados,
+        version: 22,
+        settings: mapSettings(dados.settings),
+        rollovers: asLooseArray(dados.rollovers).map(mapRollover)
+    };
+}
+/** A v23 acrescenta conta padrão, atividade e carimbos aos fundos existentes. */
+function migrarV22ParaV23(dados) {
+    const base = emptyDocument();
+    return {
+        ...base,
+        ...dados,
         version: DOCUMENT_VERSION,
         settings: mapSettings(dados.settings),
+        funds: asLooseArray(dados.funds).map(mapFund),
         rollovers: asLooseArray(dados.rollovers).map(mapRollover)
     };
 }
 function asDocument(dados) {
     if (typeof dados.version === 'number' && dados.settings) {
+        if (dados.version < DOCUMENT_VERSION)
+            return migrarV22ParaV23(dados);
         return {
             ...emptyDocument(),
             ...dados,
             version: DOCUMENT_VERSION
         };
     }
-    return migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))));
+    return migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
 }
 function mapSettings(raw) {
     const fallback = emptyDocument().settings;
@@ -668,19 +686,33 @@ function mapBudget(raw) {
     return budget;
 }
 function mapFund(raw) {
-    return {
+    const fund = {
         id: stringOf(raw.id),
         name: stringOf(raw.name ?? raw.nome),
         category: mapCategory(raw.category ?? raw.categoria),
         target: numberOf(raw.target ?? raw.alvo),
         due: stringOf(raw.due ?? raw.vencimento),
         start: stringOf(raw.start ?? raw.inicio),
-        movements: asLooseArray(raw.movements).map((row) => ({
+        active: booleanOf(raw.active, true),
+        movements: asLooseArray(raw.movements).map((row, index) => ({
+            id: typeof row.id === 'string' && row.id.length > 0 ? row.id : `legacy-${row.date}-${row.amount}-${index}`,
             date: stringOf(row.date),
             amount: numberOf(row.amount),
-            kind: row.kind === 'spend' ? 'spend' : 'deposit'
+            kind: row.kind === 'spend' || row.kind === 'adjust' || row.kind === 'deposit' ? row.kind : 'accrue',
+            ...(typeof row.transactionId === 'string' ? { transactionId: row.transactionId } : {}),
+            ...(typeof row.note === 'string' ? { note: row.note } : {})
         }))
     };
+    const accountId = raw.accountId ?? raw.contaId;
+    const createdAt = raw.createdAt ?? raw.criadoEm;
+    const updatedAt = raw.updatedAt ?? raw.atualizadoEm;
+    if (typeof accountId === 'string' && accountId.length > 0)
+        fund.accountId = accountId;
+    if (typeof createdAt === 'string')
+        fund.createdAt = createdAt;
+    if (typeof updatedAt === 'string')
+        fund.updatedAt = updatedAt;
+    return fund;
 }
 function mapReserve(raw) {
     return { targetMonths: numberOf(raw.targetMonths) };

@@ -17,10 +17,10 @@ interface FundRow {
 	movements?: Fund['movements'];
 }
 
-interface CaseRow {
+	interface CaseRow {
 	name: string;
 	asOf: string;
-	movements: Array<{ date: string; amount: number; kind: 'deposit' | 'spend' }>;
+	movements: Array<{ date: string; amount: number; kind: Fund['movements'][number]['kind'] }>;
 	expected: {
 		funded: number;
 		remaining: number;
@@ -102,9 +102,17 @@ describe('o fundo reproduz a verdade fixa da issue', () => {
 
 	for (const { file, fixture } of spendFixtures) {
 		test(`${file}: fundSpend anexa o gasto e devolve o movimento`, () => {
-			const result = fundSpend(fixture.fund, fixture.spend.amount, fixture.spend.date);
-			expectEqual(result.movement, fixture.expected.movement, `${fixture.scenario}: movimento`);
-			expectEqual(result.fund.movements, fixture.expected.movements, `${fixture.scenario}: fundo`);
+			const result = fundSpend(fixture.fund, fixture.spend.amount, fixture.spend.date, '');
+			expectEqual(
+				{ date: result.movement.date, amount: result.movement.amount, kind: result.movement.kind },
+				fixture.expected.movement,
+				`${fixture.scenario}: movimento`
+			);
+			expectEqual(
+				result.fund.movements.map(({ date, amount, kind }) => ({ date, amount, kind })),
+				fixture.expected.movements,
+				`${fixture.scenario}: fundo`
+			);
 			expect(result.fund).not.toBe(fixture.fund);
 			expect(fixture.fund.movements).toHaveLength(fixture.expected.movements.length - 1);
 			expectEqual(
@@ -146,8 +154,8 @@ describe('as bordas do fundo', () => {
 			due: '2027-01-10',
 			start: '2026-12-05',
 			movements: [
-				{ date: '2026-12-05', amount: 90000, kind: 'deposit' },
-				{ date: '2026-12-20', amount: 90000, kind: 'deposit' }
+				{ date: '2026-12-05', amount: 90000, kind: 'accrue' },
+				{ date: '2026-12-20', amount: 90000, kind: 'accrue' }
 			],
 			asOf: '2026-12-05'
 		});
@@ -202,6 +210,7 @@ describe('as bordas do fundo', () => {
 			target,
 			due: '2027-01-10',
 			start: '2026-12-05',
+			active: true,
 			movements: []
 		};
 		expect(() => fundSpend(fund, 0, '2027-01-10')).toThrow('invalid_amount');
