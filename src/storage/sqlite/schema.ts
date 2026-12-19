@@ -219,6 +219,9 @@ const ADDED_COLUMNS: ReadonlyArray<{ table: string; column: string; ddl: string 
 	{ table: 'funds', column: 'account_id', ddl: 'TEXT' },
 	{ table: 'funds', column: 'active', ddl: 'INTEGER NOT NULL DEFAULT 1' },
 	{ table: 'funds', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" },
+	{ table: 'debt_plans', column: 'active', ddl: 'INTEGER NOT NULL DEFAULT 1' },
+	{ table: 'debt_plans', column: 'due_day', ddl: 'INTEGER' },
+	{ table: 'debt_plans', column: 'recurring_id', ddl: 'TEXT' },
 	{ table: 'funds', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" }
 ];
 
@@ -370,6 +373,7 @@ export function migrateSchema(db: SqliteDriver, clientMigrations: readonly Schem
 
 function addMissingColumns(db: SqliteDriver): void {
 	for (const { table, column, ddl } of ADDED_COLUMNS) {
+		if (!tableExists(db, table)) continue;
 		const columns = db.all<{ name: string }>(`PRAGMA table_info(${table})`);
 		if (columns.some((row) => row.name === column)) continue;
 		db.exec(`ALTER TABLE ${table} ADD COLUMN "${column}" ${ddl}`);

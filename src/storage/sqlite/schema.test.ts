@@ -338,21 +338,48 @@ describe('esquema', () => {
 		expect(seen).toEqual([file]);
 	});
 
+	test('v5 real adiciona metadados às dívidas sem perder os dados existentes', async () => {
+		const file = tempFile();
+		const initial = await openSqliteDatabase({ file });
+		initial.close();
+
+		const db = new Database(file);
+		db.exec(`
+			DROP TABLE debt_plans;
+			CREATE TABLE debt_plans (
+				id TEXT PRIMARY KEY,
+				name TEXT NOT NULL,
+				balance INTEGER NOT NULL,
+				monthly_rate_bps INTEGER NOT NULL,
+				minimum_payment INTEGER NOT NULL
+			);
+			INSERT INTO debt_plans VALUES ('debt_old', 'Legada', 1000, 250, 100);
+			PRAGMA user_version = 5;
+		`);
+		db.close();
+
+		const upgraded = await openSqliteDatabase({ file });
+		expect(upgraded.userVersion()).toBe(6);
+		expect(columns(file, 'debt_plans')).toEqual([
+			'id', 'name', 'balance', 'monthly_rate_bps', 'minimum_payment', 'active', 'due_day', 'recurring_id'
+		]);
+		expect(upgraded.all('SELECT id, name, balance, monthly_rate_bps, minimum_payment, active, due_day, recurring_id FROM debt_plans')).toEqual([
+			{ id: 'debt_old', name: 'Legada', balance: 1000, monthly_rate_bps: 250, minimum_payment: 100, active: 1, due_day: null, recurring_id: null }
+		]);
+		upgraded.close();
+	});
+
 	test('funds de um banco existente recebem os campos novos sem perder os movimentos', async () => {
 		const file = tempFile();
 		const db = await openSqliteDatabase({ file });
 		db.exec(`
 			INSERT INTO funds (id, name, category, target, due, start, movements)
 			VALUES ('fund_old', 'IPVA antigo', 'taxes', 180000, '2027-01-10', '2026-12-05', '[{"date":"2026-12-05","amount":90000,"kind":"deposit"}]');
-			INSERT INTO debt_plans (id, name, balance, monthly_rate_bps, minimum_payment) VALUES ('debt_old', 'Legada', 1000, 0, 100);
 			PRAGMA user_version = 5;
 		`);
 		db.close();
 		const upgraded = await openSqliteDatabase({ file });
 		expect(upgraded.userVersion()).toBe(6);
-		expect(upgraded.all('SELECT id, active, due_day, recurring_id FROM debt_plans')).toEqual([
-			{ id: 'debt_old', active: 1, due_day: null, recurring_id: null }
-		]);
 		expect(upgraded.all('SELECT id, account_id, active, movements FROM funds')).toEqual([
 			{ id: 'fund_old', account_id: null, active: 1, movements: '[{"date":"2026-12-05","amount":90000,"kind":"deposit"}]' }
 		]);

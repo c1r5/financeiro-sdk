@@ -212,6 +212,9 @@ const ADDED_COLUMNS = [
     { table: 'funds', column: 'account_id', ddl: 'TEXT' },
     { table: 'funds', column: 'active', ddl: 'INTEGER NOT NULL DEFAULT 1' },
     { table: 'funds', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" },
+    { table: 'debt_plans', column: 'active', ddl: 'INTEGER NOT NULL DEFAULT 1' },
+    { table: 'debt_plans', column: 'due_day', ddl: 'INTEGER' },
+    { table: 'debt_plans', column: 'recurring_id', ddl: 'TEXT' },
     { table: 'funds', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" }
 ];
 /**
@@ -347,6 +350,8 @@ export function migrateSchema(db, clientMigrations = []) {
 }
 function addMissingColumns(db) {
     for (const { table, column, ddl } of ADDED_COLUMNS) {
+        if (!tableExists(db, table))
+            continue;
         const columns = db.all(`PRAGMA table_info(${table})`);
         if (columns.some((row) => row.name === column))
             continue;
