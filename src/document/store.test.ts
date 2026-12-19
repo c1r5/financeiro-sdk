@@ -7,7 +7,7 @@ import { exportDocument } from './export';
 import { importDocument } from './import';
 import { serializeDocument } from './write';
 import { validateDocument } from './schema';
-import { emptyDocument, type DocumentV24 } from './schema';
+import { emptyDocument, type DocumentV25 } from './schema';
 
 const dirs: string[] = [];
 
@@ -21,7 +21,7 @@ afterEach(() => {
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function sample(): DocumentV24 {
+function sample(): DocumentV25 {
 	const document = emptyDocument();
 	document.settings = {
 		currency: 'BRL',
@@ -139,7 +139,7 @@ function sample(): DocumentV24 {
 			movements: [{ id: 'move_1', date: '2026-07-10', amount: 20000, kind: 'accrue', note: 'aporte' }]
 		}
 	];
-	document.reserves = [{ targetMonths: 6 }];
+	document.reserves = [{ targetMonths: 6, targetDate: '2027-12-31', monthlyContribution: 50000, updatedAt: '2026-12-05T00:00:00.000Z' }];
 	document.networth = [
 		{ id: 'asset_1', name: 'Apartamento', kind: 'property', value: 50000000, active: true }
 	];
@@ -219,13 +219,21 @@ test('exportar monta o documento, importar substitui e exportar de novo devolve 
 	reopened.close();
 });
 
-test('o texto exportado é o mesmo que serializeDocument produz para o documento v24', async () => {
+test('o texto exportado é o mesmo que serializeDocument produz para o documento v25', async () => {
 	const storage = await openSqliteStorage({ file: ':memory:' });
-	await importDocument(storage, sample());
+	const sampleDocument = sample();
+	sampleDocument.reserves = [{
+		targetMonths: 6,
+		targetDate: '2027-12-31',
+		monthlyContribution: 50000,
+		updatedAt: '2026-12-05T00:00:00.000Z'
+	}];
+	await importDocument(storage, sampleDocument);
 	const exported = await exportDocument(storage);
 	const text = serializeDocument(exported);
 
-	expect(JSON.parse(text)).toHaveProperty('version', 24);
+	expect(JSON.parse(text)).toHaveProperty('version', 25);
+	expect(exported.reserves).toEqual(sampleDocument.reserves);
 	expect(text).toBe(serializeDocument(await exportDocument(storage)));
 	expect(text.includes('historicoSimulacoes')).toBe(false);
 	storage.close();
@@ -236,7 +244,7 @@ test('importar substitui o banco em vez de somar ao que já estava lá', async (
 	const full = sample();
 	await importDocument(storage, full);
 
-	const smaller: DocumentV24 = {
+	const smaller: DocumentV25 = {
 		...full,
 		accounts: [full.accounts[0]!],
 		transactions: [full.transactions[0]!],

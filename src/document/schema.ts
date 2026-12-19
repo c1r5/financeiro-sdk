@@ -10,7 +10,7 @@ import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
 
-export const DOCUMENT_VERSION = 24;
+export const DOCUMENT_VERSION = 25;
 
 export const DOCUMENT_KEYS = [
 	'version',
@@ -63,6 +63,9 @@ export interface CloseRecord {
 /** Meta de cobertura da reserva, em meses de despesa essencial. */
 export interface ReserveTarget {
 	targetMonths: number;
+	targetDate?: string;
+	monthlyContribution?: number;
+	updatedAt?: string;
 }
 
 /** Envelope persistido de uma categoria. O saldo do mês é derivado. */
@@ -83,7 +86,11 @@ export interface DocumentV23 extends Omit<DocumentV24, 'version' | 'debtPlans'> 
 	[key: string]: unknown;
 }
 
-export interface DocumentV24 {
+export interface DocumentV24 extends Omit<DocumentV25, 'version'> {
+	version: 24;
+}
+
+export interface DocumentV25 {
 	version: typeof DOCUMENT_VERSION;
 	settings: Settings;
 	accounts: Account[];
@@ -340,7 +347,10 @@ const fundFields: readonly SchemaField[] = [
 ];
 
 const reserveFields: readonly SchemaField[] = [
-	{ name: 'targetMonths', schema: { kind: 'number', required: true, domain: 'meses de despesa essencial na meta' } }
+	{ name: 'targetMonths', schema: { kind: 'number', required: true, domain: 'meses de despesa essencial na meta' } },
+	{ name: 'targetDate', schema: optional(civilDate) },
+	{ name: 'monthlyContribution', schema: optional(money) },
+	{ name: 'updatedAt', schema: optional({ ...isoInstant, required: false }) }
 ];
 
 const networthFields: readonly SchemaField[] = [
@@ -435,7 +445,7 @@ const categoryFields: readonly SchemaField[] = [
 	{ name: 'builtin', schema: { kind: 'boolean', required: true, domain: 'categoria embutida do catálogo' } }
 ];
 
-export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v24', [
+export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v25', [
 	{
 		name: 'version',
 		schema: { kind: 'const', required: true, domain: 'versão do formato', constValue: DOCUMENT_VERSION }
@@ -456,7 +466,7 @@ export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v24', [
 	{ name: 'categories', schema: arrayNode('catálogo em vigor', objectNode('categoria', categoryFields)) }
 ]);
 
-export function emptyDocument(): DocumentV24 {
+export function emptyDocument(): DocumentV25 {
 	return {
 		version: DOCUMENT_VERSION,
 		settings: {
@@ -483,7 +493,7 @@ export function emptyDocument(): DocumentV24 {
 
 export function renderDocumentMarkdown(): string {
 	const lines: string[] = [
-		'# Documento v24',
+		'# Documento v25',
 		'',
 		'O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.',
 		'',
@@ -491,7 +501,7 @@ export function renderDocumentMarkdown(): string {
 		'',
 		'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.',
 		'',
-		'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos. A v24 acrescenta atividade, vencimento informativo e recorrência opcional a `debtPlans`.',
+		'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos. A v24 acrescenta atividade, vencimento informativo e recorrência opcional a `debtPlans`. A v25 acrescenta prazo, aporte mensal e carimbo às metas de `reserves`.',
 		''
 	];
 	writeFields(lines, DOCUMENT_SCHEMA.fields ?? [], 2);
@@ -533,7 +543,7 @@ function shape(node: SchemaNode): string {
 	return node.kind;
 }
 
-export function validateDocument(document: DocumentV24): boolean {
+export function validateDocument(document: DocumentV25): boolean {
 	if (document.version !== DOCUMENT_VERSION) return false;
 	for (const key of DOCUMENT_KEYS) {
 		if (!(key in document)) return false;

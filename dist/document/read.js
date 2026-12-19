@@ -1,6 +1,5 @@
 import { migrateDocument } from './migrate';
 import { validateDocument } from './schema';
-/** Lê o texto do store, sobe até a v24 e confere as chaves do esquema. */
 export async function readDocument(store, ids) {
     const text = await store.read();
     if (text === null)
