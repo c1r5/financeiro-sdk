@@ -28,7 +28,7 @@ export { budgetSummary, budgetText } from './budget/report';
 export { ROLLOVER_WINDOW_MONTHS, rolloverBalance, rolloverEnvelope, rolloverWindowStart } from './rollover/balance';
 export { rolloverSweepAmount, sweepAmount } from './rollover/sweep';
 export { orphanRollovers } from './rollover/orphan';
-export { fundAccrual, fundSpend, possibleDuplicate } from './fund/fund';
+export { fundAccrual, fundAccrue, fundSpend, fundStatus, possibleDuplicate } from './fund/fund';
 export { bucket, dailyLimit, excess } from './limit/daily';
 export { netLimit } from './limit/net';
 export { limitWarnings } from './limit/warnings';

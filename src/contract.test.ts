@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { CONTRACT, REQUIREMENTS, conformance } from './contract';
 
 test('o contrato declara exigências sem repetição', () => {
-	expect(CONTRACT).toBe(9);
+	expect(CONTRACT).toBe(10);
 	expect([...new Set(REQUIREMENTS)]).toEqual([...REQUIREMENTS]);
 	expect([...REQUIREMENTS]).toEqual([
 		'ledger',
@@ -45,40 +45,20 @@ test('a cobertura total devolve conformidade', () => {
 test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
 	expect(conformance(['ledger', 'ledger', 'next'])).toEqual({
 		ok: false,
-		missing: ['calendar', 'errors', 'cycle', 'band', 'budget', 'rollover', 'balance-after', 'card-competence', 'card-installment', 'recurring-occurrence', 'forecast', 'projection', 'debt-plan', 'limit', 'week', 'fund', 'reserve', 'categories', 'paid-on', 'recurring-edit', 'networth', 'runway', 'close', 'document', 'storage']
+		missing: [
+			'calendar', 'errors', 'cycle', 'band', 'budget', 'rollover', 'balance-after',
+			'card-competence', 'card-installment', 'recurring-occurrence', 'forecast',
+			'projection', 'debt-plan', 'limit', 'week', 'fund', 'reserve', 'categories',
+			'paid-on', 'recurring-edit', 'networth', 'runway', 'close', 'document', 'storage'
+		]
 	});
 	expect(
 		conformance([
-			'ledger',
-			'calendar',
-			'errors',
-			'cycle',
-			'band',
-			'budget',
-			'rollover',
-			'balance-after',
-			'card-competence',
-			'card-installment',
-			'recurring-occurrence',
-			'forecast',
-			'projection',
-			'debt-plan',
-			'limit',
-			'week',
-			'fund',
-			'reserve',
-			'categories',
-			'paid-on',
-			'recurring-edit',
-			'networth',
-			'runway',
-			'close',
-			'document',
-			'storage',
-			'next'
+			'ledger', 'calendar', 'errors', 'cycle', 'band', 'budget', 'rollover',
+			'balance-after', 'card-competence', 'card-installment', 'recurring-occurrence',
+			'forecast', 'projection', 'debt-plan', 'limit', 'week', 'fund', 'reserve',
+			'categories', 'paid-on', 'recurring-edit', 'networth', 'runway', 'close',
+			'document', 'storage', 'next'
 		])
-	).toEqual({
-		ok: true,
-		missing: []
-	});
+	).toEqual({ ok: true, missing: [] });
 });

@@ -5,14 +5,17 @@ import type { Recurring } from '../recurring/recurring';
 
 /** Um movimento do fundo. O `kind` carrega a direção e `amount` é a magnitude. */
 export interface FundMovement {
+	id?: string;
 	date: string;
 	amount: number;
-	kind: 'deposit' | 'spend';
+	kind: 'accrue' | 'deposit' | 'spend' | 'adjust';
+	transactionId?: string;
+	note?: string;
 }
 
 /**
  * Provisão para despesa irregular: alvo, vencimento e movimentos. O saldo não
- * mora aqui, é sempre derivado por `fundAccrual`.
+ * mora aqui, é sempre derivado por `fundStatus`.
  */
 export interface Fund {
 	id: string;
@@ -21,6 +24,10 @@ export interface Fund {
 	target: number;
 	due: string;
 	start: string;
+	accountId?: string;
+	active: boolean;
+	createdAt?: string;
+	updatedAt?: string;
 	movements: FundMovement[];
 }
 
@@ -37,6 +44,18 @@ export interface Fund {
  * como no `Money`; ou só com data e valor já sinalizado, onde o gasto é
  * negativo. A segunda forma aceita os movimentos do fundo sem remapear.
  */
+export interface FundAccrual {
+	funded: number;
+	spent: number;
+	balance: number;
+	remaining: number;
+	monthsLeft: number;
+	monthlyNeeded: number;
+	progressBps: number;
+	status: 'funding' | 'met' | 'overdue' | 'overspent';
+	warnings: Array<'fund_overspent'>;
+}
+
 export function fundAccrual(input: {
 	target: number;
 	due: string;
@@ -63,15 +82,43 @@ export function fundAccrual(input: {
  * recebido. O gasto é dado do cliente, então não gera lançamento nem entra na
  * faixa; `collectRealized` continua sendo a única regra de gasto.
  */
+export function fundAccrue(
+	fund: Fund,
+	amount: number,
+	date: string,
+	movementId: string,
+	note?: string
+): { fund: Fund; movement: FundMovement } {
+	if (!Money.isValid(amount) || amount <= 0) throw new DomainError('invalid_amount');
+	const movement: FundMovement = {
+		id: movementId,
+		date,
+		amount: Money.from(amount).value,
+		kind: 'accrue',
+		...(note !== undefined ? { note } : {})
+	};
+	return { fund: { ...fund, movements: [...fund.movements, movement] }, movement };
+}
+
 export function fundSpend(
 	fund: Fund,
 	amount: number,
-	date: string
+	date: string,
+	movementId = '',
+	note?: string,
+	transactionId?: string
 ): { fund: Fund; movement: FundMovement } {
 	// `Money.from` normaliza a magnitude, então o sinal é conferido antes: o
 	// gasto chega positivo e zero ou negativo não é gasto.
 	if (!Money.isValid(amount) || amount <= 0) throw new DomainError('invalid_amount');
-	const movement: FundMovement = { date, amount: Money.from(amount).value, kind: 'spend' };
+	const movement: FundMovement = {
+		id: movementId,
+		date,
+		amount: Money.from(amount).value,
+		kind: 'spend',
+		...(note !== undefined ? { note } : {}),
+		...(transactionId !== undefined ? { transactionId } : {})
+	};
 	return { fund: { ...fund, movements: [...fund.movements, movement] }, movement };
 }
 
@@ -103,8 +150,52 @@ function normalize(value: string): string {
 /** Sinal do movimento: com `kind`, a direção vem dele; sem, o próprio `amount`. */
 function signed(movement: { amount: number; kind?: FundMovement['kind'] }): number {
 	if (movement.kind === 'spend') return -Math.abs(movement.amount);
-	if (movement.kind === 'deposit') return Math.abs(movement.amount);
+	if (movement.kind === 'accrue' || movement.kind === 'deposit') return Math.abs(movement.amount);
+	if (movement.kind === 'adjust') return movement.amount;
 	return movement.amount;
+}
+
+export function fundStatus(fund: Fund, asOf: string): FundAccrual {
+	const movements = fund.movements.filter((movement) => movement.date <= asOf);
+	const funded = movements
+		.filter((movement) => {
+			if (movement.kind === 'adjust') return movement.amount > 0;
+			return movement.kind === 'accrue' || movement.kind === 'deposit';
+		})
+		.reduce((total, movement) => total + Math.abs(movement.amount), 0);
+	const spent = movements
+		.filter((movement) => {
+			if (movement.kind === 'adjust') return movement.amount < 0;
+			return movement.kind === 'spend';
+		})
+		.reduce((total, movement) => total + Math.abs(movement.amount), 0);
+	const balance = funded - spent;
+	const remaining = Math.max(0, fund.target - balance);
+	const overdue = fund.due < asOf;
+	const hasContributionThisMonth = movements.some(
+		(movement) =>
+			(movement.kind === 'accrue' || movement.kind === 'deposit' || movement.kind === 'adjust') &&
+			movement.amount > 0 &&
+			movement.date.slice(0, 7) === asOf.slice(0, 7)
+	);
+	const monthsLeft = overdue
+		? 1
+		: Math.max(1, countMonthsLeft(asOf, fund.due) - (hasContributionThisMonth ? 1 : 0));
+	const monthlyNeeded = remaining > 0 ? Math.ceil(remaining / monthsLeft) : 0;
+	const status = balance < 0 ? 'overspent' : balance >= fund.target ? 'met' : overdue ? 'overdue' : 'funding';
+	const warnings: FundAccrual['warnings'] = status === 'overspent' ? ['fund_overspent'] : [];
+	const progressBps = fund.target > 0 ? Math.round((balance * 10000) / fund.target) : 0;
+	return {
+		funded,
+		spent,
+		balance,
+		remaining,
+		monthsLeft,
+		monthlyNeeded,
+		progressBps,
+		status,
+		warnings
+	};
 }
 
 /**

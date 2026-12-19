@@ -87,9 +87,13 @@ const fund: Fund = {
 	target: 240000,
 	due: '2027-01-15',
 	start: '2026-07-01',
+	accountId: 'acc_1',
+	active: true,
+	createdAt: '2026-07-01T00:00:00.000Z',
+	updatedAt: '2026-07-01T00:00:00.000Z',
 	movements: [
-		{ date: '2026-07-10', amount: 20000, kind: 'deposit' },
-		{ date: '2026-08-10', amount: 10000, kind: 'spend' }
+		{ id: 'movement_1', date: '2026-07-10', amount: 20000, kind: 'accrue' },
+		{ id: 'movement_2', date: '2026-08-10', amount: 10000, kind: 'spend' }
 	]
 };
 
@@ -194,6 +198,25 @@ test('todos os agregados restantes fazem ida e volta pelo arquivo', async () => 
 	expect(await second.categories.read()).toEqual(catalog);
 
 	second.close();
+});
+
+test('fund storage preserva conta, atividade, timestamps e metadados dos movimentos', async () => {
+	const storage = await openSqliteStorage({ file: ':memory:' });
+	const extended: Fund = {
+		...fund,
+		accountId: 'acc_1',
+		active: true,
+		createdAt: '2026-12-05T12:00:00.000Z',
+		updatedAt: '2026-12-06T12:00:00.000Z',
+		movements: [
+			{ id: 'move_1', date: '2026-12-05', amount: 90000, kind: 'accrue', note: 'Dezembro' },
+			{ id: 'move_2', date: '2027-01-02', amount: 90000, kind: 'accrue', transactionId: 'txn_1' }
+		]
+	};
+	await storage.funds.save(extended);
+	expect(await storage.funds.find(extended.id)).toEqual(extended);
+	expect(await storage.funds.list()).toEqual([extended]);
+	await storage.close();
 });
 
 test('o upsert substitui o registro anterior sem duplicar', async () => {
