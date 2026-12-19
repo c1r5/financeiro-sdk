@@ -146,7 +146,7 @@ describe('esquema', () => {
 		const columnsOf = (table: string) => db.all<{ name: string }>(`PRAGMA table_info(${table})`).map((row) => row.name);
 
 		expect(db.userVersion()).toBe(SCHEMA_VERSION);
-		expect(SCHEMA_VERSION).toBe(5);
+		expect(SCHEMA_VERSION).toBe(6);
 		expect(tables(file)).toEqual([...TABLES].sort());
 
 		expect(columnsOf('settings')).toEqual([
@@ -178,9 +178,12 @@ describe('esquema', () => {
 			'updated_at',
 			'movements'
 		]);
+		expect(columnsOf('debt_plans')).toEqual([
+			'id', 'name', 'balance', 'monthly_rate_bps', 'minimum_payment', 'active', 'due_day', 'recurring_id'
+		]);
 		db.close();
 
-		expect(version(file)).toBe(5);
+		expect(version(file)).toBe(6);
 	});
 
 	test('reabrir não duplica nem apaga dado', async () => {
@@ -204,7 +207,7 @@ describe('esquema', () => {
 		expect(version(file)).toBe(0);
 
 		const db = await openSqliteDatabase({ file });
-		expect(db.userVersion()).toBe(5);
+		expect(db.userVersion()).toBe(6);
 
 		expect(db.all<{ category: string }>('SELECT category FROM transactions ORDER BY id')).toEqual([
 			{ category: 'debt' },
@@ -341,11 +344,15 @@ describe('esquema', () => {
 		db.exec(`
 			INSERT INTO funds (id, name, category, target, due, start, movements)
 			VALUES ('fund_old', 'IPVA antigo', 'taxes', 180000, '2027-01-10', '2026-12-05', '[{"date":"2026-12-05","amount":90000,"kind":"deposit"}]');
-			PRAGMA user_version = 4;
+			INSERT INTO debt_plans (id, name, balance, monthly_rate_bps, minimum_payment) VALUES ('debt_old', 'Legada', 1000, 0, 100);
+			PRAGMA user_version = 5;
 		`);
 		db.close();
 		const upgraded = await openSqliteDatabase({ file });
-		expect(upgraded.userVersion()).toBe(5);
+		expect(upgraded.userVersion()).toBe(6);
+		expect(upgraded.all('SELECT id, active, due_day, recurring_id FROM debt_plans')).toEqual([
+			{ id: 'debt_old', active: 1, due_day: null, recurring_id: null }
+		]);
 		expect(upgraded.all('SELECT id, account_id, active, movements FROM funds')).toEqual([
 			{ id: 'fund_old', account_id: null, active: 1, movements: '[{"date":"2026-12-05","amount":90000,"kind":"deposit"}]' }
 		]);
@@ -383,7 +390,7 @@ describe('esquema', () => {
 		db.close();
 
 		const opened = await openSqliteDatabase({ file });
-		expect(opened.userVersion()).toBe(5);
+		expect(opened.userVersion()).toBe(6);
 		expect(opened.all<{ installments: string }>('SELECT installments FROM settings')).toEqual([
 			{ installments: 'block' }
 		]);
@@ -395,21 +402,21 @@ describe('esquema', () => {
 		const file = tempFile();
 		const db = await openSqliteDatabase({
 			file,
-			migrations: [{ version: 6, statements: ['CREATE TABLE client_table (id TEXT PRIMARY KEY)'] }]
+			migrations: [{ version: 7, statements: ['CREATE TABLE client_table (id TEXT PRIMARY KEY)'] }]
 		});
-		expect(db.userVersion()).toBe(6);
+		expect(db.userVersion()).toBe(7);
 		db.close();
 		expect(tables(file)).toContain('client_table');
 	});
 
 	test('migração do cliente não roda duas vezes', async () => {
 		const file = tempFile();
-		const migrations = [{ version: 6, statements: ['CREATE TABLE client_only (id TEXT PRIMARY KEY)'] }];
+		const migrations = [{ version: 7, statements: ['CREATE TABLE client_only (id TEXT PRIMARY KEY)'] }];
 		const first = await openSqliteDatabase({ file, migrations });
 		first.close();
 
 		const second = await openSqliteDatabase({ file, migrations });
-		expect(second.userVersion()).toBe(6);
+		expect(second.userVersion()).toBe(7);
 		second.close();
 		expect(tables(file)).toContain('client_only');
 	});

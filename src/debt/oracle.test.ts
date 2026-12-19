@@ -11,6 +11,13 @@ interface StrategyRow {
 	months: PayoffMonth[];
 }
 
+interface ExtendedPlan {
+	debts: Array<{ id: string; interestPaid: number; payoffMonth: number | null }>;
+	baseline: { months: number; payoffMonth: number | null; totalInterest: number };
+	notRepayable: string[];
+	schedule: Array<{ month: string; payments: Record<string, number>; balances: Record<string, number> }>;
+}
+
 interface Fixture {
 	rfc: string;
 	source: string;
@@ -46,7 +53,22 @@ describe('o plano de dívida reproduz a fixture da RFC-011', () => {
 		test(`${strategy}: ordem, juros, meses e a cadeia de saldos batem com a RFC`, () => {
 			const expected = fixture.strategies[strategy];
 			const actual = plan(strategy);
-			expectEqual(actual, expected, strategy);
+			const { debts, baseline, notRepayable, schedule } = actual as typeof actual & ExtendedPlan;
+			expectEqual(
+				{ order: actual.order, totalInterest: actual.totalInterest, payoffMonth: actual.payoffMonth, months: actual.months },
+				expected,
+				strategy
+			);
+			expectEqual(schedule, actual.months.map((month) => ({
+				month: month.month,
+				payments: month.paid,
+				balances: month.balances
+			})), `${strategy}: schedule`);
+			expect(debts.map((debt) => debt.id).sort()).toEqual([...expected.order].sort());
+			expect(debts.map((debt) => debt.interestPaid).reduce((sum, interest) => sum + interest, 0)).toBe(expected.totalInterest);
+			expect(baseline.payoffMonth).toBe(8);
+			expect(baseline.totalInterest).toBe(6575);
+			expect(notRepayable).toEqual([]);
 			// Quando todas fecham, o mês do desfecho é o último mês simulado.
 			expect(actual.payoffMonth).toBe(actual.months.length);
 		});

@@ -7,7 +7,7 @@ import type { SqliteDriver } from './driver';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
@@ -174,7 +174,10 @@ CREATE TABLE IF NOT EXISTS debt_plans (
 	name TEXT NOT NULL,
 	balance INTEGER NOT NULL,
 	monthly_rate_bps INTEGER NOT NULL,
-	minimum_payment INTEGER NOT NULL
+	minimum_payment INTEGER NOT NULL,
+	active INTEGER NOT NULL DEFAULT 1,
+	due_day INTEGER,
+	recurring_id TEXT
 );
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -304,6 +307,13 @@ function steps(db: SqliteDriver, clientMigrations: readonly SchemaMigration[]): 
 			apply: () => {
 				addMissingColumns(db);
 			}
+		},
+		{
+			version: 6,
+			apply: () => {
+				addMissingColumns(db);
+				if (tableExists(db, 'debt_plans')) normalizeDebtPlans(db);
+			}
 		}
 	];
 
@@ -382,6 +392,14 @@ function renameLegacyData(db: SqliteDriver): void {
 	db.exec(
 		`UPDATE forecasts SET status_by_day = replace(status_by_day, '"paga"', '"paid"') WHERE status_by_day LIKE '%"paga"%'`
 	);
+}
+
+function tableExists(db: SqliteDriver, table: string): boolean {
+	return db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", [table]).length > 0;
+}
+
+function normalizeDebtPlans(db: SqliteDriver): void {
+	db.run('UPDATE debt_plans SET active = 1 WHERE active IS NULL');
 }
 
 function normalizeSettings(db: SqliteDriver): void {

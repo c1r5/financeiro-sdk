@@ -7,7 +7,7 @@ import { exportDocument } from './export';
 import { importDocument } from './import';
 import { serializeDocument } from './write';
 import { validateDocument } from './schema';
-import { emptyDocument, type DocumentV23 } from './schema';
+import { emptyDocument, type DocumentV24 } from './schema';
 
 const dirs: string[] = [];
 
@@ -21,7 +21,7 @@ afterEach(() => {
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function sample(): DocumentV23 {
+function sample(): DocumentV24 {
 	const document = emptyDocument();
 	document.settings = {
 		currency: 'BRL',
@@ -167,7 +167,7 @@ function sample(): DocumentV23 {
 		}
 	];
 	document.debtPlans = [
-		{ id: 'debt_1', name: 'Empréstimo', balance: 1200000, monthlyRateBps: 150, minimumPayment: 50000 }
+		{ id: 'debt_1', name: 'Empréstimo', balance: 1200000, monthlyRateBps: 150, minimumPayment: 50000, active: true, dueDay: 10, recurringId: 'rec_1' }
 	];
 	document.categories = [
 		{ value: 'groceries', flow: ['expense'], builtin: true },
@@ -219,13 +219,13 @@ test('exportar monta o documento, importar substitui e exportar de novo devolve 
 	reopened.close();
 });
 
-test('o texto exportado é o mesmo que serializeDocument produz para o documento v23', async () => {
+test('o texto exportado é o mesmo que serializeDocument produz para o documento v24', async () => {
 	const storage = await openSqliteStorage({ file: ':memory:' });
 	await importDocument(storage, sample());
 	const exported = await exportDocument(storage);
 	const text = serializeDocument(exported);
 
-	expect(JSON.parse(text)).toHaveProperty('version', 23);
+	expect(JSON.parse(text)).toHaveProperty('version', 24);
 	expect(text).toBe(serializeDocument(await exportDocument(storage)));
 	expect(text.includes('historicoSimulacoes')).toBe(false);
 	storage.close();
@@ -236,7 +236,7 @@ test('importar substitui o banco em vez de somar ao que já estava lá', async (
 	const full = sample();
 	await importDocument(storage, full);
 
-	const smaller: DocumentV23 = {
+	const smaller: DocumentV24 = {
 		...full,
 		accounts: [full.accounts[0]!],
 		transactions: [full.transactions[0]!],
