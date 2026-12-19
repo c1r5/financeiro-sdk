@@ -247,15 +247,21 @@ export function sqliteFunds(db: SqliteDriver): Collection<Fund> {
 export function sqliteReserves(db: SqliteDriver): ListStore<ReserveTarget> {
 	return {
 		read: async () =>
-			db.all<Row>('SELECT target_months FROM reserves ORDER BY position').map((row) => ({
-				targetMonths: readNumber(row.target_months)
+			db.all<Row>('SELECT target_months, target_date, monthly_contribution, updated_at FROM reserves ORDER BY position').map((row) => ({
+				targetMonths: readNumber(row.target_months),
+				...(typeof row.target_date === 'string' ? { targetDate: row.target_date } : {}),
+				monthlyContribution: readNumber(row.monthly_contribution),
+				updatedAt: readText(row.updated_at)
 			})),
 		save: async (targets) => {
 			db.run('DELETE FROM reserves');
 			targets.forEach((target, index) => {
-				db.run('INSERT INTO reserves (position, target_months) VALUES (?, ?)', [
+				db.run('INSERT INTO reserves (position, target_months, target_date, monthly_contribution, updated_at) VALUES (?, ?, ?, ?, ?)', [
 					index,
-					target.targetMonths
+					target.targetMonths,
+					target.targetDate ?? null,
+					target.monthlyContribution ?? 0,
+					target.updatedAt ?? ''
 				]);
 			});
 		}

@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { CONTRACT, REQUIREMENTS, conformance } from './contract';
 
 test('o contrato declara exigências sem repetição', () => {
-	expect(CONTRACT).toBe(12);
+	expect(CONTRACT).toBe(13);
 	expect([...new Set(REQUIREMENTS)]).toEqual([...REQUIREMENTS]);
 	expect([...REQUIREMENTS]).toEqual([
 		'ledger',
@@ -32,7 +32,8 @@ test('o contrato declara exigências sem repetição', () => {
 		'document',
 		'storage',
 		'fund-cli',
-		'debt-plan-cli'
+		'debt-plan-cli',
+		'reserve-cli'
 	]);
 });
 
@@ -52,7 +53,7 @@ test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
 			'card-competence', 'card-installment', 'recurring-occurrence', 'forecast',
 			'projection', 'debt-plan', 'limit', 'week', 'fund', 'reserve', 'categories',
 			'paid-on', 'recurring-edit', 'networth', 'runway', 'close', 'document', 'storage',
-			'fund-cli', 'debt-plan-cli'
+			'fund-cli', 'debt-plan-cli', 'reserve-cli'
 		]
 	});
 	expect(
@@ -61,7 +62,7 @@ test('a conformidade ignora duplicatas e entradas desconhecidas', () => {
 			'balance-after', 'card-competence', 'card-installment', 'recurring-occurrence',
 			'forecast', 'projection', 'debt-plan', 'limit', 'week', 'fund', 'reserve',
 			'categories', 'paid-on', 'recurring-edit', 'networth', 'runway', 'close',
-			'document', 'storage', 'fund-cli', 'debt-plan-cli', 'next'
+			'document', 'storage', 'fund-cli', 'debt-plan-cli', 'reserve-cli', 'next'
 		])
 	).toEqual({ ok: true, missing: [] });
 });

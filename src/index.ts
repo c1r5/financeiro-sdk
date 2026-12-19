@@ -180,8 +180,16 @@ export type {
 	EssentialMonthlyInput,
 	EssentialMonthlyResult
 } from './reserve/essential';
-export { coverage } from './reserve/coverage';
-export type { Coverage, CoverageInput, CoverageStatus } from './reserve/coverage';
+export { coverage, reserveCoverage } from './reserve/coverage';
+export type {
+	Coverage,
+	CoverageInput,
+	CoverageStatus,
+	ReserveCoverage,
+	ReserveCoverageInput,
+	ReserveCoverageStatus,
+	ReserveCoverageWarning
+} from './reserve/coverage';
 export { runway } from './runway/runway';
 export type { Runway, RunwayInput, RunwayStatus, RunwayWarning } from './runway/runway';
 export {
@@ -227,6 +235,7 @@ export type {
 	DocumentKey,
 	DocumentV23,
 	DocumentV24,
+	DocumentV25,
 	CloseRecord,
 	ReserveTarget,
 	StoredRollover,

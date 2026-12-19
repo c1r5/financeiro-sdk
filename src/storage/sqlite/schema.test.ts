@@ -146,7 +146,7 @@ describe('esquema', () => {
 		const columnsOf = (table: string) => db.all<{ name: string }>(`PRAGMA table_info(${table})`).map((row) => row.name);
 
 		expect(db.userVersion()).toBe(SCHEMA_VERSION);
-		expect(SCHEMA_VERSION).toBe(6);
+		expect(SCHEMA_VERSION).toBe(7);
 		expect(tables(file)).toEqual([...TABLES].sort());
 
 		expect(columnsOf('settings')).toEqual([
@@ -181,9 +181,32 @@ describe('esquema', () => {
 		expect(columnsOf('debt_plans')).toEqual([
 			'id', 'name', 'balance', 'monthly_rate_bps', 'minimum_payment', 'active', 'due_day', 'recurring_id'
 		]);
+		expect(columnsOf('reserves')).toEqual(['position', 'target_months', 'target_date', 'monthly_contribution', 'updated_at']);
 		db.close();
 
-		expect(version(file)).toBe(6);
+		expect(version(file)).toBe(7);
+	});
+
+	test('schema v6 adiciona os campos novos da meta sem perder meses', async () => {
+		const file = tempFile();
+		const initial = await openSqliteDatabase({ file });
+		initial.close();
+		const legacy = new Database(file);
+		legacy.exec(`
+			DROP TABLE reserves;
+			CREATE TABLE reserves (position INTEGER PRIMARY KEY, target_months INTEGER NOT NULL);
+			INSERT INTO reserves VALUES (0, 6);
+			PRAGMA user_version = 6;
+		`);
+		legacy.close();
+
+		const upgraded = await openSqliteDatabase({ file });
+		expect(upgraded.userVersion()).toBe(7);
+		expect(columns(file, 'reserves')).toEqual(['position', 'target_months', 'target_date', 'monthly_contribution', 'updated_at']);
+		expect(upgraded.all('SELECT target_months, target_date, monthly_contribution, updated_at FROM reserves')).toEqual([
+			{ target_months: 6, target_date: null, monthly_contribution: 0, updated_at: '' }
+		]);
+		upgraded.close();
 	});
 
 	test('reabrir não duplica nem apaga dado', async () => {
@@ -207,7 +230,7 @@ describe('esquema', () => {
 		expect(version(file)).toBe(0);
 
 		const db = await openSqliteDatabase({ file });
-		expect(db.userVersion()).toBe(6);
+		expect(db.userVersion()).toBe(7);
 
 		expect(db.all<{ category: string }>('SELECT category FROM transactions ORDER BY id')).toEqual([
 			{ category: 'debt' },
@@ -359,7 +382,7 @@ describe('esquema', () => {
 		db.close();
 
 		const upgraded = await openSqliteDatabase({ file });
-		expect(upgraded.userVersion()).toBe(6);
+		expect(upgraded.userVersion()).toBe(7);
 		expect(columns(file, 'debt_plans')).toEqual([
 			'id', 'name', 'balance', 'monthly_rate_bps', 'minimum_payment', 'active', 'due_day', 'recurring_id'
 		]);
@@ -379,7 +402,7 @@ describe('esquema', () => {
 		`);
 		db.close();
 		const upgraded = await openSqliteDatabase({ file });
-		expect(upgraded.userVersion()).toBe(6);
+		expect(upgraded.userVersion()).toBe(7);
 		expect(upgraded.all('SELECT id, account_id, active, movements FROM funds')).toEqual([
 			{ id: 'fund_old', account_id: null, active: 1, movements: '[{"date":"2026-12-05","amount":90000,"kind":"deposit"}]' }
 		]);
@@ -417,7 +440,7 @@ describe('esquema', () => {
 		db.close();
 
 		const opened = await openSqliteDatabase({ file });
-		expect(opened.userVersion()).toBe(6);
+		expect(opened.userVersion()).toBe(7);
 		expect(opened.all<{ installments: string }>('SELECT installments FROM settings')).toEqual([
 			{ installments: 'block' }
 		]);
@@ -429,21 +452,21 @@ describe('esquema', () => {
 		const file = tempFile();
 		const db = await openSqliteDatabase({
 			file,
-			migrations: [{ version: 7, statements: ['CREATE TABLE client_table (id TEXT PRIMARY KEY)'] }]
+			migrations: [{ version: 8, statements: ['CREATE TABLE client_table (id TEXT PRIMARY KEY)'] }]
 		});
-		expect(db.userVersion()).toBe(7);
+		expect(db.userVersion()).toBe(8);
 		db.close();
 		expect(tables(file)).toContain('client_table');
 	});
 
 	test('migração do cliente não roda duas vezes', async () => {
 		const file = tempFile();
-		const migrations = [{ version: 7, statements: ['CREATE TABLE client_only (id TEXT PRIMARY KEY)'] }];
+		const migrations = [{ version: 8, statements: ['CREATE TABLE client_only (id TEXT PRIMARY KEY)'] }];
 		const first = await openSqliteDatabase({ file, migrations });
 		first.close();
 
 		const second = await openSqliteDatabase({ file, migrations });
-		expect(second.userVersion()).toBe(7);
+		expect(second.userVersion()).toBe(8);
 		second.close();
 		expect(tables(file)).toContain('client_only');
 	});
