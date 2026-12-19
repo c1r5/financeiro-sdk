@@ -2,7 +2,7 @@
 
 Contexto de domínio do planejamento financeiro, com persistência opcional.
 
-O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 11; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
+O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 12; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
 
 A persistência vem em duas entradas:
 
@@ -33,25 +33,25 @@ await storage.close();
 
 ## Migração
 
-`PRAGMA user_version` guarda a versão aplicada. O passo `0 → 1` cria as tabelas, acrescenta as colunas que faltam num banco antigo e reescreve os dados legados: categoria em português vira slug do catálogo e `prevista|paga` vira `scheduled|paid`. O passo `2` acrescenta `settings.installments`, reescreve `investimento` e `expected` e normaliza a política para `block` quando ausenta ou inválida. O passo `3` acrescenta `categories.label` e `categories.created_at` e semeia as 20 embutidas em `INSERT OR IGNORE`. O passo `4` acrescenta `rollovers.reserve_account_id` e `rollovers.sweeps`; o passo `5` atualiza `funds` com os campos do modelo ampliado. Os nomes de tabela e coluna são os do `financeiro-cli`, então o banco existente abre sem cópia manual.
+`PRAGMA user_version` guarda a versão aplicada. O passo `0 → 1` cria as tabelas, acrescenta as colunas que faltam num banco antigo e reescreve os dados legados: categoria em português vira slug do catálogo e `prevista|paga` vira `scheduled|paid`. O passo `2` acrescenta `settings.installments`, reescreve `investimento` e `expected` e normaliza a política para `block` quando ausenta ou inválida. O passo `3` acrescenta `categories.label` e `categories.created_at` e semeia as 20 embutidas em `INSERT OR IGNORE`. O passo `4` acrescenta `rollovers.reserve_account_id` e `rollovers.sweeps`; o passo `5` atualiza `funds` com os campos do modelo ampliado; o passo `6` atualiza `debt_plans` com atividade, vencimento informativo e recorrência vinculada. Os nomes de tabela e coluna são os do `financeiro-cli`, então o banco existente abre sem cópia manual.
 
-O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION` (hoje 5). Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
+O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION` (hoje 6). Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
 
 ```ts
 await openSqliteStorage({
 	file,
 	onBeforeMigrate: (path) => copyFileSync(path, `${path}.bak`),
 	migrations: [
-		{ version: 6, statements: ['CREATE TABLE client_prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)'] }
+		{ version: 7, statements: ['CREATE TABLE client_prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)'] }
 	]
 });
 ```
 
 ## Documento
 
-O formato v23 continua em texto, para um aplicativo offline gravar o JSON em arquivo ou `localStorage`. `serializeDocument` produz o texto compacto; `readDocument` e `writeDocument` continuam funcionando sobre `DocumentStore`. Fundos guardam conta padrão e atividade opcional; movimentos podem guardar id, nota e lançamento vinculado.
+O formato v24 continua em texto. Aplicativos offline podem gravar o JSON em arquivo ou `localStorage`. `serializeDocument` produz o texto compacto; `readDocument` e `writeDocument` continuam funcionando sobre `DocumentStore`. Fundos guardam conta padrão e atividade opcional; movimentos podem guardar id, nota e lançamento vinculado. Dívidas planejadas incluem atividade e metadados opcionais de vencimento e recorrência.
 
-Com a porta `Storage`, o documento vira fotografia do banco: `exportDocument(storage)` monta o v23 a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. As tabelas ficam com o estado vivo e o documento com a fotografia portátil. Esquema em [docs/document-v23.md](docs/document-v23.md).
+Com a porta `Storage`, `exportDocument(storage)` monta o documento v24 a partir das tabelas. `importDocument(storage, document)` substitui o conteúdo numa transação. As tabelas guardam o estado atual; o documento é a cópia portátil. Esquema em [docs/document-v24.md](docs/document-v24.md).
 
 ## O que o host faz
 
@@ -157,7 +157,7 @@ Série diária de caixa: lançamentos, fatura no vencimento, recorrência e prev
 
 ### debt-plan
 
-Simulação avalanche / snowball. Taxa mensal em pontos-base.
+Plano de quitação mensal por avalanche ou bola de neve. `monthlySurplus` é o valor acima da soma dos mínimos. `simulatePayoff` devolve ordem, juros, pagamentos mensais, saldo e juros por dívida, baseline de mínimos fixos sem realocação, dívidas não reparáveis e agenda em `schedule`. `PlannedDebt.active` exclui dívidas pausadas; `dueDay` e `recurringId` ficam disponíveis para o cliente.
 
 - `simulatePayoff`
 
@@ -226,7 +226,7 @@ Fechamento do mês: teto contra realizado por categoria. `closedAt` fica no clie
 
 ### document
 
-Arquivo v23, escada 1–23 e porta de persistência. Esquema em [docs/document-v23.md](docs/document-v23.md).
+Arquivo v24, escada 1–24 e porta de persistência. Esquema em [docs/document-v24.md](docs/document-v24.md).
 
 - `readDocument`, `writeDocument`, `serializeDocument`, `migrateDocument`
 - `exportDocument`, `importDocument`

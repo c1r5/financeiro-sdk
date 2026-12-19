@@ -7,6 +7,9 @@ export interface PlannedDebt {
 	balance: number;
 	monthlyRateBps: number;
 	minimumPayment: number;
+	active?: boolean;
+	dueDay?: number;
+	recurringId?: string;
 }
 
 export type PayoffStrategy = 'avalanche' | 'snowball';
@@ -19,12 +22,38 @@ export interface PayoffMonth {
 	paid: Record<string, number>;
 }
 
+export interface DebtPayoff {
+	id: string;
+	interestPaid: number;
+	payoffMonth: number | null;
+}
+
+export interface BaselinePlan {
+	months: number;
+	payoffMonth: number | null;
+	totalInterest: number;
+}
+
+export interface DebtScheduleMonth {
+	month: number;
+	payments: Record<string, number>;
+	balances: Record<string, number>;
+}
+
 export interface PayoffPlan {
 	/** Prioridade do mês 1, calculada com os saldos iniciais. */
 	order: string[];
 	totalInterest: number;
 	payoffMonth: number | null;
 	months: PayoffMonth[];
+	/** Juros acumulados e mês de quitação por dívida ativa. */
+	debts: DebtPayoff[];
+	/** Mês, juros e quitação usando apenas os mínimos, sem reaplicar mínimo liberado. */
+	baseline: BaselinePlan;
+	/** IDs das dívidas ativas que não zeraram dentro do horizonte. */
+	notRepayable: string[];
+	/** Agenda de pagamentos mensais, com mês relativo iniciado em 1. */
+	schedule: DebtScheduleMonth[];
 }
 
 /** Teto de meses da simulação, o mesmo horizonte que o ciclo usa para a renda. */
@@ -44,6 +73,8 @@ const DEFAULT_MAX_MONTHS = 600;
  * o que resta do orçamento fica parado. Dívida que não fecha dentro de
  * `maxMonths` (padrão 600) devolve `payoffMonth: null`; um mês em que nada é
  * pago e nenhuma dívida zera também é `null`, porque o estado se repete.
+ * A saída acrescenta baseline de mínimos fixos, juros e mês de quitação por
+ * dívida, IDs não reparáveis e agenda de pagamentos relativa por mês.
  */
 export function simulatePayoff(input: {
 	debts: PlannedDebt[];
@@ -55,27 +86,43 @@ export function simulatePayoff(input: {
 	if (!Number.isFinite(monthlySurplus) || monthlySurplus < 0) {
 		throw new DomainError('invalid_amount');
 	}
-	if (debts.length === 0) return { order: [], totalInterest: 0, payoffMonth: 0, months: [] };
+	const activeDebts = debts.filter((debt) => debt.active !== false);
+	if (activeDebts.length === 0) {
+		return {
+			order: [],
+			totalInterest: 0,
+			payoffMonth: 0,
+			months: [],
+			debts: [],
+			baseline: { months: 0, payoffMonth: 0, totalInterest: 0 },
+			notRepayable: [],
+			schedule: []
+		};
+	}
 
 	const maxMonths = input.maxMonths ?? DEFAULT_MAX_MONTHS;
-	const budget = debts.reduce((total, debt) => total + debt.minimumPayment, 0) + monthlySurplus;
-	const byId = new Map(debts.map((debt) => [debt.id, debt]));
-	const balances = new Map(debts.map((debt) => [debt.id, debt.balance]));
+	const baseline = baselinePlan(activeDebts);
+	const budget = activeDebts.reduce((total, debt) => total + debt.minimumPayment, 0) + monthlySurplus;
+	const byId = new Map(activeDebts.map((debt) => [debt.id, debt]));
+	const balances = new Map(activeDebts.map((debt) => [debt.id, debt.balance]));
 	const months: PayoffMonth[] = [];
+	const interestByDebt = new Map(activeDebts.map((debt) => [debt.id, 0]));
+	const payoffByDebt = new Map<string, number | null>(activeDebts.map((debt) => [debt.id, debt.balance <= 0 ? 0 : null]));
 	let totalInterest = 0;
 	let payoffMonth: number | null = null;
 
 	for (let month = 1; month <= maxMonths; month++) {
 		let interest = 0;
-		for (const debt of debts) {
+		for (const debt of activeDebts) {
 			const balance = balances.get(debt.id) ?? 0;
 			if (balance <= 0) continue;
 			const charged = Math.floor((balance * debt.monthlyRateBps) / 10000);
 			interest += charged;
+			interestByDebt.set(debt.id, (interestByDebt.get(debt.id) ?? 0) + charged);
 			balances.set(debt.id, balance + charged);
 		}
 
-		const open = debts
+		const open = activeDebts
 			.filter((debt) => (balances.get(debt.id) ?? 0) > 0)
 			.map((debt) => ({ ...debt, balance: balances.get(debt.id) ?? 0 }));
 		const order = priority(open, strategy);
@@ -89,7 +136,10 @@ export function simulatePayoff(input: {
 			const rest = balance - applied;
 			balances.set(id, rest);
 			paid[id] = (paid[id] ?? 0) + applied;
-			if (rest === 0) closed.add(id);
+			if (rest === 0) {
+				closed.add(id);
+				if (payoffByDebt.get(id) === null) payoffByDebt.set(id, month);
+			}
 			return applied;
 		};
 
@@ -104,14 +154,14 @@ export function simulatePayoff(input: {
 		months.push({
 			month,
 			balances: Object.fromEntries(
-				debts.map((debt) => [debt.id, balances.get(debt.id) ?? 0])
+				activeDebts.map((debt) => [debt.id, balances.get(debt.id) ?? 0])
 			),
 			interest,
 			paid
 		});
 		totalInterest += interest;
 
-		if (debts.every((debt) => (balances.get(debt.id) ?? 0) === 0)) {
+		if (activeDebts.every((debt) => (balances.get(debt.id) ?? 0) === 0)) {
 			payoffMonth = month;
 			break;
 		}
@@ -122,7 +172,56 @@ export function simulatePayoff(input: {
 		if (applied === 0 && closed.size === 0) break;
 	}
 
-	return { order: priority(debts, strategy), totalInterest, payoffMonth, months };
+	const order = priority(activeDebts, strategy);
+	return {
+		order,
+		totalInterest,
+		payoffMonth,
+		months,
+		debts: activeDebts.map((debt) => ({
+			id: debt.id,
+			interestPaid: interestByDebt.get(debt.id) ?? 0,
+			payoffMonth: payoffByDebt.get(debt.id) ?? null
+		})),
+		baseline,
+		notRepayable: activeDebts
+			.filter((debt) => payoffByDebt.get(debt.id) === null && (balances.get(debt.id) ?? 0) > 0)
+			.map((debt) => debt.id),
+		schedule: months.map((month) => ({
+			month: month.month,
+			payments: month.paid,
+			balances: month.balances
+		}))
+	};
+}
+
+function baselinePlan(
+	debts: PlannedDebt[]
+): { months: number; payoffMonth: number | null; totalInterest: number } {
+	const balances = new Map(debts.map((debt) => [debt.id, debt.balance]));
+	let totalInterest = 0;
+	let payoffMonth: number | null = null;
+	let months = 0;
+	for (let month = 1; month <= DEFAULT_MAX_MONTHS; month++) {
+		let paid = 0;
+		for (const debt of debts) {
+			const balance = balances.get(debt.id) ?? 0;
+			if (balance <= 0) continue;
+			const interest = Math.floor((balance * debt.monthlyRateBps) / 10000);
+			totalInterest += interest;
+			const afterInterest = balance + interest;
+			const payment = Math.min(debt.minimumPayment, afterInterest);
+			balances.set(debt.id, afterInterest - payment);
+			paid += payment;
+		}
+		months = month;
+		if (debts.every((debt) => (balances.get(debt.id) ?? 0) === 0)) {
+			payoffMonth = month;
+			break;
+		}
+		if (paid === 0) break;
+	}
+	return { months, payoffMonth, totalInterest };
 }
 
 function priority(

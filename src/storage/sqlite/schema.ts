@@ -7,7 +7,7 @@ import type { SqliteDriver } from './driver';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
@@ -174,7 +174,10 @@ CREATE TABLE IF NOT EXISTS debt_plans (
 	name TEXT NOT NULL,
 	balance INTEGER NOT NULL,
 	monthly_rate_bps INTEGER NOT NULL,
-	minimum_payment INTEGER NOT NULL
+	minimum_payment INTEGER NOT NULL,
+	active INTEGER NOT NULL DEFAULT 1,
+	due_day INTEGER,
+	recurring_id TEXT
 );
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -216,6 +219,9 @@ const ADDED_COLUMNS: ReadonlyArray<{ table: string; column: string; ddl: string 
 	{ table: 'funds', column: 'account_id', ddl: 'TEXT' },
 	{ table: 'funds', column: 'active', ddl: 'INTEGER NOT NULL DEFAULT 1' },
 	{ table: 'funds', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" },
+	{ table: 'debt_plans', column: 'active', ddl: 'INTEGER NOT NULL DEFAULT 1' },
+	{ table: 'debt_plans', column: 'due_day', ddl: 'INTEGER' },
+	{ table: 'debt_plans', column: 'recurring_id', ddl: 'TEXT' },
 	{ table: 'funds', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" }
 ];
 
@@ -304,6 +310,13 @@ function steps(db: SqliteDriver, clientMigrations: readonly SchemaMigration[]): 
 			apply: () => {
 				addMissingColumns(db);
 			}
+		},
+		{
+			version: 6,
+			apply: () => {
+				addMissingColumns(db);
+				if (tableExists(db, 'debt_plans')) normalizeDebtPlans(db);
+			}
 		}
 	];
 
@@ -360,6 +373,7 @@ export function migrateSchema(db: SqliteDriver, clientMigrations: readonly Schem
 
 function addMissingColumns(db: SqliteDriver): void {
 	for (const { table, column, ddl } of ADDED_COLUMNS) {
+		if (!tableExists(db, table)) continue;
 		const columns = db.all<{ name: string }>(`PRAGMA table_info(${table})`);
 		if (columns.some((row) => row.name === column)) continue;
 		db.exec(`ALTER TABLE ${table} ADD COLUMN "${column}" ${ddl}`);
@@ -382,6 +396,14 @@ function renameLegacyData(db: SqliteDriver): void {
 	db.exec(
 		`UPDATE forecasts SET status_by_day = replace(status_by_day, '"paga"', '"paid"') WHERE status_by_day LIKE '%"paga"%'`
 	);
+}
+
+function tableExists(db: SqliteDriver, table: string): boolean {
+	return db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", [table]).length > 0;
+}
+
+function normalizeDebtPlans(db: SqliteDriver): void {
+	db.run('UPDATE debt_plans SET active = 1 WHERE active IS NULL');
 }
 
 function normalizeSettings(db: SqliteDriver): void {

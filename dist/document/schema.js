@@ -1,4 +1,4 @@
-export const DOCUMENT_VERSION = 23;
+export const DOCUMENT_VERSION = 24;
 export const DOCUMENT_KEYS = [
     'version',
     'settings',
@@ -284,7 +284,10 @@ const debtPlanFields = [
     { name: 'name', schema: { kind: 'string', required: true, domain: 'nome da dívida' } },
     { name: 'balance', schema: money },
     { name: 'monthlyRateBps', schema: { kind: 'number', required: true, domain: 'taxa mensal em pontos-base' } },
-    { name: 'minimumPayment', schema: money }
+    { name: 'minimumPayment', schema: money },
+    { name: 'active', schema: optional({ kind: 'boolean', required: false, domain: 'dívida ativa no plano' }) },
+    { name: 'dueDay', schema: optional({ kind: 'number', required: false, domain: 'dia de vencimento, 1-31 (informativo)' }) },
+    { name: 'recurringId', schema: optional({ kind: 'string', required: false, domain: 'recorrência vinculada' }) }
 ];
 const categoryFields = [
     { name: 'value', schema: categoryValue },
@@ -296,7 +299,7 @@ const categoryFields = [
     { name: 'group', schema: optional(enumNode(['debt'], 'grupo opcional', false)) },
     { name: 'builtin', schema: { kind: 'boolean', required: true, domain: 'categoria embutida do catálogo' } }
 ];
-export const DOCUMENT_SCHEMA = objectNode('documento v23', [
+export const DOCUMENT_SCHEMA = objectNode('documento v24', [
     {
         name: 'version',
         schema: { kind: 'const', required: true, domain: 'versão do formato', constValue: DOCUMENT_VERSION }
@@ -342,7 +345,7 @@ export function emptyDocument() {
 }
 export function renderDocumentMarkdown() {
     const lines = [
-        '# Documento v23',
+        '# Documento v24',
         '',
         'O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.',
         '',
@@ -350,7 +353,7 @@ export function renderDocumentMarkdown() {
         '',
         'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.',
         '',
-        'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos.',
+        'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos. A v24 acrescenta atividade, vencimento informativo e recorrência opcional a `debtPlans`.',
         ''
     ];
     writeFields(lines, DOCUMENT_SCHEMA.fields ?? [], 2);

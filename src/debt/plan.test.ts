@@ -10,12 +10,16 @@ const debt = (overrides: Partial<PlannedDebt> & { id: string }): PlannedDebt => 
 	...overrides
 });
 
-test('a lista vazia devolve o plano vazio sem passar por mês nenhum', () => {
+	test('a lista vazia devolve o plano vazio sem passar por mês nenhum', () => {
 	expect(simulatePayoff({ debts: [], monthlySurplus: 5000, strategy: 'avalanche' })).toEqual({
 		order: [],
 		totalInterest: 0,
 		payoffMonth: 0,
-		months: []
+		months: [],
+		debts: [],
+		baseline: { months: 0, payoffMonth: 0, totalInterest: 0 },
+		notRepayable: [],
+		schedule: []
 	});
 });
 
@@ -137,4 +141,42 @@ test('a dívida de mínimo zero ao lado de uma com mínimo paga a sobra sem cort
 		{ livre: 3000 }
 	]);
 	expect(plan.months.map((month) => month.balances.livre)).toEqual([9000, 3000, 0]);
+});
+
+test('simula baseline de mínimos sem reaplicar o mínimo liberado e constrói schedule', () => {
+	const plan = simulatePayoff({
+		debts: [
+			debt({ id: 'small', balance: 1000, monthlyRateBps: 0, minimumPayment: 1000 }),
+			debt({ id: 'large', balance: 10000, monthlyRateBps: 0, minimumPayment: 1000 })
+		],
+		monthlySurplus: 1000,
+		strategy: 'avalanche',
+		maxMonths: 5
+	});
+	expect(plan.baseline).toEqual({ months: 10, payoffMonth: 10, totalInterest: 0 });
+	expect(plan.debts).toEqual([
+		{ id: 'small', interestPaid: 0, payoffMonth: 1 },
+		{ id: 'large', interestPaid: 0, payoffMonth: 4 }
+	]);
+	expect(plan.schedule).toEqual([
+		{ month: 1, payments: { small: 1000, large: 2000 }, balances: { small: 0, large: 8000 } },
+		{ month: 2, payments: { large: 3000 }, balances: { small: 0, large: 5000 } },
+		{ month: 3, payments: { large: 3000 }, balances: { small: 0, large: 2000 } },
+		{ month: 4, payments: { large: 2000 }, balances: { small: 0, large: 0 } }
+	]);
+});
+
+test('simulação identifica dívidas não reparáveis individualmente', () => {
+	const plan = simulatePayoff({
+		debts: [
+			debt({ id: 'stalled', balance: 10000, monthlyRateBps: 1000, minimumPayment: 100 })
+		],
+		monthlySurplus: 0,
+		strategy: 'avalanche',
+		maxMonths: 4
+	});
+		expect(plan.debts).toEqual([
+			{ id: 'stalled', interestPaid: 4576, payoffMonth: null }
+		]);
+		expect(plan.notRepayable).toEqual(['stalled']);
 });
