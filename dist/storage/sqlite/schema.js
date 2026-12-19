@@ -4,7 +4,7 @@ import { CATEGORIES } from '../../categories/catalog';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
     code;
@@ -168,7 +168,10 @@ CREATE TABLE IF NOT EXISTS debt_plans (
 	name TEXT NOT NULL,
 	balance INTEGER NOT NULL,
 	monthly_rate_bps INTEGER NOT NULL,
-	minimum_payment INTEGER NOT NULL
+	minimum_payment INTEGER NOT NULL,
+	active INTEGER NOT NULL DEFAULT 1,
+	due_day INTEGER,
+	recurring_id TEXT
 );
 
 CREATE TABLE IF NOT EXISTS categories (
@@ -289,6 +292,14 @@ function steps(db, clientMigrations) {
             apply: () => {
                 addMissingColumns(db);
             }
+        },
+        {
+            version: 6,
+            apply: () => {
+                addMissingColumns(db);
+                if (tableExists(db, 'debt_plans'))
+                    normalizeDebtPlans(db);
+            }
         }
     ];
     const grouped = new Map();
@@ -354,6 +365,12 @@ function renameLegacyData(db) {
     }
     db.exec(`UPDATE recurrings SET status_by_month = replace(replace(replace(replace(replace(status_by_month, '"paga"', '"paid"'), '"prevista"', '"scheduled"'), '"esperada"', '"scheduled"'), '"pendente"', '"scheduled"'), '"expected"', '"scheduled"') WHERE status_by_month LIKE '%"paga"%' OR status_by_month LIKE '%"prevista"%' OR status_by_month LIKE '%"esperada"%' OR status_by_month LIKE '%"pendente"%' OR status_by_month LIKE '%"expected"%'`);
     db.exec(`UPDATE forecasts SET status_by_day = replace(status_by_day, '"paga"', '"paid"') WHERE status_by_day LIKE '%"paga"%'`);
+}
+function tableExists(db, table) {
+    return db.all("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", [table]).length > 0;
+}
+function normalizeDebtPlans(db) {
+    db.run('UPDATE debt_plans SET active = 1 WHERE active IS NULL');
 }
 function normalizeSettings(db) {
     db.run(`UPDATE settings SET installments = 'block' WHERE installments IS NULL OR installments NOT IN ('warn', 'block')`);
