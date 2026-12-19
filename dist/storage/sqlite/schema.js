@@ -4,7 +4,7 @@ import { CATEGORIES } from '../../categories/catalog';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
     code;
@@ -117,6 +117,10 @@ CREATE TABLE IF NOT EXISTS funds (
 	target INTEGER NOT NULL,
 	due TEXT NOT NULL,
 	start TEXT NOT NULL,
+	account_id TEXT,
+	active INTEGER NOT NULL DEFAULT 1,
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
 	movements TEXT NOT NULL
 );
 
@@ -201,7 +205,11 @@ const ADDED_COLUMNS = [
     { table: 'categories', column: 'builtin', ddl: 'INTEGER NOT NULL DEFAULT 0' },
     { table: 'categories', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" },
     { table: 'rollovers', column: 'reserve_account_id', ddl: 'TEXT' },
-    { table: 'rollovers', column: 'sweeps', ddl: 'TEXT' }
+    { table: 'rollovers', column: 'sweeps', ddl: 'TEXT' },
+    { table: 'funds', column: 'account_id', ddl: 'TEXT' },
+    { table: 'funds', column: 'active', ddl: 'INTEGER NOT NULL DEFAULT 1' },
+    { table: 'funds', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" },
+    { table: 'funds', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" }
 ];
 /**
  * Categorias do formato antigo. Só entram aqui os slugs que mudaram no rename
@@ -274,6 +282,12 @@ function steps(db, clientMigrations) {
             apply: () => {
                 addMissingColumns(db);
                 renameLegacyData(db);
+            }
+        },
+        {
+            version: 5,
+            apply: () => {
+                addMissingColumns(db);
             }
         }
     ];

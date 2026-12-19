@@ -7,7 +7,7 @@ import type { SqliteDriver } from './driver';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
@@ -123,6 +123,10 @@ CREATE TABLE IF NOT EXISTS funds (
 	target INTEGER NOT NULL,
 	due TEXT NOT NULL,
 	start TEXT NOT NULL,
+	account_id TEXT,
+	active INTEGER NOT NULL DEFAULT 1,
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
 	movements TEXT NOT NULL
 );
 
@@ -208,7 +212,11 @@ const ADDED_COLUMNS: ReadonlyArray<{ table: string; column: string; ddl: string 
 	{ table: 'categories', column: 'builtin', ddl: 'INTEGER NOT NULL DEFAULT 0' },
 	{ table: 'categories', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" },
 	{ table: 'rollovers', column: 'reserve_account_id', ddl: 'TEXT' },
-	{ table: 'rollovers', column: 'sweeps', ddl: 'TEXT' }
+	{ table: 'rollovers', column: 'sweeps', ddl: 'TEXT' },
+	{ table: 'funds', column: 'account_id', ddl: 'TEXT' },
+	{ table: 'funds', column: 'active', ddl: 'INTEGER NOT NULL DEFAULT 1' },
+	{ table: 'funds', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" },
+	{ table: 'funds', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" }
 ];
 
 /**
@@ -289,6 +297,12 @@ function steps(db: SqliteDriver, clientMigrations: readonly SchemaMigration[]): 
 			apply: () => {
 				addMissingColumns(db);
 				renameLegacyData(db);
+			}
+		},
+		{
+			version: 5,
+			apply: () => {
+				addMissingColumns(db);
 			}
 		}
 	];

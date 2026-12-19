@@ -9,7 +9,7 @@ import type { RolloverMode, RolloverMonth, RolloverSweep } from '../rollover/bal
 import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
-export declare const DOCUMENT_VERSION = 22;
+export declare const DOCUMENT_VERSION = 23;
 export declare const DOCUMENT_KEYS: readonly ["version", "settings", "accounts", "transactions", "cards", "recurrings", "forecasts", "budgets", "funds", "reserves", "networth", "closes", "rollovers", "debtPlans", "categories"];
 export type DocumentKey = (typeof DOCUMENT_KEYS)[number];
 /** Ativo informado à mão. Sem depreciação; a fotografia fica no cliente. */
@@ -60,7 +60,7 @@ export interface StoredRollover {
     history: RolloverMonth[];
     sweeps?: RolloverSweep[];
 }
-export interface DocumentV22 {
+export interface DocumentV23 {
     version: typeof DOCUMENT_VERSION;
     settings: Settings;
     accounts: Account[];
@@ -93,6 +93,6 @@ export interface SchemaField {
     schema: SchemaNode;
 }
 export declare const DOCUMENT_SCHEMA: SchemaNode;
-export declare function emptyDocument(): DocumentV22;
+export declare function emptyDocument(): DocumentV23;
 export declare function renderDocumentMarkdown(): string;
-export declare function validateDocument(document: DocumentV22): boolean;
+export declare function validateDocument(document: DocumentV23): boolean;

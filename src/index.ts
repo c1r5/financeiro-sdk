@@ -89,8 +89,8 @@ export type {
 } from './rollover/balance';
 export { rolloverSweepAmount, sweepAmount } from './rollover/sweep';
 export { orphanRollovers } from './rollover/orphan';
-export { fundAccrual, fundSpend, possibleDuplicate } from './fund/fund';
-export type { Fund, FundMovement } from './fund/fund';
+export { fundAccrual, fundAccrue, fundSpend, fundStatus, possibleDuplicate } from './fund/fund';
+export type { Fund, FundAccrual, FundMovement } from './fund/fund';
 export { bucket, dailyLimit, excess } from './limit/daily';
 export { netLimit } from './limit/net';
 export { limitWarnings } from './limit/warnings';
@@ -225,7 +225,7 @@ export {
 } from './document/schema';
 export type {
 	DocumentKey,
-	DocumentV22,
+	DocumentV23,
 	CloseRecord,
 	ReserveTarget,
 	StoredRollover,
