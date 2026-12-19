@@ -1,17 +1,17 @@
 import {
 	DOCUMENT_SCHEMA,
-	type DocumentV24,
+	type DocumentV25,
 	type SchemaField,
 	type SchemaNode
 } from './schema';
 import type { DocumentStore } from './store';
 
-/** Grava o documento v24 com a ordem de chave do esquema, sem espaço extra. */
-export async function writeDocument(store: DocumentStore, document: DocumentV24): Promise<void> {
+/** Grava o documento v25 com a ordem de chave do esquema, sem espaço extra. */
+export async function writeDocument(store: DocumentStore, document: DocumentV25): Promise<void> {
 	await store.write(serializeDocument(document));
 }
 
-export function serializeDocument(document: DocumentV24): string {
+export function serializeDocument(document: DocumentV25): string {
 	return JSON.stringify(serializeNode(document, DOCUMENT_SCHEMA));
 }
 

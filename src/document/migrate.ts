@@ -4,6 +4,7 @@ import {
 	DOCUMENT_VERSION,
 	emptyDocument,
 	type DocumentV24,
+	type DocumentV25,
 	type CloseRecord,
 	type NetWorthAsset,
 	type ReserveTarget,
@@ -48,18 +49,19 @@ const CATEGORY_FROM_LEGACY: Record<string, string> = {
 };
 
 /**
- * Sobe o documento até a v24. Os passos 1 a 18 copiam a escada de
+ * Sobe o documento até a v25. Os passos 1 a 18 copiam a escada de
  * `controle-financeiro/frontend/src/lib/services/storage.service.ts` (linhas 41-417).
  * A v19 troca as chaves e os enumeradores para o inglês do SDK. A v20
  * acrescenta `settings.installments`, `forecasts[].accountId` e
  * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`. A v22
  * acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`. A v23
  * acrescenta estado, conta padrão e metadados aos fundos. A v24 acrescenta
- * estado, vencimento e recorrência vinculada às dívidas planejadas.
+ * estado, vencimento e recorrência vinculada às dívidas planejadas. A v25 acrescenta
+ * prazo, aporte mensal e carimbo às metas de reserva.
  *
  * IDs novos (v1 e v17) saem do `IdGenerator` no lugar de `gerarId()`.
  */
-export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV24 {
+export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV25 {
 	let dados = isLoose(raw) ? { ...raw } : {};
 	let versao = versionOf(dados);
 
@@ -132,27 +134,43 @@ export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV24 {
 		versao = 18;
 	}
 	if (versao === 18) {
-		return migrarV23ParaV24(migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))))));
+		const v19 = migrarV18ParaV19(dados);
+		const v20 = migrarV19ParaV20(v19);
+		const v21 = migrarV20ParaV21(v20);
+		const v22 = migrarV21ParaV22(v21);
+		const v23 = migrarV22ParaV23(v22);
+		return migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose);
 	}
 	if (versao === 19) {
-		return migrarV23ParaV24(migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(dados)))));
+		const v20 = migrarV19ParaV20(dados);
+		const v21 = migrarV20ParaV21(v20);
+		const v22 = migrarV21ParaV22(v21);
+		const v23 = migrarV22ParaV23(v22);
+		return migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose);
 	}
 	if (versao === 20) {
-		return migrarV23ParaV24(migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(dados))));
+		const v21 = migrarV20ParaV21(dados);
+		const v22 = migrarV21ParaV22(v21);
+		const v23 = migrarV22ParaV23(v22);
+		return migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose);
 	}
 	if (versao === 21) {
-		return migrarV23ParaV24(migrarV22ParaV23(dados));
+		const v22 = migrarV21ParaV22(dados);
+		const v23 = migrarV22ParaV23(v22);
+		return migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose);
 	}
 	if (versao === 22) {
-		return migrarV23ParaV24(migrarV22ParaV23(dados));
+		const v23 = migrarV22ParaV23(dados);
+		return migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose);
 	}
-	if (versao === 23) {
-		return migrarV23ParaV24(dados);
-	}
+	if (versao === 23) return migrarV24ParaV25(migrarV23ParaV24(dados as Loose) as unknown as Loose);
+	if (versao === 24) return migrarV24ParaV25(dados);
 	if (versao === DOCUMENT_VERSION) {
 		return asDocument(dados);
 	}
-	return migrarV23ParaV24(migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))))));
+	const v23 = migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
+	const v24 = migrarV23ParaV24(v23);
+	return migrarV24ParaV25(v24 as unknown as Loose);
 }
 
 function versionOf(dados: Loose): number {
@@ -568,22 +586,48 @@ function migrarV23ParaV24(dados: Loose): DocumentV24 {
 	return {
 		...emptyDocument(),
 		...dados,
-		version: DOCUMENT_VERSION,
+		version: 24,
 		settings: mapSettings(dados.settings),
 		debtPlans: asLooseArray(dados.debtPlans).map(mapDebtPlan)
 	} as DocumentV24;
 }
 
-function asDocument(dados: Loose): DocumentV24 {
+function migrarV24ParaV25(dados: Loose): DocumentV25 {
+	return {
+		...emptyDocument(),
+		...dados,
+		version: DOCUMENT_VERSION,
+		settings: mapSettings(dados.settings),
+		reserves: asLooseArray(dados.reserves).map(mapReserveTarget),
+		debtPlans: asLooseArray(dados.debtPlans).map(mapDebtPlan)
+	} as DocumentV25;
+}
+
+function mapReserveTarget(raw: Loose): ReserveTarget {
+	const target: ReserveTarget = {
+		targetMonths: numberOf(raw.targetMonths),
+		monthlyContribution: numberOf(raw.monthlyContribution),
+		updatedAt: stringOf(raw.updatedAt)
+	};
+	if (typeof raw.targetDate === 'string') target.targetDate = raw.targetDate;
+	return target;
+}
+
+function asDocument(dados: Loose): DocumentV25 {
 	if (typeof dados.version === 'number' && dados.settings) {
-		if (dados.version < DOCUMENT_VERSION) return migrarV23ParaV24(dados);
+		if (dados.version < DOCUMENT_VERSION) {
+			const v24 = dados.version < 24 ? migrarV23ParaV24(dados) : (dados as unknown as DocumentV24);
+			return migrarV24ParaV25(v24 as unknown as Loose);
+		}
 		return {
 			...emptyDocument(),
 			...dados,
 			version: DOCUMENT_VERSION
-		} as DocumentV24;
+		} as DocumentV25;
 	}
-	return migrarV23ParaV24(migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))))));
+	const v23 = migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
+	const v24 = migrarV23ParaV24(v23);
+	return migrarV24ParaV25(v24 as unknown as Loose);
 }
 
 function mapSettings(raw: unknown): Settings {

@@ -23,14 +23,15 @@ const CATEGORY_FROM_LEGACY = {
     'cartao-credito': 'credit-card'
 };
 /**
- * Sobe o documento até a v24. Os passos 1 a 18 copiam a escada de
+ * Sobe o documento até a v25. Os passos 1 a 18 copiam a escada de
  * `controle-financeiro/frontend/src/lib/services/storage.service.ts` (linhas 41-417).
  * A v19 troca as chaves e os enumeradores para o inglês do SDK. A v20
  * acrescenta `settings.installments`, `forecasts[].accountId` e
  * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`. A v22
  * acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`. A v23
  * acrescenta estado, conta padrão e metadados aos fundos. A v24 acrescenta
- * estado, vencimento e recorrência vinculada às dívidas planejadas.
+ * estado, vencimento e recorrência vinculada às dívidas planejadas. A v25 acrescenta
+ * prazo, aporte mensal e carimbo às metas de reserva.
  *
  * IDs novos (v1 e v17) saem do `IdGenerator` no lugar de `gerarId()`.
  */
@@ -106,27 +107,45 @@ export function migrateDocument(raw, ids) {
         versao = 18;
     }
     if (versao === 18) {
-        return migrarV23ParaV24(migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))))));
+        const v19 = migrarV18ParaV19(dados);
+        const v20 = migrarV19ParaV20(v19);
+        const v21 = migrarV20ParaV21(v20);
+        const v22 = migrarV21ParaV22(v21);
+        const v23 = migrarV22ParaV23(v22);
+        return migrarV24ParaV25(migrarV23ParaV24(v23));
     }
     if (versao === 19) {
-        return migrarV23ParaV24(migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(dados)))));
+        const v20 = migrarV19ParaV20(dados);
+        const v21 = migrarV20ParaV21(v20);
+        const v22 = migrarV21ParaV22(v21);
+        const v23 = migrarV22ParaV23(v22);
+        return migrarV24ParaV25(migrarV23ParaV24(v23));
     }
     if (versao === 20) {
-        return migrarV23ParaV24(migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(dados))));
+        const v21 = migrarV20ParaV21(dados);
+        const v22 = migrarV21ParaV22(v21);
+        const v23 = migrarV22ParaV23(v22);
+        return migrarV24ParaV25(migrarV23ParaV24(v23));
     }
     if (versao === 21) {
-        return migrarV23ParaV24(migrarV22ParaV23(dados));
+        const v22 = migrarV21ParaV22(dados);
+        const v23 = migrarV22ParaV23(v22);
+        return migrarV24ParaV25(migrarV23ParaV24(v23));
     }
     if (versao === 22) {
-        return migrarV23ParaV24(migrarV22ParaV23(dados));
+        const v23 = migrarV22ParaV23(dados);
+        return migrarV24ParaV25(migrarV23ParaV24(v23));
     }
-    if (versao === 23) {
-        return migrarV23ParaV24(dados);
-    }
+    if (versao === 23)
+        return migrarV24ParaV25(migrarV23ParaV24(dados));
+    if (versao === 24)
+        return migrarV24ParaV25(dados);
     if (versao === DOCUMENT_VERSION) {
         return asDocument(dados);
     }
-    return migrarV23ParaV24(migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))))));
+    const v23 = migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
+    const v24 = migrarV23ParaV24(v23);
+    return migrarV24ParaV25(v24);
 }
 function versionOf(dados) {
     const value = dados.versao ?? dados.version;
@@ -511,22 +530,46 @@ function migrarV23ParaV24(dados) {
     return {
         ...emptyDocument(),
         ...dados,
-        version: DOCUMENT_VERSION,
+        version: 24,
         settings: mapSettings(dados.settings),
         debtPlans: asLooseArray(dados.debtPlans).map(mapDebtPlan)
     };
 }
+function migrarV24ParaV25(dados) {
+    return {
+        ...emptyDocument(),
+        ...dados,
+        version: DOCUMENT_VERSION,
+        settings: mapSettings(dados.settings),
+        reserves: asLooseArray(dados.reserves).map(mapReserveTarget),
+        debtPlans: asLooseArray(dados.debtPlans).map(mapDebtPlan)
+    };
+}
+function mapReserveTarget(raw) {
+    const target = {
+        targetMonths: numberOf(raw.targetMonths),
+        monthlyContribution: numberOf(raw.monthlyContribution),
+        updatedAt: stringOf(raw.updatedAt)
+    };
+    if (typeof raw.targetDate === 'string')
+        target.targetDate = raw.targetDate;
+    return target;
+}
 function asDocument(dados) {
     if (typeof dados.version === 'number' && dados.settings) {
-        if (dados.version < DOCUMENT_VERSION)
-            return migrarV23ParaV24(dados);
+        if (dados.version < DOCUMENT_VERSION) {
+            const v24 = dados.version < 24 ? migrarV23ParaV24(dados) : dados;
+            return migrarV24ParaV25(v24);
+        }
         return {
             ...emptyDocument(),
             ...dados,
             version: DOCUMENT_VERSION
         };
     }
-    return migrarV23ParaV24(migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados))))));
+    const v23 = migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
+    const v24 = migrarV23ParaV24(v23);
+    return migrarV24ParaV25(v24);
 }
 function mapSettings(raw) {
     const fallback = emptyDocument().settings;

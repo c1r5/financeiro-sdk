@@ -4,7 +4,7 @@ import { CATEGORIES } from '../../categories/catalog';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
     code;
@@ -126,7 +126,10 @@ CREATE TABLE IF NOT EXISTS funds (
 
 CREATE TABLE IF NOT EXISTS reserves (
 	position INTEGER PRIMARY KEY,
-	target_months INTEGER NOT NULL
+	target_months INTEGER NOT NULL,
+	target_date TEXT,
+	monthly_contribution INTEGER NOT NULL DEFAULT 0,
+	updated_at TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS networth_assets (
@@ -215,6 +218,9 @@ const ADDED_COLUMNS = [
     { table: 'debt_plans', column: 'active', ddl: 'INTEGER NOT NULL DEFAULT 1' },
     { table: 'debt_plans', column: 'due_day', ddl: 'INTEGER' },
     { table: 'debt_plans', column: 'recurring_id', ddl: 'TEXT' },
+    { table: 'reserves', column: 'target_date', ddl: 'TEXT' },
+    { table: 'reserves', column: 'monthly_contribution', ddl: 'INTEGER NOT NULL DEFAULT 0' },
+    { table: 'reserves', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" },
     { table: 'funds', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" }
 ];
 /**
@@ -302,6 +308,16 @@ function steps(db, clientMigrations) {
                 addMissingColumns(db);
                 if (tableExists(db, 'debt_plans'))
                     normalizeDebtPlans(db);
+            }
+        },
+        {
+            version: 7,
+            apply: () => {
+                addMissingColumns(db);
+                if (tableExists(db, 'reserves')) {
+                    db.run("UPDATE reserves SET monthly_contribution = 0 WHERE monthly_contribution IS NULL");
+                    db.run("UPDATE reserves SET updated_at = '' WHERE updated_at IS NULL");
+                }
             }
         }
     ];

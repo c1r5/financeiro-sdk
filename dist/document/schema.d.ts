@@ -9,7 +9,7 @@ import type { RolloverMode, RolloverMonth, RolloverSweep } from '../rollover/bal
 import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
-export declare const DOCUMENT_VERSION = 24;
+export declare const DOCUMENT_VERSION = 25;
 export declare const DOCUMENT_KEYS: readonly ["version", "settings", "accounts", "transactions", "cards", "recurrings", "forecasts", "budgets", "funds", "reserves", "networth", "closes", "rollovers", "debtPlans", "categories"];
 export type DocumentKey = (typeof DOCUMENT_KEYS)[number];
 /** Ativo informado à mão. Sem depreciação; a fotografia fica no cliente. */
@@ -48,6 +48,9 @@ export interface CloseRecord {
 /** Meta de cobertura da reserva, em meses de despesa essencial. */
 export interface ReserveTarget {
     targetMonths: number;
+    targetDate?: string;
+    monthlyContribution?: number;
+    updatedAt?: string;
 }
 /** Envelope persistido de uma categoria. O saldo do mês é derivado. */
 export interface StoredRollover {
@@ -65,7 +68,10 @@ export interface DocumentV23 extends Omit<DocumentV24, 'version' | 'debtPlans'> 
     debtPlans: PlannedDebt[];
     [key: string]: unknown;
 }
-export interface DocumentV24 {
+export interface DocumentV24 extends Omit<DocumentV25, 'version'> {
+    version: 24;
+}
+export interface DocumentV25 {
     version: typeof DOCUMENT_VERSION;
     settings: Settings;
     accounts: Account[];
@@ -98,6 +104,6 @@ export interface SchemaField {
     schema: SchemaNode;
 }
 export declare const DOCUMENT_SCHEMA: SchemaNode;
-export declare function emptyDocument(): DocumentV24;
+export declare function emptyDocument(): DocumentV25;
 export declare function renderDocumentMarkdown(): string;
-export declare function validateDocument(document: DocumentV24): boolean;
+export declare function validateDocument(document: DocumentV25): boolean;
