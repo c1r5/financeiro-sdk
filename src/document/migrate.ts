@@ -3,7 +3,7 @@ import type { IdGenerator } from '../ledger/ports/id-generator';
 import {
 	DOCUMENT_VERSION,
 	emptyDocument,
-	type DocumentV19,
+	type DocumentV23,
 	type CloseRecord,
 	type NetWorthAsset,
 	type ReserveTarget,
@@ -19,7 +19,7 @@ import type { Fund, FundMovement } from '../fund/fund';
 import type { PlannedDebt } from '../debt/plan';
 import type { Category, CategoryFlow } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
-import type { RolloverMode, RolloverMonth } from '../rollover/balance';
+import type { RolloverMode, RolloverMonth, RolloverSweep } from '../rollover/balance';
 
 type Loose = Record<string, unknown>;
 
@@ -47,13 +47,17 @@ const CATEGORY_FROM_LEGACY: Record<string, string> = {
 };
 
 /**
- * Sobe o documento até a v19. Os passos 1 a 18 copiam a escada de
+ * Sobe o documento até a v23. Os passos 1 a 18 copiam a escada de
  * `controle-financeiro/frontend/src/lib/services/storage.service.ts` (linhas 41-417).
- * A v19 troca as chaves e os enumeradores para o inglês do SDK.
+ * A v19 troca as chaves e os enumeradores para o inglês do SDK. A v20
+ * acrescenta `settings.installments`, `forecasts[].accountId` e
+ * `budgets[].updatedAt`. A v21 acrescenta `categories[].label`. A v22
+ * acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`. A v23
+ * acrescenta estado, conta padrão e metadados aos fundos.
  *
  * IDs novos (v1 e v17) saem do `IdGenerator` no lugar de `gerarId()`.
  */
-export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV19 {
+export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV23 {
 	let dados = isLoose(raw) ? { ...raw } : {};
 	let versao = versionOf(dados);
 
@@ -126,12 +130,24 @@ export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV19 {
 		versao = 18;
 	}
 	if (versao === 18) {
-		return migrarV18ParaV19(dados);
+		return migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
+	}
+	if (versao === 19) {
+		return migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(dados))));
+	}
+	if (versao === 20) {
+		return migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(dados)));
+	}
+	if (versao === 21) {
+		return migrarV22ParaV23(migrarV21ParaV22(dados));
+	}
+	if (versao === 22) {
+		return migrarV22ParaV23(dados);
 	}
 	if (versao === DOCUMENT_VERSION) {
 		return asDocument(dados);
 	}
-	return migrarV18ParaV19(dados);
+	return migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
 }
 
 function versionOf(dados: Loose): number {
@@ -449,11 +465,15 @@ function vincularPagamentosUnicos(recorrentes: Loose[], transacoes: Loose[]): Lo
 	});
 }
 
-function migrarV18ParaV19(dados: Loose): DocumentV19 {
-	const base = emptyDocument();
+function migrarV18ParaV19(dados: Loose): Loose {
+	const configuracao = isLoose(dados.configuracao) ? dados.configuracao : {};
 	return {
-		...base,
-		settings: mapSettings(dados.configuracao),
+		version: 19,
+		settings: {
+			currency: stringOf(configuracao.moeda, 'BRL'),
+			split: mapSplit(configuracao.divisao),
+			safetyMargin: numberOf(configuracao.margemSeguranca, 10000)
+		},
 		accounts: asLooseArray(dados.contas).map(mapAccount),
 		transactions: asLooseArray(dados.transacoes).map(mapTransaction),
 		cards: asLooseArray(dados.cartoes).map(mapCard),
@@ -470,15 +490,85 @@ function migrarV18ParaV19(dados: Loose): DocumentV19 {
 	};
 }
 
-function asDocument(dados: Loose): DocumentV19 {
+function mapSplit(raw: unknown): Settings['split'] {
+	const split = isLoose(raw) ? raw : {};
+	return {
+		general: numberOf(split.geral ?? split.general, 70),
+		debts: numberOf(split.dividas ?? split.debts, 20),
+		reserve: numberOf(split.reserva ?? split.reserve, 10)
+	};
+}
+
+function migrarV19ParaV20(dados: Loose): Loose {
+	const base = emptyDocument();
+	return {
+		...base,
+		version: 20,
+		settings: mapSettings(dados.settings),
+		accounts: asLooseArray(dados.accounts).map(mapAccount),
+		transactions: asLooseArray(dados.transactions).map(mapTransaction),
+		cards: asLooseArray(dados.cards).map(mapCard),
+		recurrings: asLooseArray(dados.recurrings).map(mapRecurring),
+		forecasts: asLooseArray(dados.forecasts).map(mapForecast),
+		budgets: asLooseArray(dados.budgets).map(mapBudget),
+		funds: asLooseArray(dados.funds).map(mapFund),
+		reserves: asLooseArray(dados.reserves).map(mapReserve),
+		networth: asLooseArray(dados.networth).map(mapNetworth),
+		closes: asLooseArray(dados.closes).map(mapClose),
+		rollovers: asLooseArray(dados.rollovers).map(mapRollover),
+		debtPlans: asLooseArray(dados.debtPlans).map(mapDebtPlan),
+		categories: asLooseArray(dados.categories).map(mapCategoryRow)
+	};
+}
+
+/** A v21 só acrescenta `categories[].label`; o que veio na v20 já cabe. */
+function migrarV20ParaV21(dados: Loose): Loose {
+	const base = emptyDocument();
+	return {
+		...base,
+		...dados,
+		version: 21,
+		settings: mapSettings(dados.settings),
+		rollovers: asLooseArray(dados.rollovers).map(mapRollover),
+		categories: asLooseArray(dados.categories).map(mapCategoryRow)
+	};
+}
+
+/** A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. */
+function migrarV21ParaV22(dados: Loose): Loose {
+	const base = emptyDocument();
+	return {
+		...base,
+		...dados,
+		version: 22,
+		settings: mapSettings(dados.settings),
+		rollovers: asLooseArray(dados.rollovers).map(mapRollover)
+	};
+}
+
+/** A v23 acrescenta conta padrão, atividade e carimbos aos fundos existentes. */
+function migrarV22ParaV23(dados: Loose): DocumentV23 {
+	const base = emptyDocument();
+	return {
+		...base,
+		...dados,
+		version: DOCUMENT_VERSION,
+		settings: mapSettings(dados.settings),
+		funds: asLooseArray(dados.funds).map(mapFund),
+		rollovers: asLooseArray(dados.rollovers).map(mapRollover)
+	} as DocumentV23;
+}
+
+function asDocument(dados: Loose): DocumentV23 {
 	if (typeof dados.version === 'number' && dados.settings) {
+		if (dados.version < DOCUMENT_VERSION) return migrarV22ParaV23(dados);
 		return {
 			...emptyDocument(),
 			...dados,
 			version: DOCUMENT_VERSION
-		} as DocumentV19;
+		} as DocumentV23;
 	}
-	return migrarV18ParaV19(dados);
+	return migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
 }
 
 function mapSettings(raw: unknown): Settings {
@@ -492,7 +582,8 @@ function mapSettings(raw: unknown): Settings {
 			debts: numberOf(split.dividas ?? split.debts, fallback.split.debts),
 			reserve: numberOf(split.reserva ?? split.reserve, fallback.split.reserve)
 		},
-		safetyMargin: numberOf(raw.margemSeguranca ?? raw.safetyMargin, fallback.safetyMargin)
+		safetyMargin: numberOf(raw.margemSeguranca ?? raw.safetyMargin, fallback.safetyMargin),
+		installments: raw.installments === 'warn' || raw.installments === 'block' ? raw.installments : 'block'
 	};
 }
 
@@ -619,32 +710,47 @@ function mapForecast(raw: Loose): Forecast {
 	if (Array.isArray(excluded)) forecast.excludedDates = excluded.map((item) => String(item));
 	const category = raw.categoria ?? raw.category;
 	if (typeof category === 'string') forecast.category = mapCategory(category);
+	const accountId = raw.contaId ?? raw.accountId;
+	if (typeof accountId === 'string' && accountId.length > 0) forecast.accountId = accountId;
 	return forecast;
 }
 
 function mapBudget(raw: Loose): CategoryBudget {
-	return {
+	const budget: CategoryBudget = {
 		category: mapCategory(raw.category ?? raw.categoria),
 		ceiling: numberOf(raw.ceiling ?? raw.teto)
 	};
+	if (typeof raw.updatedAt === 'string') budget.updatedAt = raw.updatedAt;
+	return budget;
 }
 
 function mapFund(raw: Loose): Fund {
-	return {
+	const fund: Fund = {
 		id: stringOf(raw.id),
 		name: stringOf(raw.name ?? raw.nome),
 		category: mapCategory(raw.category ?? raw.categoria),
 		target: numberOf(raw.target ?? raw.alvo),
 		due: stringOf(raw.due ?? raw.vencimento),
 		start: stringOf(raw.start ?? raw.inicio),
+		active: booleanOf(raw.active, true),
 		movements: asLooseArray(raw.movements).map(
-			(row): FundMovement => ({
+			(row, index): FundMovement => ({
+				id: typeof row.id === 'string' && row.id.length > 0 ? row.id : `legacy-${row.date}-${row.amount}-${index}`,
 				date: stringOf(row.date),
 				amount: numberOf(row.amount),
-				kind: row.kind === 'spend' ? 'spend' : 'deposit'
+				kind: row.kind === 'spend' || row.kind === 'adjust' || row.kind === 'deposit' ? row.kind : 'accrue',
+				...(typeof row.transactionId === 'string' ? { transactionId: row.transactionId } : {}),
+				...(typeof row.note === 'string' ? { note: row.note } : {})
 			})
 		)
 	};
+	const accountId = raw.accountId ?? raw.contaId;
+	const createdAt = raw.createdAt ?? raw.criadoEm;
+	const updatedAt = raw.updatedAt ?? raw.atualizadoEm;
+	if (typeof accountId === 'string' && accountId.length > 0) fund.accountId = accountId;
+	if (typeof createdAt === 'string') fund.createdAt = createdAt;
+	if (typeof updatedAt === 'string') fund.updatedAt = updatedAt;
+	return fund;
 }
 
 function mapReserve(raw: Loose): ReserveTarget {
@@ -708,6 +814,21 @@ function mapRollover(raw: Loose): StoredRollover {
 		)
 	};
 	if (typeof raw.cap === 'number') stored.cap = raw.cap;
+	if (typeof raw.reserveAccountId === 'string' && raw.reserveAccountId.length > 0) {
+		stored.reserveAccountId = raw.reserveAccountId;
+	}
+	if (Array.isArray(raw.sweeps)) {
+		stored.sweeps = asLooseArray(raw.sweeps).map((row): RolloverSweep => {
+			const sweep: RolloverSweep = {
+				month: stringOf(row.month),
+				amount: numberOf(row.amount)
+			};
+			if (typeof row.transactionId === 'string' && row.transactionId.length > 0) {
+				sweep.transactionId = row.transactionId;
+			}
+			return sweep;
+		});
+	}
 	return stored;
 }
 
@@ -729,6 +850,7 @@ function mapCategoryRow(raw: Loose): Category {
 			: [],
 		builtin: booleanOf(raw.builtin, false)
 	};
+	if (typeof raw.label === 'string' && raw.label.length > 0) row.label = raw.label;
 	if (raw.group === 'debt') row.group = 'debt';
 	return row;
 }

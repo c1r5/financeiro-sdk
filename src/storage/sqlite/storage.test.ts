@@ -10,6 +10,8 @@ import { listTransactions } from '../../ledger/application/list-transactions';
 import type { Clock } from '../../ledger/ports/clock';
 import type { IdGenerator } from '../../ledger/ports/id-generator';
 import { registerTransaction } from '../../ledger/application/register-transaction';
+import { CATEGORIES, addCategory } from '../../categories/catalog';
+import { createCard, registerInstallmentPurchase, registerPurchase } from '../../card/card';
 import { openSqliteStorage } from './index';
 
 const dirs: string[] = [];
@@ -59,7 +61,8 @@ const savings: Account = {
 const settings: Settings = {
 	currency: 'BRL',
 	split: { general: 70, debts: 20, reserve: 10 },
-	safetyMargin: 10000
+	safetyMargin: 10000,
+	installments: 'block'
 };
 
 test('conta, lançamento, configuração e chave sobrevivem a fechar e reabrir', async () => {
@@ -191,6 +194,81 @@ test('configuração ausente lê nulo em vez de inventar valor', async () => {
 	await storage.settings.save(settings);
 	await storage.settings.save({ ...settings, safetyMargin: 20000 });
 	expect(await storage.settings.read()).toEqual({ ...settings, safetyMargin: 20000 });
+	storage.close();
+});
+
+test('lançamento e compra de cartão aceitam categoria personalizada pelo catálogo informado', async () => {
+	const storage = await openSqliteStorage({ file: ':memory:' });
+	const catalog = addCategory(CATEGORIES, { value: 'gifts', label: 'Presentes', flow: ['expense'] });
+	await storage.categories.save(catalog);
+	const loaded = await storage.categories.read();
+	expect(loaded.find((row) => row.value === 'gifts')).toEqual({
+		value: 'gifts',
+		label: 'Presentes',
+		flow: ['expense'],
+		builtin: false
+	});
+
+	const ids = sequentialIds();
+	const entry = await registerTransaction(
+		storage.ledger,
+		clock,
+		ids,
+		{
+			date: '2026-11-10',
+			description: 'Presente',
+			type: 'expense',
+			amount: 5000,
+			category: 'gifts',
+			accountId: 'acc_1'
+		},
+		loaded
+	);
+	expect(entry.category).toBe('gifts');
+	await expect(
+		registerTransaction(storage.ledger, clock, ids, {
+			date: '2026-11-10',
+			description: 'Presente',
+			type: 'expense',
+			amount: 5000,
+			category: 'gifts',
+			accountId: 'acc_1'
+		})
+	).rejects.toThrow('unknown_category');
+
+	const card = createCard({
+		id: 'card_1',
+		createdAt: '2026-11-01T00:00:00.000Z',
+		name: 'Nubank',
+		limit: 500000,
+		closingDay: 10,
+		dueDay: 17,
+		color: '#000'
+	});
+	const purchase = registerPurchase({
+		id: 'txn_card',
+		createdAt: '2026-11-12T00:00:00.000Z',
+		card,
+		date: '2026-11-12',
+		description: 'Presente no cartão',
+		amount: 3000,
+		category: 'gifts',
+		catalog: loaded
+	});
+	expect(purchase.category).toBe('gifts');
+	const installment = registerInstallmentPurchase({
+		groupId: 'grp_1',
+		ids: ['i1', 'i2'],
+		createdAt: '2026-11-12T00:00:00.000Z',
+		card,
+		date: '2026-11-12',
+		description: 'Presente parcelado',
+		totalAmount: 3000,
+		totalInstallments: 2,
+		category: 'gifts',
+		catalog: loaded
+	});
+	expect(installment.map((row) => row.category)).toEqual(['gifts', 'gifts']);
 	storage.close();
 });
 

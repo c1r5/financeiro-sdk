@@ -1,4 +1,4 @@
-# Documento v19
+# Documento v22
 
 O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.
 
@@ -6,11 +6,11 @@ A ordem das chaves, na raiz e em cada objeto, é a desta lista. O `JSON.stringif
 
 Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.
 
-Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`.
+Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais.
 
 ## `version`
 
-Sempre 19. Obrigatório. Versão do formato.
+Sempre 22. Obrigatório. Versão do formato.
 
 ## `settings`
 
@@ -39,6 +39,10 @@ Número. Obrigatório. Percentual da faixa de reserva.
 ### `safetyMargin`
 
 Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `installments`
+
+Um de: warn, block. Obrigatório. Política de parcelamento.
 
 ## `accounts`
 
@@ -316,6 +320,10 @@ Texto. Obrigatório. Data civil YYYY-MM-DD.
 
 Texto. Opcional. Identificador de categoria no catálogo em vigor.
 
+### `accountId`
+
+Texto. Opcional. Conta da previsão.
+
 ## `budgets`
 
 Lista de objeto. Obrigatório. Tetos por categoria.
@@ -327,6 +335,10 @@ Texto. Obrigatório. Identificador de categoria no catálogo em vigor.
 ### `ceiling`
 
 Número. Obrigatório. Centavos, inteiro não negativo.
+
+### `updatedAt`
+
+Texto. Opcional. Instante ISO-8601.
 
 ## `funds`
 
@@ -500,6 +512,10 @@ Número. Obrigatório. Centavos, inteiro não negativo.
 
 Número. Opcional. Centavos, inteiro não negativo.
 
+### `reserveAccountId`
+
+Texto. Opcional. Conta reserva destino da varredura.
+
 ### `startMonth`
 
 Texto. Obrigatório. Mês YYYY-MM.
@@ -519,6 +535,22 @@ Número. Obrigatório. Gasto de caixa no mês.
 #### `committed`
 
 Número. Obrigatório. Comprometido até o fim do ciclo.
+
+### `sweeps`
+
+Lista de objeto. Opcional. Varreduras já feitas.
+
+#### `month`
+
+Texto. Obrigatório. Mês YYYY-MM.
+
+#### `amount`
+
+Número. Obrigatório. Centavos varridos, inteiro não negativo.
+
+#### `transactionId`
+
+Texto. Opcional. Identificador estável.
 
 ## `debtPlans`
 
@@ -551,6 +583,10 @@ Lista de objeto. Obrigatório. Catálogo em vigor.
 ### `value`
 
 Texto. Obrigatório. Identificador de categoria no catálogo em vigor.
+
+### `label`
+
+Texto. Opcional. Rótulo exibido da categoria.
 
 ### `flow`
 

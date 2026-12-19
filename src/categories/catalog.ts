@@ -4,10 +4,14 @@ export type CategoryFlow = 'income' | 'expense';
 
 export interface Category {
 	value: string;
+	label?: string;
 	flow: CategoryFlow[];
 	group?: 'debt';
 	builtin: boolean;
 }
+
+const NAME_PATTERN = /^[a-z0-9][a-z0-9-]{0,30}[a-z0-9]$/;
+const LABEL_MAX = 60;
 
 const RESERVED = new Set([
 	'transfer',
@@ -79,24 +83,33 @@ export function listCategories(catalog: Category[]): Category[] {
 
 export function addCategory(
 	catalog: Category[],
-	input: { value: string; flow: CategoryFlow[] }
+	input: { value: string; flow: CategoryFlow[]; label?: string }
 ): Category[] {
 	assertUsableName(input.value, catalog);
-	return [...catalog, { value: input.value, flow: [...input.flow], builtin: false }];
+	assertUsableLabel(input.label);
+	const created: Category = { value: input.value, flow: [...input.flow], builtin: false };
+	if (input.label !== undefined) created.label = input.label;
+	return [...catalog, created];
 }
 
 export function renameCategory(
 	catalog: Category[],
 	from: string,
-	to: string
+	to: string,
+	label?: string
 ): { catalog: Category[]; rename: { from: string; to: string } } {
 	const current = findCategory(catalog, from);
 	if (current.builtin) throw new DomainError('category_in_use');
 	assertUsableName(to, catalog);
+	assertUsableLabel(label);
 	return {
-		catalog: catalog.map((category) =>
-			category.value === from ? { ...copyCategory(category), value: to } : copyCategory(category)
-		),
+		catalog: catalog.map((category) => {
+			const copy = copyCategory(category);
+			if (category.value !== from) return copy;
+			copy.value = to;
+			if (label !== undefined) copy.label = label;
+			return copy;
+		}),
 		rename: { from, to }
 	};
 }
@@ -140,13 +153,25 @@ function findCategory(catalog: Category[], value: string): Category {
 }
 
 function assertUsableName(value: string, catalog: Category[]): void {
-	if (value.length === 0 || RESERVED.has(value) || catalog.some((category) => category.value === value)) {
+	if (
+		!NAME_PATTERN.test(value) ||
+		RESERVED.has(value) ||
+		catalog.some((category) => category.value === value)
+	) {
+		throw new DomainError('invalid_category');
+	}
+}
+
+function assertUsableLabel(label: string | undefined): void {
+	if (label === undefined) return;
+	if (label.trim().length === 0 || label.length > LABEL_MAX) {
 		throw new DomainError('invalid_category');
 	}
 }
 
 function copyCategory(category: Category): Category {
 	const copy: Category = { value: category.value, flow: [...category.flow], builtin: category.builtin };
+	if (category.label !== undefined) copy.label = category.label;
 	if (category.group !== undefined) copy.group = category.group;
 	return copy;
 }

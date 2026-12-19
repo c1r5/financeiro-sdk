@@ -124,7 +124,7 @@ export function sqliteForecasts(db) {
                 JSON.stringify(forecast.excludedDates ?? []),
                 forecast.date,
                 forecast.category ?? 'other',
-                ''
+                forecast.accountId ?? ''
             ]);
         },
         remove: async (id) => {
@@ -134,23 +134,18 @@ export function sqliteForecasts(db) {
 }
 export function sqliteBudgets(db) {
     return {
-        list: async () => db.all('SELECT * FROM category_budgets ORDER BY category').map((row) => ({
-            category: readText(row.category),
-            ceiling: readNumber(row.amount)
-        })),
+        list: async () => db.all('SELECT * FROM category_budgets ORDER BY category').map(budgetFromRow),
         find: async (category) => {
             const row = db.all('SELECT * FROM category_budgets WHERE category = ?', [category])[0];
-            return row === undefined
-                ? null
-                : { category: readText(row.category), ceiling: readNumber(row.amount) };
+            return row === undefined ? null : budgetFromRow(row);
         },
         save: async (budget) => {
-            // O carimbo é do banco: o SDK não tem relógio.
+            // Sem carimbo do cliente, o banco preenche a hora.
             db.run(`INSERT INTO category_budgets (category, amount, updated_at)
-				 VALUES (?, ?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+				 VALUES (?, ?, COALESCE(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))
 				 ON CONFLICT(category) DO UPDATE SET
 					amount = excluded.amount,
-					updated_at = excluded.updated_at`, [budget.category, budget.ceiling]);
+					updated_at = excluded.updated_at`, [budget.category, budget.ceiling, budget.updatedAt ?? null]);
         },
         remove: async (category) => {
             db.run('DELETE FROM category_budgets WHERE category = ?', [category]);
@@ -162,14 +157,18 @@ export function sqliteFunds(db) {
         list: async () => db.all('SELECT * FROM funds ORDER BY name, id').map(fundFromRow),
         find: async (id) => first(db.all('SELECT * FROM funds WHERE id = ?', [id]), fundFromRow),
         save: async (fund) => {
-            db.run(`INSERT INTO funds (id, name, category, target, due, start, movements)
-				 VALUES (?, ?, ?, ?, ?, ?, ?)
+            db.run(`INSERT INTO funds (id, name, category, target, due, start, account_id, active, created_at, updated_at, movements)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(id) DO UPDATE SET
 					name = excluded.name,
 					category = excluded.category,
 					target = excluded.target,
 					due = excluded.due,
 					start = excluded.start,
+					account_id = excluded.account_id,
+					active = excluded.active,
+					created_at = excluded.created_at,
+					updated_at = excluded.updated_at,
 					movements = excluded.movements`, [
                 fund.id,
                 fund.name,
@@ -177,6 +176,10 @@ export function sqliteFunds(db) {
                 fund.target,
                 fund.due,
                 fund.start,
+                fund.accountId ?? null,
+                bit(fund.active),
+                fund.createdAt ?? '',
+                fund.updatedAt ?? '',
                 JSON.stringify(fund.movements)
             ]);
         },
@@ -270,20 +273,24 @@ export function sqliteRollovers(db) {
             return row === undefined ? null : rolloverFromRow(row);
         },
         save: async (envelope) => {
-            db.run(`INSERT INTO rollovers (category, mode, base_ceiling, cap, start_month, history)
-				 VALUES (?, ?, ?, ?, ?, ?)
+            db.run(`INSERT INTO rollovers (category, mode, base_ceiling, cap, reserve_account_id, start_month, history, sweeps)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(category) DO UPDATE SET
 					mode = excluded.mode,
 					base_ceiling = excluded.base_ceiling,
 					cap = excluded.cap,
+					reserve_account_id = excluded.reserve_account_id,
 					start_month = excluded.start_month,
-					history = excluded.history`, [
+					history = excluded.history,
+					sweeps = excluded.sweeps`, [
                 envelope.category,
                 envelope.mode,
                 envelope.baseCeiling,
                 envelope.cap ?? null,
+                envelope.reserveAccountId ?? null,
                 envelope.startMonth,
-                JSON.stringify(envelope.history)
+                JSON.stringify(envelope.history),
+                envelope.sweeps === undefined ? null : JSON.stringify(envelope.sweeps)
             ]);
         },
         remove: async (category) => {
@@ -315,8 +322,9 @@ export function sqliteCategories(db) {
         save: async (catalog) => {
             db.run('DELETE FROM categories');
             for (const category of catalog) {
-                db.run('INSERT INTO categories (value, flow, "group", builtin) VALUES (?, ?, ?, ?)', [
+                db.run('INSERT INTO categories (value, label, flow, "group", builtin) VALUES (?, ?, ?, ?, ?)', [
                     category.value,
+                    category.label ?? null,
                     JSON.stringify(category.flow),
                     category.group ?? null,
                     bit(category.builtin)
@@ -402,7 +410,20 @@ function forecastFromRow(row) {
     const category = readOptionalText(row.category);
     if (category !== undefined)
         forecast.category = category;
+    const accountId = readOptionalText(row.account_id);
+    if (accountId !== undefined)
+        forecast.accountId = accountId;
     return forecast;
+}
+function budgetFromRow(row) {
+    const budget = {
+        category: readText(row.category),
+        ceiling: readNumber(row.amount)
+    };
+    const updatedAt = readOptionalText(row.updated_at);
+    if (updatedAt !== undefined)
+        budget.updatedAt = updatedAt;
+    return budget;
 }
 function frequency(value) {
     if (value === 'daily')
@@ -419,6 +440,10 @@ function fundFromRow(row) {
         target: readNumber(row.target),
         due: readText(row.due),
         start: readText(row.start),
+        accountId: readOptionalText(row.account_id),
+        active: readBoolean(row.active, true),
+        createdAt: readText(row.created_at),
+        updatedAt: readText(row.updated_at),
         movements: readJson(row.movements, [])
     };
 }
@@ -466,6 +491,12 @@ function rolloverFromRow(row) {
     const cap = readOptionalNumber(row.cap);
     if (cap !== undefined)
         envelope.cap = cap;
+    const reserveAccountId = readOptionalText(row.reserve_account_id);
+    if (reserveAccountId !== undefined)
+        envelope.reserveAccountId = reserveAccountId;
+    if (typeof row.sweeps === 'string' && row.sweeps.length > 0) {
+        envelope.sweeps = readJson(row.sweeps, []);
+    }
     return envelope;
 }
 function rolloverMode(value) {
@@ -488,6 +519,9 @@ function categoryFromRow(row) {
         flow: readJson(row.flow, []).filter((flow) => flow === 'income' || flow === 'expense'),
         builtin: readBoolean(row.builtin, false)
     };
+    const label = readOptionalText(row.label);
+    if (label !== undefined)
+        category.label = label;
     if (row.group === 'debt')
         category.group = 'debt';
     return category;

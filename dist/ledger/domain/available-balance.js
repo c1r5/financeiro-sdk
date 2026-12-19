@@ -29,30 +29,45 @@ function cashEffect(t, checkingIds) {
 }
 /**
  * Efeito da linha no saldo disponível como número, com `0` para a linha que não
- * mexe no caixa. É a mesma regra de `balanceAfterEach`, vista sem o `null`.
+ * mexe no caixa. É o delta agregado das contas correntes, não o saldo por
+ * conta de `balanceAfterEach`.
  */
 export function availableBalanceDelta(t, checkingIds) {
     return cashEffect(t, checkingIds) ?? 0;
 }
 /**
- * Saldo do caixa logo após cada lançamento, na ordem recebida, com `null` para
- * a linha que não mexe no caixa. Inclui linha futura: quem chama decide o
- * recorte. A ordem é contrato de quem chama: `createdAt ASC, id ASC`.
+ * Saldo de cada conta logo após cada lançamento, na ordem recebida. Todas as
+ * contas entram com o `openingBalance`, inclusive poupança e inativas; conta
+ * ausente começa em 0. `card-expense` devolve `null` e não altera saldo.
+ * Transferência devolve o saldo da origem após o débito e credita o destino
+ * para as linhas seguintes. Inclui linha futura: quem chama decide o recorte.
+ * A ordem é contrato de quem chama: `createdAt ASC, id ASC`.
  */
 export function balanceAfterEach(accounts, transactionsAsc) {
-    const checkingIds = new Set(accounts.filter((c) => c.active && c.type === 'checking').map((c) => c.id));
-    let accumulated = accounts
-        .filter((c) => c.active && c.type === 'checking')
-        .reduce((acc, c) => acc + c.openingBalance, 0);
+    const balances = new Map();
+    for (const account of accounts) {
+        balances.set(account.id, account.openingBalance);
+    }
     const map = new Map();
     for (const t of transactionsAsc) {
-        const effect = cashEffect(t, checkingIds);
-        if (effect === null) {
+        if (t.type === 'card-expense') {
             map.set(t.id, null);
             continue;
         }
-        accumulated += effect;
-        map.set(t.id, accumulated);
+        if (t.type === 'transfer') {
+            const sourceBalance = (balances.get(t.accountId) ?? 0) - t.amount;
+            balances.set(t.accountId, sourceBalance);
+            map.set(t.id, sourceBalance);
+            if (t.destinationAccountId != null) {
+                const destinationBalance = (balances.get(t.destinationAccountId) ?? 0) + t.amount;
+                balances.set(t.destinationAccountId, destinationBalance);
+            }
+            continue;
+        }
+        const current = balances.get(t.accountId) ?? 0;
+        const next = t.type === 'income' ? current + t.amount : current - t.amount;
+        balances.set(t.accountId, next);
+        map.set(t.id, next);
     }
     return map;
 }

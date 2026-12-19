@@ -124,7 +124,13 @@ function legacyDatabase(file: string): void {
 		`INSERT INTO transactions VALUES ('txn_2', '2026-11-06', 'Mercado', 'expense', 5000, 'mercado', 'acc_1', NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-06T00:00:00.000Z')`
 	);
 	db.run(
+		`INSERT INTO transactions VALUES ('txn_3', '2026-11-07', 'Fundo', 'expense', 1000, 'investimento', 'acc_1', NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-07T00:00:00.000Z')`
+	);
+	db.run(
 		`INSERT INTO recurrings VALUES ('rec_1', 'Ótica', 'divida', 'expense', 900, 5, '2026-09-05', NULL, 'acc_1', NULL, 1, '{"2026-11":"paga","2026-12":"prevista"}', '{"2026-11":"txn_1"}', '2026-09-05T00:00:00.000Z')`
+	);
+	db.run(
+		`INSERT INTO recurrings VALUES ('rec_2', 'Luz', 'contas', 'expense', 1500, 10, '2026-09-10', NULL, 'acc_1', NULL, 1, '{"2026-12":"expected"}', '{}', '2026-09-10T00:00:00.000Z')`
 	);
 	db.run(
 		`INSERT INTO forecasts VALUES ('fc_1', 'Havan', 11999, 'expense', 'monthly', NULL, NULL, '{"2027-01-10":"paga"}', '{}', '{}', '[]', '2027-01-10', 'outros', 'acc_1')`
@@ -140,7 +146,7 @@ describe('esquema', () => {
 		const columnsOf = (table: string) => db.all<{ name: string }>(`PRAGMA table_info(${table})`).map((row) => row.name);
 
 		expect(db.userVersion()).toBe(SCHEMA_VERSION);
-		expect(SCHEMA_VERSION).toBe(1);
+		expect(SCHEMA_VERSION).toBe(5);
 		expect(tables(file)).toEqual([...TABLES].sort());
 
 		expect(columnsOf('settings')).toEqual([
@@ -149,16 +155,32 @@ describe('esquema', () => {
 			'general',
 			'debts',
 			'reserve',
-			'safety_margin'
+			'safety_margin',
+			'installments'
 		]);
 		expect(columnsOf('recurrings')).toContain('paid_on_by_month');
 		expect(columnsOf('recurrings')).toContain('paid_amount_by_month');
 		expect(columnsOf('recurrings')).toContain('removed_at');
 		expect(columnsOf('forecasts')).toContain('paid_on_by_day');
 		expect(columnsOf('forecasts')).toContain('paid_amount_by_day');
+		expect(columnsOf('rollovers')).toContain('reserve_account_id');
+		expect(columnsOf('rollovers')).toContain('sweeps');
+		expect(columnsOf('funds')).toEqual([
+			'id',
+			'name',
+			'category',
+			'target',
+			'due',
+			'start',
+			'account_id',
+			'active',
+			'created_at',
+			'updated_at',
+			'movements'
+		]);
 		db.close();
 
-		expect(version(file)).toBe(1);
+		expect(version(file)).toBe(5);
 	});
 
 	test('reabrir não duplica nem apaga dado', async () => {
@@ -182,20 +204,27 @@ describe('esquema', () => {
 		expect(version(file)).toBe(0);
 
 		const db = await openSqliteDatabase({ file });
-		expect(db.userVersion()).toBe(1);
+		expect(db.userVersion()).toBe(5);
 
 		expect(db.all<{ category: string }>('SELECT category FROM transactions ORDER BY id')).toEqual([
 			{ category: 'debt' },
-			{ category: 'groceries' }
+			{ category: 'groceries' },
+			{ category: 'investment' }
 		]);
-		expect(db.all<{ category: string }>('SELECT category FROM recurrings')).toEqual([{ category: 'debt' }]);
+		expect(db.all<{ category: string }>('SELECT category FROM recurrings ORDER BY id')).toEqual([
+			{ category: 'debt' },
+			{ category: 'utilities' }
+		]);
 		expect(db.all<{ category: string }>('SELECT category FROM forecasts')).toEqual([{ category: 'other' }]);
 		expect(db.all<{ category: string }>('SELECT category FROM category_budgets')).toEqual([
 			{ category: 'pharmacy' }
 		]);
 		expect(
-			db.all<{ status_by_month: string }>('SELECT status_by_month FROM recurrings')[0]?.status_by_month
-		).toBe('{"2026-11":"paid","2026-12":"scheduled"}');
+			db.all<{ status_by_month: string }>('SELECT status_by_month FROM recurrings ORDER BY id')
+		).toEqual([
+			{ status_by_month: '{"2026-11":"paid","2026-12":"scheduled"}' },
+			{ status_by_month: '{"2026-12":"scheduled"}' }
+		]);
 		expect(db.all<{ status_by_day: string }>('SELECT status_by_day FROM forecasts')[0]?.status_by_day).toBe(
 			'{"2027-01-10":"paid"}'
 		);
@@ -203,6 +232,75 @@ describe('esquema', () => {
 		db.close();
 
 		expect(columns(file, 'recurrings')).toContain('paid_on_by_month');
+		expect(columns(file, 'categories')).toEqual(['value', 'label', 'flow', 'group', 'builtin', 'created_at']);
+	});
+
+	test('o passo 3 semeia as 20 embutidas sem duplicar ao reabrir', async () => {
+		const file = tempFile();
+		const first = await openSqliteDatabase({ file });
+		const seeded = first.all<{ value: string; label: unknown; builtin: number }>(
+			'SELECT value, label, builtin FROM categories ORDER BY rowid'
+		);
+		expect(seeded.map((row) => row.value)).toEqual([
+			'salary',
+			'freelance',
+			'earnings',
+			'food',
+			'groceries',
+			'pharmacy',
+			'health',
+			'transport',
+			'housing',
+			'utilities',
+			'subscriptions',
+			'leisure',
+			'education',
+			'investment',
+			'savings',
+			'debt',
+			'taxes',
+			'other',
+			'transfer',
+			'credit-card'
+		]);
+		expect(seeded.every((row) => row.builtin === 1 && row.label === null)).toBe(true);
+		first.close();
+
+		const second = await openSqliteDatabase({ file });
+		expect(second.all('SELECT value FROM categories')).toHaveLength(20);
+		second.close();
+	});
+
+	test('a v2 com categoria personalizada sobe para a v3 sem perder a linha', async () => {
+		const file = tempFile();
+		const db = new Database(file, { create: true });
+		db.exec(`
+			CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK (id = 1), currency TEXT NOT NULL, general INTEGER NOT NULL, debts INTEGER NOT NULL, reserve INTEGER NOT NULL, safety_margin INTEGER NOT NULL, installments TEXT NOT NULL DEFAULT 'block');
+			CREATE TABLE transactions (id TEXT PRIMARY KEY, category TEXT NOT NULL);
+			CREATE TABLE recurrings (
+				id TEXT PRIMARY KEY, category TEXT NOT NULL, removed_at TEXT, status_by_month TEXT NOT NULL,
+				paid_on_by_month TEXT NOT NULL DEFAULT '{}', paid_amount_by_month TEXT NOT NULL DEFAULT '{}'
+			);
+			CREATE TABLE forecasts (
+				id TEXT PRIMARY KEY, category TEXT NOT NULL, status_by_day TEXT NOT NULL,
+				paid_on_by_day TEXT NOT NULL DEFAULT '{}', paid_amount_by_day TEXT NOT NULL DEFAULT '{}'
+			);
+			CREATE TABLE category_budgets (category TEXT PRIMARY KEY);
+			CREATE TABLE funds (category TEXT NOT NULL);
+			CREATE TABLE rollovers (category TEXT PRIMARY KEY);
+			CREATE TABLE categories (value TEXT PRIMARY KEY, flow TEXT NOT NULL, "group" TEXT, builtin INTEGER NOT NULL);
+			INSERT INTO categories VALUES ('gifts', '["expense"]', NULL, 0);
+			PRAGMA user_version = 2;
+		`);
+		db.close();
+
+		const opened = await openSqliteDatabase({ file });
+		const rows = opened.all<{ value: string; label: unknown; builtin: number }>(
+			'SELECT value, label, builtin FROM categories ORDER BY rowid'
+		);
+		expect(rows.some((row) => row.value === 'gifts' && row.builtin === 0)).toBe(true);
+		expect(rows).toHaveLength(21);
+		opened.close();
 	});
 
 	test('banco mais novo que o build falha com código estável', async () => {
@@ -219,7 +317,7 @@ describe('esquema', () => {
 		await expect(
 			openSqliteDatabase({
 				file,
-				migrations: [{ version: 1, statements: ['CREATE TABLE wrong (id TEXT)'] }]
+				migrations: [{ version: 4, statements: ['CREATE TABLE wrong (id TEXT)'] }]
 			})
 		).rejects.toThrow('storage_migration_below_sdk');
 	});
@@ -237,27 +335,81 @@ describe('esquema', () => {
 		expect(seen).toEqual([file]);
 	});
 
+	test('funds de um banco existente recebem os campos novos sem perder os movimentos', async () => {
+		const file = tempFile();
+		const db = await openSqliteDatabase({ file });
+		db.exec(`
+			INSERT INTO funds (id, name, category, target, due, start, movements)
+			VALUES ('fund_old', 'IPVA antigo', 'taxes', 180000, '2027-01-10', '2026-12-05', '[{"date":"2026-12-05","amount":90000,"kind":"deposit"}]');
+			PRAGMA user_version = 4;
+		`);
+		db.close();
+		const upgraded = await openSqliteDatabase({ file });
+		expect(upgraded.userVersion()).toBe(5);
+		expect(upgraded.all('SELECT id, account_id, active, movements FROM funds')).toEqual([
+			{ id: 'fund_old', account_id: null, active: 1, movements: '[{"date":"2026-12-05","amount":90000,"kind":"deposit"}]' }
+		]);
+		upgraded.close();
+	});
+
+	test('banco criado na versão 1 recebe installments e normaliza na versão 2', async () => {
+		const file = tempFile();
+		const db = new Database(file, { create: true });
+		db.exec(`
+			CREATE TABLE settings (
+				id INTEGER PRIMARY KEY CHECK (id = 1), currency TEXT NOT NULL, general INTEGER NOT NULL,
+				debts INTEGER NOT NULL, reserve INTEGER NOT NULL, safety_margin INTEGER NOT NULL
+			);
+			INSERT INTO settings VALUES (1, 'BRL', 70, 20, 10, 10000);
+			CREATE TABLE accounts (id TEXT PRIMARY KEY);
+			CREATE TABLE transactions (id TEXT PRIMARY KEY, category TEXT NOT NULL);
+			CREATE TABLE cards (id TEXT PRIMARY KEY);
+			CREATE TABLE recurrings (
+				id TEXT PRIMARY KEY, category TEXT NOT NULL, removed_at TEXT,
+				status_by_month TEXT NOT NULL, paid_on_by_month TEXT NOT NULL DEFAULT '{}',
+				paid_amount_by_month TEXT NOT NULL DEFAULT '{}'
+			);
+			CREATE TABLE forecasts (
+				id TEXT PRIMARY KEY, category TEXT NOT NULL, paid_on_by_day TEXT NOT NULL DEFAULT '{}',
+				paid_amount_by_day TEXT NOT NULL DEFAULT '{}', status_by_day TEXT NOT NULL
+			);
+			CREATE TABLE idempotency_keys (key TEXT PRIMARY KEY);
+			CREATE TABLE category_budgets (category TEXT PRIMARY KEY, amount INTEGER NOT NULL, updated_at TEXT NOT NULL);
+			CREATE TABLE funds (id TEXT PRIMARY KEY, category TEXT NOT NULL);
+			CREATE TABLE rollovers (category TEXT PRIMARY KEY);
+			CREATE TABLE categories (value TEXT PRIMARY KEY);
+			PRAGMA user_version = 1;
+		`);
+		db.close();
+
+		const opened = await openSqliteDatabase({ file });
+		expect(opened.userVersion()).toBe(5);
+		expect(opened.all<{ installments: string }>('SELECT installments FROM settings')).toEqual([
+			{ installments: 'block' }
+		]);
+		expect(opened.all<{ value: string }>('SELECT value FROM categories ORDER BY rowid')).toHaveLength(20);
+		opened.close();
+	});
+
 	test('migração do cliente roda depois da escada e grava a própria versão', async () => {
 		const file = tempFile();
 		const db = await openSqliteDatabase({
 			file,
-			migrations: [
-				{ version: 2, statements: ["ALTER TABLE settings ADD COLUMN installments TEXT NOT NULL DEFAULT 'block'"] }
-			]
+			migrations: [{ version: 6, statements: ['CREATE TABLE client_table (id TEXT PRIMARY KEY)'] }]
 		});
-		expect(db.userVersion()).toBe(2);
+		expect(db.userVersion()).toBe(6);
 		db.close();
-		expect(columns(file, 'settings')).toContain('installments');
+		expect(tables(file)).toContain('client_table');
 	});
 
 	test('migração do cliente não roda duas vezes', async () => {
 		const file = tempFile();
-		const migrations = [{ version: 2, statements: ['CREATE TABLE client_only (id TEXT PRIMARY KEY)'] }];
+		const migrations = [{ version: 6, statements: ['CREATE TABLE client_only (id TEXT PRIMARY KEY)'] }];
 		const first = await openSqliteDatabase({ file, migrations });
 		first.close();
 
 		const second = await openSqliteDatabase({ file, migrations });
-		expect(second.userVersion()).toBe(2);
+		expect(second.userVersion()).toBe(6);
 		second.close();
 		expect(tables(file)).toContain('client_only');
 	});

@@ -70,10 +70,15 @@ const forecast: Forecast = {
 	amountsByDay: { '2027-01-10': 118000 },
 	excludedDates: ['2027-02-10'],
 	date: '2026-12-10',
-	category: 'debt'
+	category: 'debt',
+	accountId: 'acc_1'
 };
 
-const budget: CategoryBudget = { category: 'groceries', ceiling: 90000 };
+const budget: CategoryBudget = {
+	category: 'groceries',
+	ceiling: 90000,
+	updatedAt: '2026-11-01T10:00:00.000Z'
+};
 
 const fund: Fund = {
 	id: 'fund_1',
@@ -82,9 +87,13 @@ const fund: Fund = {
 	target: 240000,
 	due: '2027-01-15',
 	start: '2026-07-01',
+	accountId: 'acc_1',
+	active: true,
+	createdAt: '2026-07-01T00:00:00.000Z',
+	updatedAt: '2026-07-01T00:00:00.000Z',
 	movements: [
-		{ date: '2026-07-10', amount: 20000, kind: 'deposit' },
-		{ date: '2026-08-10', amount: 10000, kind: 'spend' }
+		{ id: 'movement_1', date: '2026-07-10', amount: 20000, kind: 'accrue' },
+		{ id: 'movement_2', date: '2026-08-10', amount: 10000, kind: 'spend' }
 	]
 };
 
@@ -117,8 +126,10 @@ const rollover: StoredRollover = {
 	mode: 'surplus',
 	baseCeiling: 90000,
 	cap: 45000,
+	reserveAccountId: 'acc_reserve',
 	startMonth: '2026-09',
-	history: [{ month: '2026-09', spent: 80000, committed: 5000 }]
+	history: [{ month: '2026-09', spent: 80000, committed: 5000 }],
+	sweeps: [{ month: '2026-10', amount: 13000, transactionId: 'txn_sweep' }]
 };
 
 const debt: PlannedDebt = {
@@ -189,6 +200,25 @@ test('todos os agregados restantes fazem ida e volta pelo arquivo', async () => 
 	second.close();
 });
 
+test('fund storage preserva conta, atividade, timestamps e metadados dos movimentos', async () => {
+	const storage = await openSqliteStorage({ file: ':memory:' });
+	const extended: Fund = {
+		...fund,
+		accountId: 'acc_1',
+		active: true,
+		createdAt: '2026-12-05T12:00:00.000Z',
+		updatedAt: '2026-12-06T12:00:00.000Z',
+		movements: [
+			{ id: 'move_1', date: '2026-12-05', amount: 90000, kind: 'accrue', note: 'Dezembro' },
+			{ id: 'move_2', date: '2027-01-02', amount: 90000, kind: 'accrue', transactionId: 'txn_1' }
+		]
+	};
+	await storage.funds.save(extended);
+	expect(await storage.funds.find(extended.id)).toEqual(extended);
+	expect(await storage.funds.list()).toEqual([extended]);
+	await storage.close();
+});
+
 test('o upsert substitui o registro anterior sem duplicar', async () => {
 	const storage = await openSqliteStorage({ file: ':memory:' });
 
@@ -197,13 +227,24 @@ test('o upsert substitui o registro anterior sem duplicar', async () => {
 	expect(await storage.cards.list()).toEqual([{ ...card, name: 'Inter', limit: 300000 }]);
 
 	await storage.budgets.save(budget);
-	await storage.budgets.save({ ...budget, ceiling: 120000 });
-	expect(await storage.budgets.list()).toEqual([{ ...budget, ceiling: 120000 }]);
+	await storage.budgets.save({ ...budget, ceiling: 120000, updatedAt: '2026-11-02T10:00:00.000Z' });
+	expect(await storage.budgets.list()).toEqual([
+		{ ...budget, ceiling: 120000, updatedAt: '2026-11-02T10:00:00.000Z' }
+	]);
+
+	await storage.budgets.save({ category: 'food', ceiling: 50000 });
+	const generated = await storage.budgets.find('food');
+	expect(generated?.updatedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
 	await storage.rollovers.save(rollover);
 	await storage.rollovers.save({ ...rollover, mode: 'full', cap: undefined });
 	expect((await storage.rollovers.find('groceries'))?.mode).toBe('full');
 	expect((await storage.rollovers.find('groceries'))?.cap).toBeUndefined();
+
+	await storage.rollovers.save({ ...rollover, sweeps: undefined, reserveAccountId: undefined });
+	const cleared = await storage.rollovers.find('groceries');
+	expect(cleared?.sweeps).toBeUndefined();
+	expect(cleared?.reserveAccountId).toBeUndefined();
 
 	await storage.reserves.save(reserves);
 	await storage.reserves.save([{ targetMonths: 3 }]);

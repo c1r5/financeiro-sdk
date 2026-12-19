@@ -42,7 +42,7 @@ export {
 } from './categories/catalog';
 export type { Category, CategoryFlow } from './categories/catalog';
 export { validateSettings } from './settings/settings';
-export type { Settings, IncomeSplit } from './settings/settings';
+export type { Settings, IncomeSplit, InstallmentPolicy } from './settings/settings';
 export { usageState, balanceState } from './indicators/state';
 export type { HealthState } from './indicators/state';
 export { netWorth, netWorthChange } from './networth/networth';
@@ -71,11 +71,26 @@ export { categoryConsumption, unbudgetedCategories } from './budget/consumption'
 export type { CategoryBudget, CategoryConsumption, SpentLine } from './budget/consumption';
 export { budgetSummary, budgetText } from './budget/report';
 export type { BudgetSummary } from './budget/report';
-export { rolloverBalance } from './rollover/balance';
-export type { RolloverBalance, RolloverInput, RolloverMode, RolloverMonth } from './rollover/balance';
-export { sweepAmount } from './rollover/sweep';
-export { fundAccrual, fundSpend, possibleDuplicate } from './fund/fund';
-export type { Fund, FundMovement } from './fund/fund';
+export {
+	ROLLOVER_WINDOW_MONTHS,
+	rolloverBalance,
+	rolloverEnvelope,
+	rolloverWindowStart
+} from './rollover/balance';
+export type {
+	RolloverBalance,
+	RolloverEnvelope,
+	RolloverInput,
+	RolloverMode,
+	RolloverMonth,
+	RolloverSweep,
+	RolloverWarning,
+	RolloverWindow
+} from './rollover/balance';
+export { rolloverSweepAmount, sweepAmount } from './rollover/sweep';
+export { orphanRollovers } from './rollover/orphan';
+export { fundAccrual, fundAccrue, fundSpend, fundStatus, possibleDuplicate } from './fund/fund';
+export type { Fund, FundAccrual, FundMovement } from './fund/fund';
 export { bucket, dailyLimit, excess } from './limit/daily';
 export { netLimit } from './limit/net';
 export { limitWarnings } from './limit/warnings';
@@ -184,6 +199,8 @@ export type {
 	SplitResult,
 	DebtUsage
 } from './split/split';
+export { debtsInCycle, reserveInCycle } from './split/window';
+export type { CycleDebtLine, CycleDebts, CycleReserve, CycleWindow } from './split/window';
 export { WEEKLY_THRESHOLD, overtakeRule } from './week/overtake';
 export type { OvertakeRule, OvertakeRuleInput, OvertakeStatus } from './week/overtake';
 export { weekBounds } from './week/bounds';
@@ -208,7 +225,7 @@ export {
 } from './document/schema';
 export type {
 	DocumentKey,
-	DocumentV19,
+	DocumentV23,
 	CloseRecord,
 	ReserveTarget,
 	StoredRollover,

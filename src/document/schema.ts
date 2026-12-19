@@ -5,12 +5,12 @@ import type { Recurring } from '../recurring/recurring';
 import type { Forecast } from '../forecast/forecast';
 import type { CategoryBudget } from '../budget/consumption';
 import type { Fund } from '../fund/fund';
-import type { RolloverMode, RolloverMonth } from '../rollover/balance';
+import type { RolloverMode, RolloverMonth, RolloverSweep } from '../rollover/balance';
 import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
 
-export const DOCUMENT_VERSION = 19;
+export const DOCUMENT_VERSION = 23;
 
 export const DOCUMENT_KEYS = [
 	'version',
@@ -71,11 +71,13 @@ export interface StoredRollover {
 	mode: RolloverMode;
 	baseCeiling: number;
 	cap?: number;
+	reserveAccountId?: string;
 	startMonth: string;
 	history: RolloverMonth[];
+	sweeps?: RolloverSweep[];
 }
 
-export interface DocumentV19 {
+export interface DocumentV23 {
 	version: typeof DOCUMENT_VERSION;
 	settings: Settings;
 	accounts: Account[];
@@ -176,7 +178,11 @@ const splitFields: readonly SchemaField[] = [
 const settingsFields: readonly SchemaField[] = [
 	{ name: 'currency', schema: { kind: 'string', required: true, domain: 'código da moeda, hoje só BRL' } },
 	{ name: 'split', schema: objectNode('divisão da renda, soma 100', splitFields) },
-	{ name: 'safetyMargin', schema: money }
+	{ name: 'safetyMargin', schema: money },
+	{
+		name: 'installments',
+		schema: enumNode(['warn', 'block'], 'política de parcelamento')
+	}
 ];
 
 const accountFields: readonly SchemaField[] = [
@@ -294,18 +300,23 @@ const forecastFields: readonly SchemaField[] = [
 		schema: optional(arrayNode('datas puladas', civilDate, false))
 	},
 	{ name: 'date', schema: civilDate },
-	{ name: 'category', schema: optional(categoryValue) }
+	{ name: 'category', schema: optional(categoryValue) },
+	{ name: 'accountId', schema: optional({ kind: 'string', required: false, domain: 'conta da previsão' }) }
 ];
 
 const budgetFields: readonly SchemaField[] = [
 	{ name: 'category', schema: categoryValue },
-	{ name: 'ceiling', schema: money }
+	{ name: 'ceiling', schema: money },
+	{ name: 'updatedAt', schema: optional({ ...isoInstant, required: false }) }
 ];
 
 const fundMovementFields: readonly SchemaField[] = [
+	{ name: 'id', schema: optional(id) },
 	{ name: 'date', schema: civilDate },
-	{ name: 'amount', schema: money },
-	{ name: 'kind', schema: enumNode(['deposit', 'spend'], 'direção do movimento') }
+	{ name: 'amount', schema: { kind: 'number', required: true, domain: 'centavos assinados, magnitude com kind' } },
+	{ name: 'kind', schema: enumNode(['accrue', 'deposit', 'spend', 'adjust'], 'direção do movimento') },
+	{ name: 'transactionId', schema: optional(id) },
+	{ name: 'note', schema: optional({ kind: 'string', required: false, domain: 'observação do movimento' }) }
 ];
 
 const fundFields: readonly SchemaField[] = [
@@ -315,6 +326,10 @@ const fundFields: readonly SchemaField[] = [
 	{ name: 'target', schema: money },
 	{ name: 'due', schema: civilDate },
 	{ name: 'start', schema: civilDate },
+	{ name: 'accountId', schema: optional({ kind: 'string', required: false, domain: 'conta padrão para gastos' }) },
+	{ name: 'active', schema: optional({ kind: 'boolean', required: false, domain: 'fundo ativo' }) },
+	{ name: 'createdAt', schema: optional({ ...isoInstant, required: false }) },
+	{ name: 'updatedAt', schema: optional({ ...isoInstant, required: false }) },
 	{ name: 'movements', schema: arrayNode('movimentos do fundo', objectNode('movimento', fundMovementFields)) }
 ];
 
@@ -372,13 +387,24 @@ const rolloverMonthFields: readonly SchemaField[] = [
 	{ name: 'committed', schema: { kind: 'number', required: true, domain: 'comprometido até o fim do ciclo' } }
 ];
 
+const rolloverSweepFields: readonly SchemaField[] = [
+	{ name: 'month', schema: monthRef },
+	{ name: 'amount', schema: { kind: 'number', required: true, domain: 'centavos varridos, inteiro não negativo' } },
+	{ name: 'transactionId', schema: optional(id) }
+];
+
 const rolloverFields: readonly SchemaField[] = [
 	{ name: 'category', schema: categoryValue },
 	{ name: 'mode', schema: enumNode(['none', 'surplus', 'full'], 'modo do envelope') },
 	{ name: 'baseCeiling', schema: money },
 	{ name: 'cap', schema: optional(money) },
+	{
+		name: 'reserveAccountId',
+		schema: optional({ kind: 'string', required: false, domain: 'conta reserva destino da varredura' })
+	},
 	{ name: 'startMonth', schema: monthRef },
-	{ name: 'history', schema: arrayNode('meses da janela', objectNode('mês do rollover', rolloverMonthFields)) }
+	{ name: 'history', schema: arrayNode('meses da janela', objectNode('mês do rollover', rolloverMonthFields)) },
+	{ name: 'sweeps', schema: optional(arrayNode('varreduras já feitas', objectNode('varredura', rolloverSweepFields), false)) }
 ];
 
 const debtPlanFields: readonly SchemaField[] = [
@@ -391,6 +417,7 @@ const debtPlanFields: readonly SchemaField[] = [
 
 const categoryFields: readonly SchemaField[] = [
 	{ name: 'value', schema: categoryValue },
+	{ name: 'label', schema: optional({ kind: 'string', required: false, domain: 'rótulo exibido da categoria' }) },
 	{
 		name: 'flow',
 		schema: arrayNode('fluxos em que a categoria aparece', enumNode(['income', 'expense'], 'fluxo'))
@@ -399,7 +426,7 @@ const categoryFields: readonly SchemaField[] = [
 	{ name: 'builtin', schema: { kind: 'boolean', required: true, domain: 'categoria embutida do catálogo' } }
 ];
 
-export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v19', [
+export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v23', [
 	{
 		name: 'version',
 		schema: { kind: 'const', required: true, domain: 'versão do formato', constValue: DOCUMENT_VERSION }
@@ -420,13 +447,14 @@ export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v19', [
 	{ name: 'categories', schema: arrayNode('catálogo em vigor', objectNode('categoria', categoryFields)) }
 ]);
 
-export function emptyDocument(): DocumentV19 {
+export function emptyDocument(): DocumentV23 {
 	return {
 		version: DOCUMENT_VERSION,
 		settings: {
 			currency: 'BRL',
 			split: { general: 70, debts: 20, reserve: 10 },
-			safetyMargin: 10000
+			safetyMargin: 10000,
+			installments: 'block'
 		},
 		accounts: [],
 		transactions: [],
@@ -446,7 +474,7 @@ export function emptyDocument(): DocumentV19 {
 
 export function renderDocumentMarkdown(): string {
 	const lines: string[] = [
-		'# Documento v19',
+		'# Documento v23',
 		'',
 		'O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.',
 		'',
@@ -454,11 +482,11 @@ export function renderDocumentMarkdown(): string {
 		'',
 		'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.',
 		'',
-		'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`.',
+		'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos.',
 		''
 	];
 	writeFields(lines, DOCUMENT_SCHEMA.fields ?? [], 2);
-	return `${lines.join('\n')}\n`;
+	return `${lines.join('\n').replace(/\n+$/, '')}\n`;
 }
 
 function writeNode(lines: string[], node: SchemaNode, depth: number): void {
@@ -496,7 +524,7 @@ function shape(node: SchemaNode): string {
 	return node.kind;
 }
 
-export function validateDocument(document: DocumentV19): boolean {
+export function validateDocument(document: DocumentV23): boolean {
 	if (document.version !== DOCUMENT_VERSION) return false;
 	for (const key of DOCUMENT_KEYS) {
 		if (!(key in document)) return false;

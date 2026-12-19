@@ -1,13 +1,16 @@
 import type { Recurring } from '../recurring/recurring';
 /** Um movimento do fundo. O `kind` carrega a direção e `amount` é a magnitude. */
 export interface FundMovement {
+    id?: string;
     date: string;
     amount: number;
-    kind: 'deposit' | 'spend';
+    kind: 'accrue' | 'deposit' | 'spend' | 'adjust';
+    transactionId?: string;
+    note?: string;
 }
 /**
  * Provisão para despesa irregular: alvo, vencimento e movimentos. O saldo não
- * mora aqui, é sempre derivado por `fundAccrual`.
+ * mora aqui, é sempre derivado por `fundStatus`.
  */
 export interface Fund {
     id: string;
@@ -16,6 +19,10 @@ export interface Fund {
     target: number;
     due: string;
     start: string;
+    accountId?: string;
+    active: boolean;
+    createdAt?: string;
+    updatedAt?: string;
     movements: FundMovement[];
 }
 /**
@@ -31,6 +38,17 @@ export interface Fund {
  * como no `Money`; ou só com data e valor já sinalizado, onde o gasto é
  * negativo. A segunda forma aceita os movimentos do fundo sem remapear.
  */
+export interface FundAccrual {
+    funded: number;
+    spent: number;
+    balance: number;
+    remaining: number;
+    monthsLeft: number;
+    monthlyNeeded: number;
+    progressBps: number;
+    status: 'funding' | 'met' | 'overdue' | 'overspent';
+    warnings: Array<'fund_overspent'>;
+}
 export declare function fundAccrual(input: {
     target: number;
     due: string;
@@ -52,7 +70,11 @@ export declare function fundAccrual(input: {
  * recebido. O gasto é dado do cliente, então não gera lançamento nem entra na
  * faixa; `collectRealized` continua sendo a única regra de gasto.
  */
-export declare function fundSpend(fund: Fund, amount: number, date: string): {
+export declare function fundAccrue(fund: Fund, amount: number, date: string, movementId: string, note?: string): {
+    fund: Fund;
+    movement: FundMovement;
+};
+export declare function fundSpend(fund: Fund, amount: number, date: string, movementId?: string, note?: string, transactionId?: string): {
     fund: Fund;
     movement: FundMovement;
 };
@@ -62,3 +84,4 @@ export declare function fundSpend(fund: Fund, amount: number, date: string): {
  * caixa e sem depender de locale.
  */
 export declare function possibleDuplicate(name: string, category: string, activeRecurrings: Recurring[]): boolean;
+export declare function fundStatus(fund: Fund, asOf: string): FundAccrual;

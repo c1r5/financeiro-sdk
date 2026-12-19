@@ -1,9 +1,10 @@
+import { CATEGORIES } from '../../categories/catalog';
 /**
  * Versão do esquema do SDK. Sobe só quando a escada muda uma tabela existente
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 5;
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
     code;
@@ -20,7 +21,8 @@ CREATE TABLE IF NOT EXISTS settings (
 	general INTEGER NOT NULL,
 	debts INTEGER NOT NULL,
 	reserve INTEGER NOT NULL,
-	safety_margin INTEGER NOT NULL
+	safety_margin INTEGER NOT NULL,
+	installments TEXT NOT NULL DEFAULT 'block'
 );
 
 CREATE TABLE IF NOT EXISTS accounts (
@@ -115,6 +117,10 @@ CREATE TABLE IF NOT EXISTS funds (
 	target INTEGER NOT NULL,
 	due TEXT NOT NULL,
 	start TEXT NOT NULL,
+	account_id TEXT,
+	active INTEGER NOT NULL DEFAULT 1,
+	created_at TEXT NOT NULL DEFAULT '',
+	updated_at TEXT NOT NULL DEFAULT '',
 	movements TEXT NOT NULL
 );
 
@@ -151,8 +157,10 @@ CREATE TABLE IF NOT EXISTS rollovers (
 	mode TEXT NOT NULL,
 	base_ceiling INTEGER NOT NULL,
 	cap INTEGER,
+	reserve_account_id TEXT,
 	start_month TEXT NOT NULL,
-	history TEXT NOT NULL
+	history TEXT NOT NULL,
+	sweeps TEXT
 );
 
 CREATE TABLE IF NOT EXISTS debt_plans (
@@ -165,9 +173,11 @@ CREATE TABLE IF NOT EXISTS debt_plans (
 
 CREATE TABLE IF NOT EXISTS categories (
 	value TEXT PRIMARY KEY,
+	label TEXT,
 	flow TEXT NOT NULL,
 	"group" TEXT,
-	builtin INTEGER NOT NULL
+	builtin INTEGER NOT NULL,
+	created_at TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS idempotency_keys (
@@ -187,7 +197,19 @@ const ADDED_COLUMNS = [
     { table: 'recurrings', column: 'paid_on_by_month', ddl: "TEXT NOT NULL DEFAULT '{}'" },
     { table: 'recurrings', column: 'paid_amount_by_month', ddl: "TEXT NOT NULL DEFAULT '{}'" },
     { table: 'forecasts', column: 'paid_on_by_day', ddl: "TEXT NOT NULL DEFAULT '{}'" },
-    { table: 'forecasts', column: 'paid_amount_by_day', ddl: "TEXT NOT NULL DEFAULT '{}'" }
+    { table: 'forecasts', column: 'paid_amount_by_day', ddl: "TEXT NOT NULL DEFAULT '{}'" },
+    { table: 'settings', column: 'installments', ddl: "TEXT NOT NULL DEFAULT 'block'" },
+    { table: 'categories', column: 'label', ddl: 'TEXT' },
+    { table: 'categories', column: 'flow', ddl: "TEXT NOT NULL DEFAULT '[]'" },
+    { table: 'categories', column: 'group', ddl: 'TEXT' },
+    { table: 'categories', column: 'builtin', ddl: 'INTEGER NOT NULL DEFAULT 0' },
+    { table: 'categories', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" },
+    { table: 'rollovers', column: 'reserve_account_id', ddl: 'TEXT' },
+    { table: 'rollovers', column: 'sweeps', ddl: 'TEXT' },
+    { table: 'funds', column: 'account_id', ddl: 'TEXT' },
+    { table: 'funds', column: 'active', ddl: 'INTEGER NOT NULL DEFAULT 1' },
+    { table: 'funds', column: 'created_at', ddl: "TEXT NOT NULL DEFAULT ''" },
+    { table: 'funds', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" }
 ];
 /**
  * Categorias do formato antigo. Só entram aqui os slugs que mudaram no rename
@@ -206,6 +228,7 @@ const LEGACY_CATEGORIES = {
     assinaturas: 'subscriptions',
     lazer: 'leisure',
     educacao: 'education',
+    investimento: 'investment',
     poupanca: 'savings',
     divida: 'debt',
     impostos: 'taxes',
@@ -236,6 +259,35 @@ function steps(db, clientMigrations) {
                 db.exec(TABLES);
                 addMissingColumns(db);
                 renameLegacyData(db);
+            }
+        },
+        {
+            version: 2,
+            apply: () => {
+                addMissingColumns(db);
+                renameLegacyData(db);
+                normalizeSettings(db);
+            }
+        },
+        {
+            version: 3,
+            apply: () => {
+                addMissingColumns(db);
+                renameLegacyData(db);
+                seedBuiltinCategories(db);
+            }
+        },
+        {
+            version: 4,
+            apply: () => {
+                addMissingColumns(db);
+                renameLegacyData(db);
+            }
+        },
+        {
+            version: 5,
+            apply: () => {
+                addMissingColumns(db);
             }
         }
     ];
@@ -287,7 +339,7 @@ function addMissingColumns(db) {
         const columns = db.all(`PRAGMA table_info(${table})`);
         if (columns.some((row) => row.name === column))
             continue;
-        db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`);
+        db.exec(`ALTER TABLE ${table} ADD COLUMN "${column}" ${ddl}`);
     }
 }
 /**
@@ -300,7 +352,22 @@ function renameLegacyData(db) {
             db.run(`UPDATE ${table} SET ${column} = ? WHERE ${column} = ?`, [current, legacy]);
         }
     }
-    db.exec(`UPDATE recurrings SET status_by_month = replace(replace(replace(replace(status_by_month, '"paga"', '"paid"'), '"prevista"', '"scheduled"'), '"esperada"', '"scheduled"'), '"pendente"', '"scheduled"') WHERE status_by_month LIKE '%"paga"%' OR status_by_month LIKE '%"prevista"%' OR status_by_month LIKE '%"esperada"%' OR status_by_month LIKE '%"pendente"%'`);
+    db.exec(`UPDATE recurrings SET status_by_month = replace(replace(replace(replace(replace(status_by_month, '"paga"', '"paid"'), '"prevista"', '"scheduled"'), '"esperada"', '"scheduled"'), '"pendente"', '"scheduled"'), '"expected"', '"scheduled"') WHERE status_by_month LIKE '%"paga"%' OR status_by_month LIKE '%"prevista"%' OR status_by_month LIKE '%"esperada"%' OR status_by_month LIKE '%"pendente"%' OR status_by_month LIKE '%"expected"%'`);
     db.exec(`UPDATE forecasts SET status_by_day = replace(status_by_day, '"paga"', '"paid"') WHERE status_by_day LIKE '%"paga"%'`);
+}
+function normalizeSettings(db) {
+    db.run(`UPDATE settings SET installments = 'block' WHERE installments IS NULL OR installments NOT IN ('warn', 'block')`);
+}
+/** As 20 embutidas entram em ordem fixa; o que já existe não é tocado. */
+function seedBuiltinCategories(db) {
+    for (const category of CATEGORIES) {
+        db.run(`INSERT OR IGNORE INTO categories (value, label, flow, "group", builtin) VALUES (?, ?, ?, ?, ?)`, [
+            category.value,
+            category.label ?? null,
+            JSON.stringify(category.flow),
+            category.group ?? null,
+            category.builtin ? 1 : 0
+        ]);
+    }
 }
 //# sourceMappingURL=schema.js.map

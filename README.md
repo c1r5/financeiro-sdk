@@ -2,7 +2,7 @@
 
 Contexto de domínio do planejamento financeiro, com persistência opcional.
 
-O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 4; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
+O primeiro contexto é o ledger. O lançamento é o registro. O saldo se calcula a partir dele. O SDK recebe objetos e devolve objetos: valores monetários em centavos (inteiros), datas civis em `YYYY-MM-DD`, falha de domínio como `DomainError` com `code`. Relógio e sorte ficam no host. `CONTRACT` é 11; `REQUIREMENTS` lista os comportamentos cobertos. `conformance(ids)` diz o que ainda falta cobrir.
 
 A persistência vem em duas entradas:
 
@@ -33,25 +33,25 @@ await storage.close();
 
 ## Migração
 
-`PRAGMA user_version` guarda a versão aplicada. O passo `0 → 1` cria as tabelas, acrescenta as colunas que faltam num banco antigo e reescreve os dados legados: categoria em português vira slug do catálogo e `prevista|paga` vira `scheduled|paid`. Os nomes de tabela e coluna são os do `financeiro-cli`, então o banco existente abre sem cópia manual.
+`PRAGMA user_version` guarda a versão aplicada. O passo `0 → 1` cria as tabelas, acrescenta as colunas que faltam num banco antigo e reescreve os dados legados: categoria em português vira slug do catálogo e `prevista|paga` vira `scheduled|paid`. O passo `2` acrescenta `settings.installments`, reescreve `investimento` e `expected` e normaliza a política para `block` quando ausenta ou inválida. O passo `3` acrescenta `categories.label` e `categories.created_at` e semeia as 20 embutidas em `INSERT OR IGNORE`. O passo `4` acrescenta `rollovers.reserve_account_id` e `rollovers.sweeps`; o passo `5` atualiza `funds` com os campos do modelo ampliado. Os nomes de tabela e coluna são os do `financeiro-cli`, então o banco existente abre sem cópia manual.
 
-O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION`. Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
+O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION` (hoje 5). Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
 
 ```ts
 await openSqliteStorage({
 	file,
 	onBeforeMigrate: (path) => copyFileSync(path, `${path}.bak`),
 	migrations: [
-		{ version: 2, statements: ['ALTER TABLE settings ADD COLUMN installments TEXT NOT NULL DEFAULT \'block\''] }
+		{ version: 6, statements: ['CREATE TABLE client_prefs (key TEXT PRIMARY KEY, value TEXT NOT NULL)'] }
 	]
 });
 ```
 
 ## Documento
 
-O formato v19 continua em texto, para um aplicativo offline gravar o JSON em arquivo ou `localStorage`. `serializeDocument` produz o texto compacto; `readDocument` e `writeDocument` continuam funcionando sobre `DocumentStore`.
+O formato v23 continua em texto, para um aplicativo offline gravar o JSON em arquivo ou `localStorage`. `serializeDocument` produz o texto compacto; `readDocument` e `writeDocument` continuam funcionando sobre `DocumentStore`. Fundos guardam conta padrão e atividade opcional; movimentos podem guardar id, nota e lançamento vinculado.
 
-Com a porta `Storage`, o documento vira fotografia do banco: `exportDocument(storage, ids)` monta o v19 a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. As tabelas ficam com o estado vivo e o documento com a fotografia portátil. Esquema em [docs/document-v19.md](docs/document-v19.md).
+Com a porta `Storage`, o documento vira fotografia do banco: `exportDocument(storage)` monta o v23 a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. As tabelas ficam com o estado vivo e o documento com a fotografia portátil. Esquema em [docs/document-v23.md](docs/document-v23.md).
 
 ## O que o host faz
 
@@ -83,7 +83,7 @@ Datas civis, sem `Date` de relógio.
 
 ### errors
 
-`DomainError` e `DomainErrorCode`. Códigos atuais: `installment_ids_missing`, `invalid_amount`, `settings_sum_invalid`, `unknown_category`, `invalid_category`, `category_in_use`, `invalid_civil_date`.
+`DomainError` e `DomainErrorCode`. Códigos atuais: `installment_ids_missing`, `invalid_amount`, `settings_sum_invalid`, `unknown_category`, `invalid_category`, `category_in_use`, `invalid_civil_date`, `recurring_has_payments`.
 
 ### cycle
 
@@ -108,13 +108,14 @@ Teto por categoria. Status: `ok` | `near` | `over` (`CEILING_NEAR_PERCENT` = 90)
 
 ### rollover
 
-Envelope que carrega sobra ou estouro para o mês seguinte (`none` | `surplus` | `full`).
+Envelope que carrega sobra ou estouro para o mês seguinte (`none` | `surplus` | `full`). O envelope RFC-009 tem piso `-base` no modo `full`, desconta `sweeps` já varridos, limita a janela a 60 ciclos e devolve avisos `carry_capped`, `carry_floored` e `rollover_window_truncated`; `sweepAmount` segue a regra da issue #43 (excedente sobre o teto base) e `rolloverSweepAmount` varre a sobra positiva inteira.
 
-- `rolloverBalance`, `sweepAmount`
+- `rolloverBalance`, `rolloverEnvelope`, `rolloverWindowStart`, `rolloverSweepAmount`, `sweepAmount`, `orphanRollovers`
+- `ROLLOVER_WINDOW_MONTHS` = 60 ciclos
 
 ### balance-after
 
-Saldo de caixa depois de cada lançamento. Linha de cartão e poupança devolve `null`; `availableBalanceDelta` usa 0 no lugar.
+Saldo da conta depois de cada lançamento, na ordem `created_at, id`. Todas as contas entram com o `opening_balance`, inclusive poupança e inativas. `card-expense` devolve `null` e não altera saldo; transferência devolve a origem após o débito e credita o destino para as linhas seguintes. `availableBalanceDelta` mede o delta agregado das contas correntes.
 
 - `balanceAfterEach`, `availableBalanceDelta`
 
@@ -160,7 +161,7 @@ Simulação avalanche / snowball. Taxa mensal em pontos-base.
 
 - `simulatePayoff`
 
-Contas a pagar do mês (recorrência, previsão, fatura, lançamento): `debtUsage`, `projectDebtCost`. Rateio da renda: `calculateSplit`, `projectedIncome`, `accumulatedReserve`.
+Contas a pagar do mês (recorrência, previsão, fatura, lançamento): `debtUsage`, `projectDebtCost`. Janela do ciclo: `debtsInCycle`, `reserveInCycle`. Rateio da renda: `calculateSplit`, `projectedIncome`, `accumulatedReserve`.
 
 ### limit
 
@@ -176,9 +177,9 @@ Janela da semana (`cycle` ou `mon`) e regra da sobra (`WEEKLY_THRESHOLD` = 7000)
 
 ### fund
 
-Provisão para despesa irregular. Saldo derivado dos movimentos.
+Provisão para despesa irregular. O saldo e o aporte do mês são derivados dos movimentos.
 
-- `fundAccrual`, `fundSpend`, `possibleDuplicate`
+- `fundAccrual`, `fundSpend`, `fundStatus`, `possibleDuplicate`
 
 ### reserve
 
@@ -188,7 +189,7 @@ Custo essencial médio e cobertura em meses de reserva.
 
 ### categories
 
-Catálogo em inglês. Embutidas não saem; personalizada entra com `addCategory`.
+Catálogo em inglês. Embutidas não saem; personalizada entra com `addCategory`. `Category.label` é opcional e o catálogo embutido não traz rótulo. Nome personalizado é slug `a-z0-9-`, de 2 a 32 caracteres, sem hífen nas pontas. `registerTransaction` e as compras de cartão aceitam um catálogo como último argumento ou campo `catalog`.
 
 - `CATEGORIES`, `listCategories`, `categoriesByFlow`, `isDebt`
 - `addCategory`, `renameCategory`, `removeCategory`
@@ -201,7 +202,7 @@ Data real do pagamento na ocorrência.
 
 ### recurring-edit
 
-Reajuste preserva o histórico de pagamento. Remoção avisa pendência no mês.
+Reajuste parcial preserva status e pagamentos; aceita nome, valor, categoria, dia, conta, cartão, início, fim e estado ativo. Remoção bloqueia recorrência com pagamento (`recurring_has_payments`) e devolve `{ removed: id }` quando nunca foi paga.
 
 - `editRecurring`, `removeRecurring`
 
@@ -225,7 +226,7 @@ Fechamento do mês: teto contra realizado por categoria. `closedAt` fica no clie
 
 ### document
 
-Arquivo v19, escada 1–19 e porta de persistência. Esquema em [docs/document-v19.md](docs/document-v19.md).
+Arquivo v23, escada 1–23 e porta de persistência. Esquema em [docs/document-v23.md](docs/document-v23.md).
 
 - `readDocument`, `writeDocument`, `serializeDocument`, `migrateDocument`
 - `exportDocument`, `importDocument`
