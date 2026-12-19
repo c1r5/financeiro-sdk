@@ -203,6 +203,12 @@ const v18 = {
 	]
 };
 
+const v24 = {
+	...emptyDocument(),
+	version: 24,
+	reserves: [{ targetMonths: 6 }]
+};
+
 const v19 = {
 	...emptyDocument(),
 	version: 19,
@@ -328,12 +334,7 @@ test('documento v25 preserva o estado e os metadados opcionais das dívidas', ()
 });
 
 test('a v24 migra metadados da meta de reserva para v25', () => {
-	const raw = {
-		...emptyDocument(),
-		version: 24,
-		reserves: [{ targetMonths: 6 }]
-	};
-	const migrated = migrateDocument(raw, sequentialIds());
+	const migrated = migrateDocument(v24, sequentialIds());
 	expect(migrated.version).toBe(25);
 	expect(migrated.reserves).toEqual([{ targetMonths: 6, monthlyContribution: 0, updatedAt: '' }]);
 });
@@ -373,9 +374,11 @@ test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte no docu
 	expect(serializeDocument(fromV18).includes('historicoSimulacoes')).toBe(false);
 	expect(serializeDocument(fromV18).includes('"forecasts"')).toBe(true);
 
-	const fromV19 = migrateDocument(v19, sequentialIds());
-	expect(fromV19.version).toBe(25);
-	expect(fromV19.settings.installments).toBe('block');
+		const fromV19 = migrateDocument(v19, sequentialIds());
+		expect(fromV19.version).toBe(25);
+		expect(fromV19.settings.installments).toBe('block');
+		const fromV24 = migrateDocument(v24, sequentialIds());
+		expect(fromV24.reserves).toEqual([{ targetMonths: 6, monthlyContribution: 0, updatedAt: '' }]);
 	expect(fromV19.forecasts[0]?.frequency).toBe('monthly');
 
 	for (const source of [v1, v18, v19]) {

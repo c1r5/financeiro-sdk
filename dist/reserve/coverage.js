@@ -56,12 +56,12 @@ export function reserveCoverage(input) {
         ? null
         : Math.ceil(gap / Math.max(1, monthsUntilTarget));
     const warnings = [];
-    if ((input.requestedCycles ?? 0) > 0 && (input.usedCycles ?? 0) < (input.requestedCycles ?? 0)) {
+    if ((input.requestedCycles ?? 0) > 0 && (input.usedCycles ?? 0) === 0) {
         warnings.push('no_history');
     }
     if (input.essentialMonthly <= 0)
         warnings.push('no_basis');
-    if (monthsUntilTarget !== null && monthsUntilTarget <= 0)
+    if (targetDate !== null && targetDate < input.asOf)
         warnings.push('target_passed');
     return {
         ...base,
