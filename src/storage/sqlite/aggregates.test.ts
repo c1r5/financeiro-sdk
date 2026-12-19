@@ -137,7 +137,10 @@ const debt: PlannedDebt = {
 	name: 'Empréstimo',
 	balance: 1200000,
 	monthlyRateBps: 150,
-	minimumPayment: 50000
+	minimumPayment: 50000,
+	active: true,
+	dueDay: 10,
+	recurringId: 'rec_1'
 };
 
 const catalog: Category[] = [
@@ -199,6 +202,20 @@ test('todos os agregados restantes fazem ida e volta pelo arquivo', async () => 
 
 	second.close();
 });
+
+	test('debt plan storage preserva atividade, dia e recorrência vinculada', async () => {
+		const storage = await openSqliteStorage({ file: ':memory:' });
+		const extended: PlannedDebt = {
+			...debt,
+			active: false,
+			dueDay: 17,
+			recurringId: 'rec_loan'
+		};
+		await storage.debtPlans.save(extended);
+		expect(await storage.debtPlans.find(extended.id)).toEqual(extended);
+		expect(await storage.debtPlans.list()).toEqual([extended]);
+		await storage.close();
+	});
 
 test('fund storage preserva conta, atividade, timestamps e metadados dos movimentos', async () => {
 	const storage = await openSqliteStorage({ file: ':memory:' });

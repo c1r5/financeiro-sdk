@@ -303,13 +303,16 @@ export function sqliteDebtPlans(db) {
         list: async () => db.all('SELECT * FROM debt_plans ORDER BY name, id').map(debtFromRow),
         find: async (id) => first(db.all('SELECT * FROM debt_plans WHERE id = ?', [id]), debtFromRow),
         save: async (debt) => {
-            db.run(`INSERT INTO debt_plans (id, name, balance, monthly_rate_bps, minimum_payment)
-				 VALUES (?, ?, ?, ?, ?)
+            db.run(`INSERT INTO debt_plans (id, name, balance, monthly_rate_bps, minimum_payment, active, due_day, recurring_id)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(id) DO UPDATE SET
 					name = excluded.name,
 					balance = excluded.balance,
 					monthly_rate_bps = excluded.monthly_rate_bps,
-					minimum_payment = excluded.minimum_payment`, [debt.id, debt.name, debt.balance, debt.monthlyRateBps, debt.minimumPayment]);
+					minimum_payment = excluded.minimum_payment,
+					active = excluded.active,
+					due_day = excluded.due_day,
+					recurring_id = excluded.recurring_id`, [debt.id, debt.name, debt.balance, debt.monthlyRateBps, debt.minimumPayment, bit(debt.active !== false), debt.dueDay ?? null, debt.recurringId ?? null]);
         },
         remove: async (id) => {
             db.run('DELETE FROM debt_plans WHERE id = ?', [id]);
@@ -505,13 +508,23 @@ function rolloverMode(value) {
     return 'none';
 }
 function debtFromRow(row) {
-    return {
+    const debt = {
         id: readText(row.id),
         name: readText(row.name),
         balance: readNumber(row.balance),
         monthlyRateBps: readNumber(row.monthly_rate_bps),
         minimumPayment: readNumber(row.minimum_payment)
     };
+    const active = readOptionalNumber(row.active);
+    if (active !== undefined)
+        debt.active = readBoolean(row.active, true);
+    const dueDay = readOptionalNumber(row.due_day);
+    const recurringId = readOptionalText(row.recurring_id);
+    if (dueDay !== undefined)
+        debt.dueDay = dueDay;
+    if (recurringId !== undefined)
+        debt.recurringId = recurringId;
+    return debt;
 }
 function categoryFromRow(row) {
     const category = {

@@ -121,7 +121,7 @@ export { invoiceDueInMonth } from './card/competence';
 export { cardUsage, type CardUsage } from './card/usage';
 export { installmentImpact } from './card/installment';
 export { simulatePayoff } from './debt/plan';
-export type { PayoffMonth, PayoffPlan, PayoffStrategy, PlannedDebt } from './debt/plan';
+export type { BaselinePlan, DebtPayoff, DebtScheduleMonth, PayoffMonth, PayoffPlan, PayoffStrategy, PlannedDebt } from './debt/plan';
 export {
 	appliesInMonth,
 	dayExistsInMonth,
@@ -226,6 +226,7 @@ export {
 export type {
 	DocumentKey,
 	DocumentV23,
+	DocumentV24,
 	CloseRecord,
 	ReserveTarget,
 	StoredRollover,
