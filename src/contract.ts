@@ -4,7 +4,7 @@
  * lista de comportamentos obrigatórios; cada issue que implementa um deles
  * acrescenta o próprio id.
  */
-export const CONTRACT = 12;
+export const CONTRACT = 13;
 
 export const REQUIREMENTS = [
 	'ledger',
@@ -34,7 +34,8 @@ export const REQUIREMENTS = [
 	'document',
 	'storage',
 	'fund-cli',
-	'debt-plan-cli'
+	'debt-plan-cli',
+	'reserve-cli'
 ] as const;
 
 export type Requirement = (typeof REQUIREMENTS)[number];

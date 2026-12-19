@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { IdGenerator } from '../ledger/ports/id-generator';
-import { DOCUMENT_KEYS, DOCUMENT_VERSION, emptyDocument, renderDocumentMarkdown, validateDocument } from './schema';
+import { DOCUMENT_KEYS, DOCUMENT_VERSION, emptyDocument, renderDocumentMarkdown, validateDocument, type DocumentV25 } from './schema';
 import { migrateDocument } from './migrate';
 import { readDocument } from './read';
 import { serializeDocument, writeDocument } from './write';
@@ -244,7 +244,7 @@ const v19 = {
 	]
 };
 
-test('v21 sobe até v24, incluindo os campos legados do fundo e do rollover', () => {
+test('v21 sobe até v25, incluindo os campos legados do fundo e do rollover', () => {
 	const v21 = {
 		...emptyDocument(),
 		version: 21,
@@ -270,7 +270,7 @@ test('v21 sobe até v24, incluindo os campos legados do fundo e do rollover', ()
 		]
 	};
 	const migrated = migrateDocument(v21, sequentialIds());
-	expect(migrated.version).toBe(24);
+	expect(migrated.version).toBe(25);
 	expect(migrated.funds[0]).toEqual({
 		id: 'fund_1', name: 'IPVA 2027', category: 'taxes', target: 180000,
 		due: '2027-01-10', start: '2026-12-05', movements: [{ id: 'legacy-2026-12-05-90000-0', date: '2026-12-05', amount: 90000, kind: 'accrue' }],
@@ -287,7 +287,7 @@ test('v21 sobe até v24, incluindo os campos legados do fundo e do rollover', ()
 	});
 });
 
-test('v22 sobe até v24 com fundos ativos e movimentos compatíveis', () => {
+test('v22 sobe até v25 com fundos ativos e movimentos compatíveis', () => {
 	const v22 = {
 		...emptyDocument(),
 		version: 22,
@@ -300,7 +300,7 @@ test('v22 sobe até v24 com fundos ativos e movimentos compatíveis', () => {
 		}]
 	};
 	const migrated = migrateDocument(v22, sequentialIds());
-	expect(migrated.version).toBe(24);
+	expect(migrated.version).toBe(25);
 	expect(migrated.funds[0]).toEqual({
 		id: 'fund_1', name: 'IPVA 2027', category: 'taxes', target: 180000,
 		due: '2027-01-10', start: '2026-12-05', active: true,
@@ -311,25 +311,36 @@ test('v22 sobe até v24 com fundos ativos e movimentos compatíveis', () => {
 	});
 });
 
-	test('documento v24 preserva o estado e os metadados opcionais das dívidas', () => {
-		const raw = {
-			...emptyDocument(),
-			version: 23,
-			debtPlans: [
-				{ id: 'dbt_a', name: 'Cartão', balance: 30000, monthlyRateBps: 500, minimumPayment: 5000, dueDay: 10, recurringId: 'rec_a' },
-				{ id: 'dbt_b', name: 'Loja', balance: 20000, monthlyRateBps: 0, minimumPayment: 5000, active: false }
-			]
-		};
-		const migrated = migrateDocument(raw, sequentialIds());
-		expect(migrated.debtPlans).toEqual([
-			{ id: 'dbt_a', name: 'Cartão', balance: 30000, monthlyRateBps: 500, minimumPayment: 5000, active: true, dueDay: 10, recurringId: 'rec_a' },
+test('documento v25 preserva o estado e os metadados opcionais das dívidas', () => {
+	const raw = {
+		...emptyDocument(),
+		version: 23,
+		debtPlans: [
+			{ id: 'dbt_a', name: 'Cartão', balance: 30000, monthlyRateBps: 500, minimumPayment: 5000, dueDay: 10, recurringId: 'rec_a' },
 			{ id: 'dbt_b', name: 'Loja', balance: 20000, monthlyRateBps: 0, minimumPayment: 5000, active: false }
-		]);
-	});
+		]
+	};
+	const migrated = migrateDocument(raw, sequentialIds());
+	expect(migrated.debtPlans).toEqual([
+		{ id: 'dbt_a', name: 'Cartão', balance: 30000, monthlyRateBps: 500, minimumPayment: 5000, active: true, dueDay: 10, recurringId: 'rec_a' },
+		{ id: 'dbt_b', name: 'Loja', balance: 20000, monthlyRateBps: 0, minimumPayment: 5000, active: false }
+	]);
+});
 
-test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte', async () => {
+test('a v24 migra metadados da meta de reserva para v25', () => {
+	const raw = {
+		...emptyDocument(),
+		version: 24,
+		reserves: [{ targetMonths: 6 }]
+	};
+	const migrated = migrateDocument(raw, sequentialIds());
+	expect(migrated.version).toBe(25);
+	expect(migrated.reserves).toEqual([{ targetMonths: 6, monthlyContribution: 0, updatedAt: '' }]);
+});
+
+test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte no documento v25', async () => {
 	const fromV1 = migrateDocument(v1, sequentialIds());
-	expect(fromV1.version).toBe(24);
+	expect(fromV1.version).toBe(25);
 	expect(fromV1.settings.split).toEqual({ general: 70, debts: 20, reserve: 10 });
 	expect(fromV1.settings.safetyMargin).toBe(10000);
 	expect(fromV1.settings.installments).toBe('block');
@@ -341,7 +352,7 @@ test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte', async
 	expect('historicoSimulacoes' in fromV1).toBe(false);
 
 	const fromV18 = migrateDocument(v18, sequentialIds());
-	expect(fromV18.version).toBe(24);
+	expect(fromV18.version).toBe(25);
 	expect(fromV18.forecasts).toEqual([
 		{
 			id: 'fc-1',
@@ -363,18 +374,18 @@ test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte', async
 	expect(serializeDocument(fromV18).includes('"forecasts"')).toBe(true);
 
 	const fromV19 = migrateDocument(v19, sequentialIds());
-	expect(fromV19.version).toBe(24);
+	expect(fromV19.version).toBe(25);
 	expect(fromV19.settings.installments).toBe('block');
 	expect(fromV19.forecasts[0]?.frequency).toBe('monthly');
 
 	for (const source of [v1, v18, v19]) {
 		const { first, second, version } = await roundTrip(source, sequentialIds());
-		expect(version).toBe(24);
+		expect(version).toBe(25);
 		expect(first).toBe(second);
 		expect(first.includes('historicoSimulacoes')).toBe(false);
 		const parsed = JSON.parse(first) as { version: number };
 		expect(Object.keys(parsed)).toEqual([...DOCUMENT_KEYS]);
 	}
 
-	expect(readFileSync(join(import.meta.dir, '../../docs/document-v24.md'), 'utf8')).toBe(renderDocumentMarkdown());
+	expect(readFileSync(join(import.meta.dir, '../../docs/document-v25.md'), 'utf8')).toBe(renderDocumentMarkdown());
 });

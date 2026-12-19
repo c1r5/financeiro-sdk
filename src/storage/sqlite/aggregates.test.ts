@@ -97,7 +97,10 @@ const fund: Fund = {
 	]
 };
 
-const reserves: ReserveTarget[] = [{ targetMonths: 6 }, { targetMonths: 12 }];
+const reserves: ReserveTarget[] = [
+	{ targetMonths: 6, targetDate: '2027-12-31', monthlyContribution: 50000, updatedAt: '2026-12-05T00:00:00.000Z' },
+	{ targetMonths: 12, monthlyContribution: 0, updatedAt: '' }
+];
 
 const networth: NetWorthAsset = {
 	id: 'asset_1',
@@ -264,8 +267,9 @@ test('o upsert substitui o registro anterior sem duplicar', async () => {
 	expect(cleared?.reserveAccountId).toBeUndefined();
 
 	await storage.reserves.save(reserves);
-	await storage.reserves.save([{ targetMonths: 3 }]);
-	expect(await storage.reserves.read()).toEqual([{ targetMonths: 3 }]);
+	expect(await storage.reserves.read()).toEqual(reserves);
+	await storage.reserves.save([{ targetMonths: 3, monthlyContribution: 0, updatedAt: '' }]);
+	expect(await storage.reserves.read()).toEqual([{ targetMonths: 3, monthlyContribution: 0, updatedAt: '' }]);
 
 	await storage.categories.save(catalog);
 	await storage.categories.save([catalog[0]!]);
