@@ -183,9 +183,10 @@ Provisão para despesa irregular. O saldo e o aporte do mês são derivados dos 
 
 ### reserve
 
-Custo essencial médio e cobertura em meses de reserva.
+Custo essencial médio, com o gasto de cada ciclo fechado, e cobertura em meses de reserva.
 
 - `ESSENTIAL_CATEGORIES`, `essentialMonthly`, `coverage`
+- `EssentialCycleSpend`
 
 ### categories
 
@@ -214,9 +215,9 @@ Fotografia: caixa do razão + ativos manuais + passivo da fatura que vence no m�
 
 ### runway
 
-Menor saldo da projeção, dias até a margem e custo fixo diário (`essentialMonthly / 30`).
+Menor saldo da projeção, data em dias desde `asOf`, gap até a margem, redução diária e custo fixo diário (`essentialMonthly / 30`). `cashDays` é nulo sem custo fixo. `hasHistory: false` gera `no_history`.
 
-- `runway` (entrada: `projectBalance` + `essentialMonthly`)
+- `runway` (entrada: `projectBalance` + `essentialMonthly` + `safetyMargin` + `asOf`; `hasHistory` opcional)
 
 ### close
 

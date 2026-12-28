@@ -177,6 +177,7 @@ export { ESSENTIAL_CATEGORIES, essentialMonthly } from './reserve/essential';
 export type {
 	CategoryAverage,
 	EssentialCycle,
+	EssentialCycleSpend,
 	EssentialMonthlyInput,
 	EssentialMonthlyResult
 } from './reserve/essential';

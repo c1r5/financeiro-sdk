@@ -49,6 +49,11 @@ describe('o custo essencial mensal', () => {
 			threeCycles.expected,
 			threeCycles.name
 		);
+		expect(result.perCycle).toEqual([
+			{ start: '2026-09-05', end: '2026-10-04', spent: 230000 },
+			{ start: '2026-10-05', end: '2026-11-04', spent: 240000 },
+			{ start: '2026-11-05', end: '2026-12-04', spent: 250000 }
+		]);
 	});
 
 	test('as médias por categoria desta fixture fecham a média do total', () => {
@@ -124,6 +129,7 @@ describe('o custo essencial mensal', () => {
 		const result = essentialMonthly({ ...threeCycles, closedCycles: [] });
 		expect(result.essentialMonthly).toBe(0);
 		expect(result.cycles).toEqual([]);
+		expect(result.perCycle).toEqual([]);
 		expect(result.perCategory.map((row) => row.category)).toEqual([...ESSENTIAL_CATEGORIES]);
 		expect(result.perCategory.every((row) => row.average === 0)).toBe(true);
 	});

@@ -72,7 +72,7 @@ export type { Frequency, Forecast } from './forecast/forecast';
 export { NEXT_INCOME_HORIZON_DAYS, DEFAULT_DAILY_WINDOW, applyHypotheticalSpend, crunchDate, invoiceEvents, averageDailyOneOffSpend, dailySpendAvailable, realFlowOnDay, sustainableDailyLimit, dailySpendLimit, projectBalance, nextRelevantIncome, summarizeFlow, availableBalanceUntil } from './projection/projection';
 export type { CrunchDate, ProjectedDay, InvoiceEvent, ProjectionEvent, NextIncomeEvent } from './projection/projection';
 export { ESSENTIAL_CATEGORIES, essentialMonthly } from './reserve/essential';
-export type { CategoryAverage, EssentialCycle, EssentialMonthlyInput, EssentialMonthlyResult } from './reserve/essential';
+export type { CategoryAverage, EssentialCycle, EssentialCycleSpend, EssentialMonthlyInput, EssentialMonthlyResult } from './reserve/essential';
 export { coverage, reserveCoverage } from './reserve/coverage';
 export type { Coverage, CoverageInput, CoverageStatus, ReserveCoverage, ReserveCoverageInput, ReserveCoverageStatus, ReserveCoverageWarning } from './reserve/coverage';
 export { runway } from './runway/runway';
