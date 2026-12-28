@@ -38,7 +38,7 @@ O driver alternativo entra por `SqliteConfig.driver`, então um processo em Node
 
 ## Migração
 
-`PRAGMA user_version` guarda a versão. O SDK conhece `SCHEMA_VERSION`; o cliente declara suas migrações acima dela. A versão atual do SDK é 7.
+`PRAGMA user_version` guarda a versão. O SDK conhece `SCHEMA_VERSION`; o cliente declara suas migrações acima dela. A versão atual do SDK é 9.
 
 - Banco vazio: cria as tabelas e grava a versão.
 - Banco do `financeiro-cli`: acrescenta as colunas que faltam, reescreve categoria em português para o slug do catálogo e `prevista|paga|expected` para `scheduled|paid`; o passo 2 acrescenta `settings.installments`, reescreve `investimento` e normaliza a política para `block`; o passo 3 acrescenta `categories.label` e `categories.created_at` e semeia as 20 categorias embutidas sem tocar nas que já existem; o passo 4 acrescenta `rollovers.reserve_account_id` e `rollovers.sweeps`; o passo 5 acrescenta conta padrão, estado e carimbos aos fundos; o passo 6 acrescenta atividade, vencimento informativo e recorrência vinculada a `debt_plans`, mantendo registros antigos ativos; o passo 7 acrescenta prazo, aporte mensal e carimbo às metas de `reserves`. O banco vazio e o banco do CLI v0.4.3 passam pela escada sem perder linhas.

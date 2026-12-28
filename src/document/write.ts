@@ -1,16 +1,16 @@
 import {
 	DOCUMENT_SCHEMA,
-	type DocumentV26,
+	type DocumentV27,
 	type SchemaField,
 	type SchemaNode
 } from './schema';
 import type { DocumentStore } from './store';
 
-export async function writeDocument(store: DocumentStore, document: DocumentV26): Promise<void> {
+export async function writeDocument(store: DocumentStore, document: DocumentV27): Promise<void> {
 	await store.write(serializeDocument(document));
 }
 
-export function serializeDocument(document: DocumentV26): string {
+export function serializeDocument(document: DocumentV27): string {
 	return JSON.stringify(serializeNode(document, DOCUMENT_SCHEMA));
 }
 

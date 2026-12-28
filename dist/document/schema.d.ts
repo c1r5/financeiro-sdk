@@ -9,7 +9,7 @@ import type { RolloverMode, RolloverMonth, RolloverSweep } from '../rollover/bal
 import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
-export declare const DOCUMENT_VERSION = 26;
+export declare const DOCUMENT_VERSION = 27;
 export declare const DOCUMENT_KEYS: readonly ["version", "settings", "accounts", "transactions", "cards", "recurrings", "forecasts", "budgets", "funds", "reserves", "networth", "networthSnapshots", "closes", "rollovers", "debtPlans", "categories"];
 export type DocumentKey = (typeof DOCUMENT_KEYS)[number];
 /** Ativo informado à mão. Sem depreciação; a fotografia fica no cliente. */
@@ -50,8 +50,41 @@ export interface NetWorthSnapshot {
 export interface CloseWarning {
     code: string;
 }
-/** Fechamento mensal gravado. `closedAt` é carimbo do cliente. */
-export interface CloseRecord {
+export interface CloseSubtotalRecord {
+    planned: number;
+    actual: number;
+}
+export interface CloseSubtotalsRecord {
+    cash: CloseSubtotalRecord;
+    card: CloseSubtotalRecord;
+    total: CloseSubtotalRecord;
+}
+export interface CloseCategoryRecord {
+    category: string;
+    planned: number;
+    actual: number;
+    variance: number;
+    varianceBps: number | null;
+    status: 'on' | 'under' | 'over';
+    plannedSource: 'budget' | 'recurring' | 'forecast' | 'mixed' | 'none';
+}
+export interface CloseTransactionRecord {
+    id: string;
+    date: string;
+    amount: number;
+    description: string;
+    source: 'transaction' | 'recurring' | 'forecast';
+    category: string;
+}
+export interface CloseCommitmentRecord {
+    id: string;
+    date: string;
+    amount: number;
+    name: string;
+    source: 'transaction' | 'recurring' | 'forecast';
+    category: string;
+}
+export interface CloseRecordV26 {
     month: string;
     cycle: {
         start: string;
@@ -71,6 +104,15 @@ export interface CloseRecord {
     openCommitments: number;
     warnings: CloseWarning[];
     closedAt?: string;
+}
+/** Fechamento mensal gravado. `closedAt` é carimbo do cliente. */
+export interface CloseRecord extends Omit<CloseRecordV26, 'categories'> {
+    status: 'provisional' | 'closed';
+    categories: CloseCategoryRecord[];
+    subtotals: CloseSubtotalsRecord;
+    note: string | null;
+    transactions?: CloseTransactionRecord[];
+    commitments?: CloseCommitmentRecord[];
 }
 /** Meta de cobertura da reserva, em meses de despesa essencial. */
 export interface ReserveTarget {
@@ -101,7 +143,11 @@ export interface DocumentV24 extends Omit<DocumentV25, 'version'> {
 export interface DocumentV25 extends Omit<DocumentV26, 'version' | 'networthSnapshots'> {
     version: 25;
 }
-export interface DocumentV26 {
+export interface DocumentV26 extends Omit<DocumentV27, 'version' | 'closes'> {
+    version: 26;
+    closes: CloseRecordV26[];
+}
+export interface DocumentV27 {
     version: typeof DOCUMENT_VERSION;
     settings: Settings;
     accounts: Account[];
@@ -135,6 +181,6 @@ export interface SchemaField {
     schema: SchemaNode;
 }
 export declare const DOCUMENT_SCHEMA: SchemaNode;
-export declare function emptyDocument(): DocumentV26;
+export declare function emptyDocument(): DocumentV27;
 export declare function renderDocumentMarkdown(): string;
-export declare function validateDocument(document: DocumentV26): boolean;
+export declare function validateDocument(document: DocumentV27): boolean;

@@ -1,12 +1,12 @@
 import type { IdGenerator } from '../ledger/ports/id-generator';
 import { migrateDocument } from './migrate';
-import { validateDocument, type DocumentV26 } from './schema';
+import { validateDocument, type DocumentV27 } from './schema';
 import type { DocumentStore } from './store';
 
 export async function readDocument(
 	store: DocumentStore,
 	ids: IdGenerator
-): Promise<DocumentV26 | null> {
+): Promise<DocumentV27 | null> {
 	const text = await store.read();
 	if (text === null) return null;
 	const document = migrateDocument(JSON.parse(text) as unknown, ids);

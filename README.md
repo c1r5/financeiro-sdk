@@ -35,7 +35,7 @@ await storage.close();
 
 `PRAGMA user_version` guarda a versão aplicada. O passo `0 → 1` cria as tabelas, acrescenta as colunas que faltam num banco antigo e reescreve os dados legados: categoria em português vira slug do catálogo e `prevista|paga` vira `scheduled|paid`. O passo `2` acrescenta `settings.installments`, reescreve `investimento` e `expected` e normaliza a política para `block` quando ausenta ou inválida. O passo `3` acrescenta `categories.label` e `categories.created_at` e semeia as 20 embutidas em `INSERT OR IGNORE`. O passo `4` acrescenta `rollovers.reserve_account_id` e `rollovers.sweeps`; o passo `5` atualiza `funds` com os campos do modelo ampliado; o passo `6` atualiza `debt_plans` com atividade, vencimento informativo e recorrência vinculada. Os nomes de tabela e coluna são os do `financeiro-cli`, então o banco existente abre sem cópia manual.
 
-O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION` (hoje 6). Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
+O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION` (hoje 9). Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
 
 ```ts
 await openSqliteStorage({
@@ -220,20 +220,21 @@ Menor saldo da projeção, dias até a margem e custo fixo diário (`essentialMo
 
 ### close
 
-Fechamento do mês: teto contra realizado por categoria. `closedAt` fica no cliente.
+Fechamento do mês com planejado, realizado, subtotais de caixa e cartão, status por categoria, avisos e itens opcionais. `closedAt` fica no cliente.
 
-- `closeMonth` (`basis`: `cash` | `card` | `all`; `cycle`: `month` | `salary`)
+- `closeMonth` (`basis`: `cash` | `card` | `all`; `cycle`: `month` | `salary`; `items` opcional)
+- `CloseStatus`, `CloseCategoryStatus`, `ClosePlannedSource`, `CloseSubtotal`, `CloseSubtotals`, `CloseTransactionItem`, `CloseCommitmentItem`
 
 ### document
 
-Arquivo v24, escada 1–24 e porta de persistência. Esquema em [docs/document-v24.md](docs/document-v24.md).
+Arquivo v27, escada 1–27 e porta de persistência. Esquema em [docs/document-v27.md](docs/document-v27.md).
 
 - `readDocument`, `writeDocument`, `serializeDocument`, `migrateDocument`
 - `exportDocument`, `importDocument`
 - `emptyDocument`, `validateDocument`, `renderDocumentMarkdown`
 - `DOCUMENT_VERSION`, `DOCUMENT_KEYS`, `DOCUMENT_SCHEMA`
 
-O host implementa `DocumentStore` para gravar o texto. `NetWorthAsset` do barrel é o do patrimônio. `CloseWarning` do barrel é o do fechamento (`month_open`). O aviso persistido no documento é `{ code: string }` em `document/schema`.
+O host implementa `DocumentStore` para gravar o texto. `NetWorthAsset` do barrel é o do patrimônio. `CloseWarning` do barrel é o do fechamento (`month_open` ou `open_commitments`). O aviso persistido no documento é `{ code: string }` em `document/schema`.
 
 ### storage
 

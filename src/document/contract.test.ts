@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { IdGenerator } from '../ledger/ports/id-generator';
-import { DOCUMENT_KEYS, DOCUMENT_VERSION, emptyDocument, renderDocumentMarkdown, validateDocument, type DocumentV25, type DocumentV26 } from './schema';
+import { DOCUMENT_KEYS, DOCUMENT_VERSION, emptyDocument, renderDocumentMarkdown, validateDocument, type DocumentV25, type DocumentV27 } from './schema';
 import { migrateDocument } from './migrate';
 import { readDocument } from './read';
 import { serializeDocument, writeDocument } from './write';
@@ -276,7 +276,7 @@ test('v21 sobe até v26, incluindo os campos legados do fundo e do rollover', ()
 		]
 	};
 	const migrated = migrateDocument(v21, sequentialIds());
-	expect(migrated.version).toBe(26);
+	expect(migrated.version).toBe(27);
 	expect(migrated.funds[0]).toEqual({
 		id: 'fund_1', name: 'IPVA 2027', category: 'taxes', target: 180000,
 		due: '2027-01-10', start: '2026-12-05', movements: [{ id: 'legacy-2026-12-05-90000-0', date: '2026-12-05', amount: 90000, kind: 'accrue' }],
@@ -306,7 +306,7 @@ test('v22 sobe até v26 com fundos ativos e movimentos compatíveis', () => {
 		}]
 	};
 	const migrated = migrateDocument(v22, sequentialIds());
-	expect(migrated.version).toBe(26);
+	expect(migrated.version).toBe(27);
 	expect(migrated.funds[0]).toEqual({
 		id: 'fund_1', name: 'IPVA 2027', category: 'taxes', target: 180000,
 		due: '2027-01-10', start: '2026-12-05', active: true,
@@ -317,7 +317,7 @@ test('v22 sobe até v26 com fundos ativos e movimentos compatíveis', () => {
 	});
 });
 
-test('documento v26 preserva o estado e os metadados opcionais das dívidas', () => {
+test('documento v27 preserva o estado e os metadados opcionais das dívidas', () => {
 	const raw = {
 		...emptyDocument(),
 		version: 23,
@@ -335,7 +335,7 @@ test('documento v26 preserva o estado e os metadados opcionais das dívidas', ()
 
 test('a v24 migra metadados da meta de reserva e snapshots vazios para v26', () => {
 	const migrated = migrateDocument(v24, sequentialIds());
-	expect(migrated.version).toBe(26);
+	expect(migrated.version).toBe(27);
 	expect(migrated.reserves).toEqual([{ targetMonths: 6, monthlyContribution: 0, updatedAt: '' }]);
 	expect(migrated.networthSnapshots).toEqual([]);
 });
@@ -347,14 +347,66 @@ test('v25 preserva ativos legados e inclui snapshots vazios em v26', () => {
 		networth: [{ id: 'asset_old', name: 'Casa', kind: 'property', value: 3500000, active: true }]
 	};
 	const migrated = migrateDocument(legacy, sequentialIds());
-	expect(migrated.version).toBe(26);
+	expect(migrated.version).toBe(27);
 	expect(migrated.networth).toEqual([legacy.networth[0]]);
 	expect(migrated.networthSnapshots).toEqual([]);
 });
 
-test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte no documento v26', async () => {
+test('a v26 preserva o fechamento legado e preenche os campos novos da v27', () => {
+	const v26 = {
+		...emptyDocument(),
+		version: 26,
+		closes: [
+			{
+				month: '2026-11',
+				cycle: { start: '2026-11-01', end: '2026-11-30' },
+				basis: 'cash',
+				planned: 110000,
+				actual: 120000,
+				variance: -10000,
+				varianceBps: -909,
+				categories: [{ category: 'groceries', planned: 60000, actual: 70000, variance: -10000 }],
+				openCommitments: 15000,
+				warnings: [{ code: 'month_open' }]
+			}
+		]
+	};
+	const migrated = migrateDocument(v26, sequentialIds());
+	expect(migrated.version).toBe(27);
+	expect(migrated.closes[0]).toEqual({
+		month: '2026-11',
+		cycle: { start: '2026-11-01', end: '2026-11-30' },
+		basis: 'cash',
+		status: 'closed',
+		planned: 110000,
+		actual: 120000,
+		variance: -10000,
+		varianceBps: -909,
+		categories: [
+			{
+				category: 'groceries',
+				planned: 60000,
+				actual: 70000,
+				variance: -10000,
+				varianceBps: -1667,
+				status: 'over',
+				plannedSource: 'budget'
+			}
+		],
+		subtotals: {
+			cash: { planned: 110000, actual: 120000 },
+			card: { planned: 0, actual: 0 },
+			total: { planned: 110000, actual: 120000 }
+		},
+		note: null,
+		openCommitments: 15000,
+		warnings: [{ code: 'month_open' }]
+	});
+});
+
+test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte no documento v27', async () => {
 	const fromV1 = migrateDocument(v1, sequentialIds());
-	expect(fromV1.version).toBe(26);
+	expect(fromV1.version).toBe(27);
 	expect(fromV1.settings.split).toEqual({ general: 70, debts: 20, reserve: 10 });
 	expect(fromV1.settings.safetyMargin).toBe(10000);
 	expect(fromV1.settings.installments).toBe('block');
@@ -366,7 +418,7 @@ test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte no docu
 	expect('historicoSimulacoes' in fromV1).toBe(false);
 
 	const fromV18 = migrateDocument(v18, sequentialIds());
-	expect(fromV18.version).toBe(26);
+	expect(fromV18.version).toBe(27);
 	expect(fromV18.forecasts).toEqual([
 		{
 			id: 'fc-1',
@@ -388,7 +440,7 @@ test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte no docu
 	expect(serializeDocument(fromV18).includes('"forecasts"')).toBe(true);
 
 		const fromV19 = migrateDocument(v19, sequentialIds());
-		expect(fromV19.version).toBe(26);
+		expect(fromV19.version).toBe(27);
 		expect(fromV19.settings.installments).toBe('block');
 		const fromV24 = migrateDocument(v24, sequentialIds());
 		expect(fromV24.reserves).toEqual([{ targetMonths: 6, monthlyContribution: 0, updatedAt: '' }]);
@@ -396,12 +448,12 @@ test('v1, v18 e v19 sobem até o topo e read/write/read fica byte a byte no docu
 
 	for (const source of [v1, v18, v19]) {
 		const { first, second, version } = await roundTrip(source, sequentialIds());
-		expect(version).toBe(26);
+		expect(version).toBe(27);
 		expect(first).toBe(second);
 		expect(first.includes('historicoSimulacoes')).toBe(false);
 		const parsed = JSON.parse(first) as { version: number };
 		expect(Object.keys(parsed)).toEqual([...DOCUMENT_KEYS]);
 	}
 
-	expect(readFileSync(join(import.meta.dir, '../../docs/document-v26.md'), 'utf8')).toBe(renderDocumentMarkdown());
+	expect(readFileSync(join(import.meta.dir, '../../docs/document-v27.md'), 'utf8')).toBe(renderDocumentMarkdown());
 });

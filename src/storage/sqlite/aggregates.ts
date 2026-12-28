@@ -344,34 +344,45 @@ export function sqliteCloses(db: SqliteDriver): KeyedCollection<CloseRecord> {
 		save: async (record) => {
 			db.run(
 				`INSERT INTO closes (
-					month, cycle_start, cycle_end, basis, planned, actual, variance,
-					variance_bps, categories, open_commitments, warnings, closed_at
-				 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+					month, cycle_start, cycle_end, basis, status, planned, actual, variance,
+					variance_bps, categories, subtotals, note, open_commitments, warnings,
+					closed_at, transactions, commitments
+				 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(month) DO UPDATE SET
 					cycle_start = excluded.cycle_start,
 					cycle_end = excluded.cycle_end,
 					basis = excluded.basis,
+					status = excluded.status,
 					planned = excluded.planned,
 					actual = excluded.actual,
 					variance = excluded.variance,
 					variance_bps = excluded.variance_bps,
 					categories = excluded.categories,
+					subtotals = excluded.subtotals,
+					note = excluded.note,
 					open_commitments = excluded.open_commitments,
 					warnings = excluded.warnings,
-					closed_at = excluded.closed_at`,
+					closed_at = excluded.closed_at,
+					transactions = excluded.transactions,
+					commitments = excluded.commitments`,
 				[
 					record.month,
 					record.cycle.start,
 					record.cycle.end,
 					record.basis,
+					record.status,
 					record.planned,
 					record.actual,
 					record.variance,
 					record.varianceBps,
 					JSON.stringify(record.categories),
+					JSON.stringify(record.subtotals),
+					record.note,
 					record.openCommitments,
 					JSON.stringify(record.warnings),
-					record.closedAt ?? null
+					record.closedAt ?? null,
+					record.transactions === undefined ? null : JSON.stringify(record.transactions),
+					record.commitments === undefined ? null : JSON.stringify(record.commitments)
 				]
 			);
 		},
@@ -620,21 +631,108 @@ function networthKind(value: unknown): NetWorthAsset['kind'] {
 }
 
 function closeFromRow(row: Row): CloseRecord {
+	const basis = readText(row.basis, 'cash');
+	const planned = readNumber(row.planned);
+	const actual = readNumber(row.actual);
+	const rawCategories = readJson<Array<Record<string, unknown>>>(row.categories, []);
+	const categories = rawCategories.map((entry) => {
+		const categoryPlanned = readNumber(entry.planned);
+		const categoryActual = readNumber(entry.actual);
+		const variance = readNumber(entry.variance, categoryPlanned - categoryActual);
+		const status =
+			entry.status === 'on' || entry.status === 'under' || entry.status === 'over'
+				? entry.status
+				: legacyCategoryStatus(categoryPlanned, categoryActual, variance);
+		const varianceBps =
+			entry.varianceBps === null
+				? null
+				: readOptionalNumber(entry.varianceBps) ??
+					(categoryPlanned !== 0 ? Math.round((variance * 10000) / categoryPlanned) : null);
+		const source: CloseRecord['categories'][number]['plannedSource'] =
+			entry.plannedSource === 'budget' ||
+			entry.plannedSource === 'recurring' ||
+			entry.plannedSource === 'forecast' ||
+			entry.plannedSource === 'mixed' ||
+			entry.plannedSource === 'none'
+				? entry.plannedSource
+				: categoryPlanned > 0
+					? 'budget'
+					: 'none';
+		return {
+			category: readText(entry.category),
+			planned: categoryPlanned,
+			actual: categoryActual,
+			variance,
+			varianceBps,
+			status,
+			plannedSource: source
+		};
+	});
+	const rawSubtotals = readJson<Record<string, unknown> | null>(row.subtotals, null);
+	const subtotal = (value: unknown): { planned: number; actual: number } => {
+		const entry = typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {};
+		return { planned: readNumber(entry.planned), actual: readNumber(entry.actual) };
+	};
+	const subtotals =
+		rawSubtotals !== null && typeof rawSubtotals === 'object' && Object.keys(rawSubtotals).length > 0
+			? {
+					cash: subtotal(rawSubtotals.cash),
+					card: subtotal(rawSubtotals.card),
+					total: subtotal(rawSubtotals.total)
+				}
+			: legacySubtotals(basis, planned, actual);
 	const record: CloseRecord = {
 		month: readText(row.month),
 		cycle: { start: readText(row.cycle_start), end: readText(row.cycle_end) },
-		basis: readText(row.basis, 'cash'),
-		planned: readNumber(row.planned),
-		actual: readNumber(row.actual),
+		basis,
+		status: readText(row.status, 'closed') === 'provisional' ? 'provisional' : 'closed',
+		planned,
+		actual,
 		variance: readNumber(row.variance),
 		varianceBps: readOptionalNumber(row.variance_bps) ?? null,
-		categories: readJson<CloseRecord['categories']>(row.categories, []),
+		categories,
+		subtotals,
+		note: readOptionalText(row.note) ?? null,
 		openCommitments: readNumber(row.open_commitments),
 		warnings: readJson<CloseRecord['warnings']>(row.warnings, [])
 	};
 	const closedAt = readOptionalText(row.closed_at);
 	if (closedAt !== undefined) record.closedAt = closedAt;
+	const transactions = readJson<CloseRecord['transactions'] | null>(row.transactions, null);
+	if (Array.isArray(transactions)) record.transactions = transactions;
+	const commitments = readJson<CloseRecord['commitments'] | null>(row.commitments, null);
+	if (Array.isArray(commitments)) record.commitments = commitments;
 	return record;
+}
+
+function legacySubtotals(
+	basis: string,
+	planned: number,
+	actual: number
+): CloseRecord['subtotals'] {
+	if (basis === 'card') {
+		return {
+			cash: { planned: 0, actual: 0 },
+			card: { planned, actual },
+			total: { planned, actual }
+		};
+	}
+	return {
+		cash: { planned, actual },
+		card: { planned: 0, actual: 0 },
+		total: { planned, actual }
+	};
+}
+
+function legacyCategoryStatus(
+	planned: number,
+	actual: number,
+	variance: number
+): 'on' | 'under' | 'over' {
+	if (planned === 0) return actual === 0 ? 'on' : 'over';
+	const threshold = Math.max(100, Math.round((planned * 5) / 100));
+	if (Math.abs(variance) <= threshold) return 'on';
+	return variance > 0 ? 'under' : 'over';
 }
 
 function rolloverFromRow(row: Row): StoredRollover {

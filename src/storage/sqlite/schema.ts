@@ -7,7 +7,7 @@ import type { SqliteDriver } from './driver';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
@@ -165,14 +165,19 @@ CREATE TABLE IF NOT EXISTS closes (
 	cycle_start TEXT NOT NULL,
 	cycle_end TEXT NOT NULL,
 	basis TEXT NOT NULL,
+	status TEXT NOT NULL DEFAULT 'closed',
 	planned INTEGER NOT NULL,
 	actual INTEGER NOT NULL,
 	variance INTEGER NOT NULL,
 	variance_bps INTEGER,
 	categories TEXT NOT NULL,
+	subtotals TEXT NOT NULL DEFAULT '{}',
+	note TEXT,
 	open_commitments INTEGER NOT NULL,
 	warnings TEXT NOT NULL,
-	closed_at TEXT
+	closed_at TEXT,
+	transactions TEXT,
+	commitments TEXT
 );
 
 CREATE TABLE IF NOT EXISTS rollovers (
@@ -244,7 +249,12 @@ const ADDED_COLUMNS: ReadonlyArray<{ table: string; column: string; ddl: string 
 	{ table: 'reserves', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" },
 	{ table: 'funds', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" },
 	{ table: 'networth_assets', column: 'acquired_on', ddl: 'TEXT' },
-	{ table: 'networth_assets', column: 'note', ddl: 'TEXT' }
+	{ table: 'networth_assets', column: 'note', ddl: 'TEXT' },
+	{ table: 'closes', column: 'status', ddl: "TEXT NOT NULL DEFAULT 'closed'" },
+	{ table: 'closes', column: 'subtotals', ddl: "TEXT NOT NULL DEFAULT '{}'" },
+	{ table: 'closes', column: 'note', ddl: 'TEXT' },
+	{ table: 'closes', column: 'transactions', ddl: 'TEXT' },
+	{ table: 'closes', column: 'commitments', ddl: 'TEXT' }
 ];
 
 /**
@@ -366,6 +376,12 @@ function steps(db: SqliteDriver, clientMigrations: readonly SchemaMigration[]): 
 						created_at TEXT NOT NULL
 					)
 				`);
+				addMissingColumns(db);
+			}
+		},
+		{
+			version: 9,
+			apply: () => {
 				addMissingColumns(db);
 			}
 		}
