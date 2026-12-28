@@ -37,6 +37,7 @@ export function essentialMonthly(input) {
         totals.set(category, 0);
     let total = 0;
     const cycles = [];
+    const perCycle = [];
     for (const closed of input.closedCycles) {
         const realized = collectRealized({
             accounts: [],
@@ -49,14 +50,17 @@ export function essentialMonthly(input) {
             asOf: closed.end,
             catalog
         });
+        let spent = 0;
         for (const expense of realized.expenses) {
             const current = totals.get(expense.category);
             if (current === undefined)
                 continue;
             totals.set(expense.category, current + expense.amount);
             total += expense.amount;
+            spent += expense.amount;
         }
         cycles.push(`${closed.start}..${closed.end}`);
+        perCycle.push({ start: closed.start, end: closed.end, spent });
     }
     const divisor = input.closedCycles.length;
     return {
@@ -65,7 +69,8 @@ export function essentialMonthly(input) {
             category,
             average: divisor === 0 ? 0 : Math.round((totals.get(category) ?? 0) / divisor)
         })),
-        cycles
+        cycles,
+        perCycle
     };
 }
 /**

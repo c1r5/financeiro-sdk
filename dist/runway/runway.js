@@ -2,31 +2,38 @@ import { daysBetween } from '../calendar';
 /**
  * Status contra `safetyMargin`, como na RFC-015: `safe` se o menor saldo
  * alcança a margem, `tight` se fica entre zero (inclusive) e a margem, e
- * `shortfall` se fica negativo. `daysToMargin` é 0 quando nenhum dia cai
- * abaixo da margem; senão o primeiro dia com saldo menor que ela, contando
- * `asOf` como 1.
+ * `shortfall` se fica negativo. `lowest.daysFromAsOf` conta `asOf` como 1.
  */
 export function runway(input) {
     const { projected, available, essentialMonthly, safetyMargin, asOf } = input;
-    const lowest = lowestDay(projected);
-    const dailyFixed = Math.ceil(essentialMonthly / 30);
+    const lowest = lowestDay(projected, asOf);
+    const fixedMonthly = essentialMonthly;
+    const dailyFixed = Math.ceil(fixedMonthly / 30);
+    const gap = Math.max(0, safetyMargin - lowest.balance);
+    const dailyReduction = gap > 0 ? Math.ceil(gap / lowest.daysFromAsOf) : 0;
     return {
         lowest,
-        daysToMargin: daysToThreshold(projected, asOf, safetyMargin),
         status: runwayStatus(lowest.balance, safetyMargin),
-        runwayDays: countRunwayDays(projected, asOf, available),
-        cashDays: available <= 0 || dailyFixed <= 0 ? 0 : Math.floor(available / dailyFixed),
+        gap,
+        dailyReduction,
+        fixedMonthly,
         dailyFixed,
-        warnings: runwayWarnings(essentialMonthly, available, projected, lowest)
+        cashDays: dailyFixed > 0 ? Math.max(0, Math.floor(available / dailyFixed)) : null,
+        runwayDays: countRunwayDays(projected, asOf, available),
+        warnings: runwayWarnings(fixedMonthly, available, projected, lowest, input.hasHistory !== false)
     };
 }
-function lowestDay(projected) {
+function lowestDay(projected, asOf) {
     let lowest = projected[0];
     for (const day of projected) {
         if (day.projectedBalance < lowest.projectedBalance)
             lowest = day;
     }
-    return { date: lowest.date, balance: lowest.projectedBalance };
+    return {
+        date: lowest.date,
+        balance: lowest.projectedBalance,
+        daysFromAsOf: daysBetween(asOf, lowest.date) + 1
+    };
 }
 function runwayStatus(balance, safetyMargin) {
     if (balance < 0)
@@ -47,9 +54,11 @@ function daysToThreshold(projected, asOf, threshold) {
     }
     return 0;
 }
-function runwayWarnings(essentialMonthly, available, projected, lowest) {
+function runwayWarnings(fixedMonthly, available, projected, lowest, hasHistory) {
     const warnings = [];
-    if (essentialMonthly === 0)
+    if (!hasHistory)
+        warnings.push('no_history');
+    if (fixedMonthly === 0)
         warnings.push('no_fixed_costs');
     if (available < 0)
         warnings.push('negative_available');

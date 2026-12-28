@@ -30,10 +30,16 @@ export interface CategoryAverage {
     category: TransactionCategory;
     average: number;
 }
+export interface EssentialCycleSpend {
+    start: string;
+    end: string;
+    spent: number;
+}
 export interface EssentialMonthlyResult {
     essentialMonthly: number;
     perCategory: CategoryAverage[];
     cycles: string[];
+    perCycle: EssentialCycleSpend[];
 }
 /**
  * Custo essencial mensal médio nos ciclos fechados recebidos. Cada ciclo vira

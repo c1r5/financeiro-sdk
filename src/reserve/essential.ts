@@ -47,10 +47,17 @@ export interface CategoryAverage {
 	average: number;
 }
 
+export interface EssentialCycleSpend {
+	start: string;
+	end: string;
+	spent: number;
+}
+
 export interface EssentialMonthlyResult {
 	essentialMonthly: number;
 	perCategory: CategoryAverage[];
 	cycles: string[];
+	perCycle: EssentialCycleSpend[];
 }
 
 /**
@@ -74,6 +81,7 @@ export function essentialMonthly(input: EssentialMonthlyInput): EssentialMonthly
 
 	let total = 0;
 	const cycles: string[] = [];
+	const perCycle: EssentialCycleSpend[] = [];
 	for (const closed of input.closedCycles) {
 		const realized = collectRealized({
 			accounts: [],
@@ -86,13 +94,16 @@ export function essentialMonthly(input: EssentialMonthlyInput): EssentialMonthly
 			asOf: closed.end,
 			catalog
 		});
+		let spent = 0;
 		for (const expense of realized.expenses) {
 			const current = totals.get(expense.category);
 			if (current === undefined) continue;
 			totals.set(expense.category, current + expense.amount);
 			total += expense.amount;
+			spent += expense.amount;
 		}
 		cycles.push(`${closed.start}..${closed.end}`);
+		perCycle.push({ start: closed.start, end: closed.end, spent });
 	}
 
 	const divisor = input.closedCycles.length;
@@ -102,7 +113,8 @@ export function essentialMonthly(input: EssentialMonthlyInput): EssentialMonthly
 			category,
 			average: divisor === 0 ? 0 : Math.round((totals.get(category) ?? 0) / divisor)
 		})),
-		cycles
+		cycles,
+		perCycle
 	};
 }
 
