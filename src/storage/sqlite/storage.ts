@@ -9,6 +9,7 @@ import {
 	sqliteForecasts,
 	sqliteFunds,
 	sqliteNetWorth,
+	sqliteNetWorthSnapshots,
 	sqliteRecurrings,
 	sqliteReserves,
 	sqliteRollovers
@@ -33,6 +34,7 @@ export function createStorage(db: SqliteDriver): Storage {
 		funds: sqliteFunds(db),
 		reserves: sqliteReserves(db),
 		networth: sqliteNetWorth(db),
+		networthSnapshots: sqliteNetWorthSnapshots(db),
 		closes: sqliteCloses(db),
 		rollovers: sqliteRollovers(db),
 		debtPlans: sqliteDebtPlans(db),

@@ -7,7 +7,7 @@ import { exportDocument } from './export';
 import { importDocument } from './import';
 import { serializeDocument } from './write';
 import { validateDocument } from './schema';
-import { emptyDocument, type DocumentV25 } from './schema';
+import { emptyDocument, type DocumentV26 } from './schema';
 
 const dirs: string[] = [];
 
@@ -21,7 +21,7 @@ afterEach(() => {
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-function sample(): DocumentV25 {
+function sample(): DocumentV26 {
 	const document = emptyDocument();
 	document.settings = {
 		currency: 'BRL',
@@ -141,7 +141,18 @@ function sample(): DocumentV25 {
 	];
 	document.reserves = [{ targetMonths: 6, targetDate: '2027-12-31', monthlyContribution: 50000, updatedAt: '2026-12-05T00:00:00.000Z' }];
 	document.networth = [
-		{ id: 'asset_1', name: 'Apartamento', kind: 'property', value: 50000000, active: true }
+		{ id: 'asset_1', name: 'Apartamento', kind: 'property', value: 50000000, active: true, acquiredOn: '2020-05-01', note: 'Valor informado' }
+	];
+	document.networthSnapshots = [
+		{
+			month: '2026-12',
+			asOf: '2026-12-05',
+			assets: { ledger: 1250000, manual: 3500000, total: 4750000 },
+			liabilities: { cards: 150000, debts: 400000, total: 550000 },
+			net: 4200000,
+			breakdown: [{ id: 'acc_1', name: 'Conta', amount: 1250000, side: 'asset', source: 'account' }],
+			createdAt: '2026-12-05T12:00:00.000Z'
+		}
 	];
 	document.closes = [
 		{
@@ -219,7 +230,7 @@ test('exportar monta o documento, importar substitui e exportar de novo devolve 
 	reopened.close();
 });
 
-test('o texto exportado é o mesmo que serializeDocument produz para o documento v25', async () => {
+test('o texto exportado é o mesmo que serializeDocument produz para o documento v26', async () => {
 	const storage = await openSqliteStorage({ file: ':memory:' });
 	const sampleDocument = sample();
 	sampleDocument.reserves = [{
@@ -232,8 +243,10 @@ test('o texto exportado é o mesmo que serializeDocument produz para o documento
 	const exported = await exportDocument(storage);
 	const text = serializeDocument(exported);
 
-	expect(JSON.parse(text)).toHaveProperty('version', 25);
+	expect(JSON.parse(text)).toHaveProperty('version', 26);
 	expect(exported.reserves).toEqual(sampleDocument.reserves);
+	expect(exported.networth).toEqual(sampleDocument.networth);
+	expect(exported.networthSnapshots).toEqual(sampleDocument.networthSnapshots);
 	expect(text).toBe(serializeDocument(await exportDocument(storage)));
 	expect(text.includes('historicoSimulacoes')).toBe(false);
 	storage.close();
@@ -244,7 +257,7 @@ test('importar substitui o banco em vez de somar ao que já estava lá', async (
 	const full = sample();
 	await importDocument(storage, full);
 
-	const smaller: DocumentV25 = {
+	const smaller: DocumentV26 = {
 		...full,
 		accounts: [full.accounts[0]!],
 		transactions: [full.transactions[0]!],
@@ -258,6 +271,7 @@ test('importar substitui o banco em vez de somar ao que já estava lá', async (
 		closes: [],
 		rollovers: [],
 		debtPlans: [],
+		networthSnapshots: [],
 		categories: []
 	};
 	await importDocument(storage, smaller);
@@ -269,6 +283,20 @@ test('importar substitui o banco em vez de somar ao que já estava lá', async (
 	expect(exported.categories).toEqual([]);
 	expect(exported.settings).toEqual(full.settings);
 	storage.close();
+});
+
+test('importar snapshots v26 substitui somente a chave mensal e preserva o restante', async () => {
+	const storage = await openSqliteStorage({ file: ':memory:' });
+	const document = sample();
+	await importDocument(storage, document);
+	const changed = sample();
+	changed.networthSnapshots[0] = { ...changed.networthSnapshots[0]!, net: 4300000 };
+	changed.networthSnapshots.push({ ...changed.networthSnapshots[0]!, month: '2026-11', net: 4000000 });
+	await importDocument(storage, changed);
+	const exported = await exportDocument(storage);
+	expect(exported.networthSnapshots.map((row) => row.month)).toEqual(['2026-11', '2026-12']);
+	expect(exported.networthSnapshots[1]?.net).toBe(4300000);
+	await storage.close();
 });
 
 test('importar falha no meio e deixa o banco como estava', async () => {

@@ -1,5 +1,5 @@
 import type { Collection, KeyedCollection, ListStore, Storage } from '../storage/ports';
-import type { DocumentV25 } from './schema';
+import type { DocumentV26 } from './schema';
 
 /**
  * Substitui o conteúdo do banco pelo documento, numa transação. O que estava
@@ -8,7 +8,7 @@ import type { DocumentV25 } from './schema';
  *
  * Usa só as operações da porta `Storage`, então serve a qualquer estratégia.
  */
-export async function importDocument(storage: Storage, document: DocumentV25): Promise<void> {
+export async function importDocument(storage: Storage, document: DocumentV26): Promise<void> {
 	await storage.transaction(async (tx) => {
 		await tx.settings.save(document.settings);
 
@@ -21,6 +21,7 @@ export async function importDocument(storage: Storage, document: DocumentV25): P
 		await replaceCollection(tx.funds, document.funds);
 		await replaceList(tx.reserves, document.reserves);
 		await replaceCollection(tx.networth, document.networth);
+		await replaceKeyed(tx.networthSnapshots, document.networthSnapshots, (row) => row.month);
 		await replaceKeyed(tx.closes, document.closes, (row) => row.month);
 		await replaceKeyed(tx.rollovers, document.rollovers, (row) => row.category);
 		await replaceCollection(tx.debtPlans, document.debtPlans);
@@ -28,7 +29,7 @@ export async function importDocument(storage: Storage, document: DocumentV25): P
 	});
 }
 
-async function replaceAccounts(storage: Storage, document: DocumentV25): Promise<void> {
+async function replaceAccounts(storage: Storage, document: DocumentV26): Promise<void> {
 	const incoming = new Set(document.accounts.map((row) => row.id));
 	for (const row of await storage.ledger.listAccounts()) {
 		if (!incoming.has(row.id)) await storage.ledger.deleteAccount(row.id);
@@ -36,7 +37,7 @@ async function replaceAccounts(storage: Storage, document: DocumentV25): Promise
 	for (const row of document.accounts) await storage.ledger.saveAccount(row);
 }
 
-async function replaceTransactions(storage: Storage, document: DocumentV25): Promise<void> {
+async function replaceTransactions(storage: Storage, document: DocumentV26): Promise<void> {
 	const existing = await storage.ledger.listTransactions();
 	const incoming = new Set(document.transactions.map((row) => row.id));
 	for (const row of existing) {

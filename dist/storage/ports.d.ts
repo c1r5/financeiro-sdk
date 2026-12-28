@@ -6,7 +6,7 @@ import type { CategoryBudget } from '../budget/consumption';
 import type { Fund } from '../fund/fund';
 import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
-import type { CloseRecord, NetWorthAsset, ReserveTarget, StoredRollover } from '../document/schema';
+import type { CloseRecord, NetWorthAsset, NetWorthSnapshot, ReserveTarget, StoredRollover } from '../document/schema';
 import type { LedgerRepository } from '../ledger/ports/ledger-repository';
 /**
  * Coleção de agregados com `id` próprio. A ordem de `list` é a dos dados:
@@ -70,6 +70,8 @@ export interface Storage {
     /** Metas de cobertura. Lista vazia significa nenhuma meta gravada. */
     reserves: ListStore<ReserveTarget>;
     networth: Collection<NetWorthAsset>;
+    /** Chave: `month`; grava fotografias com composição imutável. */
+    networthSnapshots: KeyedCollection<NetWorthSnapshot>;
     /** Chave: `month`. */
     closes: KeyedCollection<CloseRecord>;
     /** Chave: `category`. */

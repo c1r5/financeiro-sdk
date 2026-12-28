@@ -7,7 +7,7 @@ import type { SqliteDriver } from './driver';
  * ou reescreve dados. Tabela nova em `CREATE TABLE IF NOT EXISTS` também entra
  * numa versão, para o banco antigo saber que precisa da tabela.
  */
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 
 /** Falha de armazenamento. Não é erro de domínio: o dado não chegou ao banco. */
 export class StorageError extends Error {
@@ -143,7 +143,21 @@ CREATE TABLE IF NOT EXISTS networth_assets (
 	name TEXT NOT NULL,
 	kind TEXT NOT NULL,
 	value INTEGER NOT NULL,
-	active INTEGER NOT NULL
+	active INTEGER NOT NULL,
+	acquired_on TEXT,
+	note TEXT
+);
+
+CREATE TABLE IF NOT EXISTS networth_snapshots (
+	month TEXT PRIMARY KEY,
+	as_of TEXT NOT NULL,
+	ledger_assets INTEGER NOT NULL,
+	manual_assets INTEGER NOT NULL,
+	card_liabilities INTEGER NOT NULL,
+	debt_liabilities INTEGER NOT NULL,
+	net INTEGER NOT NULL,
+	breakdown TEXT NOT NULL,
+	created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS closes (
@@ -228,7 +242,9 @@ const ADDED_COLUMNS: ReadonlyArray<{ table: string; column: string; ddl: string 
 	{ table: 'reserves', column: 'target_date', ddl: 'TEXT' },
 	{ table: 'reserves', column: 'monthly_contribution', ddl: 'INTEGER NOT NULL DEFAULT 0' },
 	{ table: 'reserves', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" },
-	{ table: 'funds', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" }
+	{ table: 'funds', column: 'updated_at', ddl: "TEXT NOT NULL DEFAULT ''" },
+	{ table: 'networth_assets', column: 'acquired_on', ddl: 'TEXT' },
+	{ table: 'networth_assets', column: 'note', ddl: 'TEXT' }
 ];
 
 /**
@@ -332,6 +348,25 @@ function steps(db: SqliteDriver, clientMigrations: readonly SchemaMigration[]): 
 					db.run("UPDATE reserves SET monthly_contribution = 0 WHERE monthly_contribution IS NULL");
 					db.run("UPDATE reserves SET updated_at = '' WHERE updated_at IS NULL");
 				}
+			}
+		},
+		{
+			version: 8,
+			apply: () => {
+				db.exec(`
+					CREATE TABLE IF NOT EXISTS networth_snapshots (
+						month TEXT PRIMARY KEY,
+						as_of TEXT NOT NULL,
+						ledger_assets INTEGER NOT NULL,
+						manual_assets INTEGER NOT NULL,
+						card_liabilities INTEGER NOT NULL,
+						debt_liabilities INTEGER NOT NULL,
+						net INTEGER NOT NULL,
+						breakdown TEXT NOT NULL,
+						created_at TEXT NOT NULL
+					)
+				`);
+				addMissingColumns(db);
 			}
 		}
 	];

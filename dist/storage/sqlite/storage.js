@@ -1,4 +1,4 @@
-import { sqliteBudgets, sqliteCards, sqliteCategories, sqliteCloses, sqliteDebtPlans, sqliteForecasts, sqliteFunds, sqliteNetWorth, sqliteRecurrings, sqliteReserves, sqliteRollovers } from './aggregates';
+import { sqliteBudgets, sqliteCards, sqliteCategories, sqliteCloses, sqliteDebtPlans, sqliteForecasts, sqliteFunds, sqliteNetWorth, sqliteNetWorthSnapshots, sqliteRecurrings, sqliteReserves, sqliteRollovers } from './aggregates';
 import { sqliteIdempotency, sqliteLedger, sqliteSettings } from './core';
 /**
  * Monta a porta `Storage` sobre o driver já migrado. A transação da porta é
@@ -17,6 +17,7 @@ export function createStorage(db) {
         funds: sqliteFunds(db),
         reserves: sqliteReserves(db),
         networth: sqliteNetWorth(db),
+        networthSnapshots: sqliteNetWorthSnapshots(db),
         closes: sqliteCloses(db),
         rollovers: sqliteRollovers(db),
         debtPlans: sqliteDebtPlans(db),

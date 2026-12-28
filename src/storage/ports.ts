@@ -11,6 +11,7 @@ import type { Category } from '../categories/catalog';
 import type {
 	CloseRecord,
 	NetWorthAsset,
+	NetWorthSnapshot,
 	ReserveTarget,
 	StoredRollover
 } from '../document/schema';
@@ -84,6 +85,8 @@ export interface Storage {
 	/** Metas de cobertura. Lista vazia significa nenhuma meta gravada. */
 	reserves: ListStore<ReserveTarget>;
 	networth: Collection<NetWorthAsset>;
+	/** Chave: `month`; grava fotografias com composição imutável. */
+	networthSnapshots: KeyedCollection<NetWorthSnapshot>;
 	/** Chave: `month`. */
 	closes: KeyedCollection<CloseRecord>;
 	/** Chave: `category`. */

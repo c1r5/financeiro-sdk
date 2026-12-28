@@ -1,15 +1,15 @@
 import type { Storage } from '../storage/ports';
-import { emptyDocument, type DocumentV25 } from './schema';
+import { emptyDocument, type DocumentV26 } from './schema';
 
 /**
- * Fotografia portátil do banco no formato v25. As tabelas ficam com o estado
+ * Fotografia portátil do banco no formato v26. As tabelas ficam com o estado
  * vivo; o documento é o que sai do processo, em arquivo ou `localStorage`, e
  * volta por `importDocument`.
  *
  * A leitura segue a ordem do esquema, para o texto sair igual ao que
  * `serializeDocument` produz.
  */
-export async function exportDocument(storage: Storage): Promise<DocumentV25> {
+export async function exportDocument(storage: Storage): Promise<DocumentV26> {
 	const base = emptyDocument();
 	const [
 		settings,
@@ -22,6 +22,7 @@ export async function exportDocument(storage: Storage): Promise<DocumentV25> {
 		funds,
 		reserves,
 		networth,
+		networthSnapshots,
 		closes,
 		rollovers,
 		debtPlans,
@@ -37,6 +38,7 @@ export async function exportDocument(storage: Storage): Promise<DocumentV25> {
 		storage.funds.list(),
 		storage.reserves.read(),
 		storage.networth.list(),
+		storage.networthSnapshots.list(),
 		storage.closes.list(),
 		storage.rollovers.list(),
 		storage.debtPlans.list(),
@@ -55,6 +57,7 @@ export async function exportDocument(storage: Storage): Promise<DocumentV25> {
 		funds,
 		reserves,
 		networth,
+		networthSnapshots,
 		closes,
 		rollovers,
 		debtPlans,

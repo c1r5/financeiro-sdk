@@ -1,6 +1,6 @@
 import { emptyDocument } from './schema';
 /**
- * Fotografia portátil do banco no formato v25. As tabelas ficam com o estado
+ * Fotografia portátil do banco no formato v26. As tabelas ficam com o estado
  * vivo; o documento é o que sai do processo, em arquivo ou `localStorage`, e
  * volta por `importDocument`.
  *
@@ -9,7 +9,7 @@ import { emptyDocument } from './schema';
  */
 export async function exportDocument(storage) {
     const base = emptyDocument();
-    const [settings, accounts, transactions, cards, recurrings, forecasts, budgets, funds, reserves, networth, closes, rollovers, debtPlans, categories] = await Promise.all([
+    const [settings, accounts, transactions, cards, recurrings, forecasts, budgets, funds, reserves, networth, networthSnapshots, closes, rollovers, debtPlans, categories] = await Promise.all([
         storage.settings.read(),
         storage.ledger.listAccounts(),
         storage.ledger.listTransactions(),
@@ -20,6 +20,7 @@ export async function exportDocument(storage) {
         storage.funds.list(),
         storage.reserves.read(),
         storage.networth.list(),
+        storage.networthSnapshots.list(),
         storage.closes.list(),
         storage.rollovers.list(),
         storage.debtPlans.list(),
@@ -37,6 +38,7 @@ export async function exportDocument(storage) {
         funds,
         reserves,
         networth,
+        networthSnapshots,
         closes,
         rollovers,
         debtPlans,

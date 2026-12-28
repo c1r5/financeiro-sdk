@@ -18,7 +18,7 @@ import type { CategoryBudget } from '../budget/consumption';
 import type { Fund } from '../fund/fund';
 import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
-import type { CloseRecord, NetWorthAsset, ReserveTarget, StoredRollover } from '../document/schema';
+import type { CloseRecord, NetWorthAsset, NetWorthSnapshot, ReserveTarget, StoredRollover } from '../document/schema';
 
 /** Storage em memória: um agregado por campo, sem I/O e sem relógio. */
 function memoryStorage(): Storage {
@@ -87,6 +87,7 @@ function memoryStorage(): Storage {
 		funds: collection<Fund>([]),
 		reserves: list<ReserveTarget>([]),
 		networth: collection<NetWorthAsset>([]),
+		networthSnapshots: keyed<NetWorthSnapshot>([], (row) => row.month),
 		closes: keyed<CloseRecord>([], (row) => row.month),
 		rollovers: keyed<StoredRollover>([], (row) => row.category),
 		debtPlans: collection<PlannedDebt>([]),
