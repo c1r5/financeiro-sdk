@@ -1,4 +1,4 @@
-export const DOCUMENT_VERSION = 26;
+export const DOCUMENT_VERSION = 27;
 export const DOCUMENT_KEYS = [
     'version',
     'settings',
@@ -262,7 +262,19 @@ const closeCategoryFields = [
     { name: 'category', schema: categoryValue },
     { name: 'planned', schema: { kind: 'number', required: true, domain: 'planejado em centavos' } },
     { name: 'actual', schema: { kind: 'number', required: true, domain: 'realizado em centavos' } },
-    { name: 'variance', schema: { kind: 'number', required: true, domain: 'planejado menos realizado' } }
+    { name: 'variance', schema: { kind: 'number', required: true, domain: 'planejado menos realizado' } },
+    { name: 'varianceBps', schema: { kind: 'number', required: true, domain: 'pontos-base, ou nulo quando planned é zero' } },
+    { name: 'status', schema: enumNode(['on', 'under', 'over'], 'variação contra o planejado') },
+    { name: 'plannedSource', schema: enumNode(['budget', 'recurring', 'forecast', 'mixed', 'none'], 'origem do planejado') }
+];
+const closeSubtotalFields = [
+    { name: 'planned', schema: { kind: 'number', required: true, domain: 'planejado em centavos' } },
+    { name: 'actual', schema: { kind: 'number', required: true, domain: 'realizado em centavos' } }
+];
+const closeSubtotalsFields = [
+    { name: 'cash', schema: objectNode('subtotal de caixa', closeSubtotalFields) },
+    { name: 'card', schema: objectNode('subtotal de cartão', closeSubtotalFields) },
+    { name: 'total', schema: objectNode('subtotal total', closeSubtotalFields) }
 ];
 const closeCycleFields = [
     { name: 'start', schema: civilDate },
@@ -271,10 +283,27 @@ const closeCycleFields = [
 const closeWarningFields = [
     { name: 'code', schema: { kind: 'string', required: true, domain: 'código do aviso, por exemplo month_open' } }
 ];
+const closeTransactionFields = [
+    { name: 'id', schema: id },
+    { name: 'date', schema: civilDate },
+    { name: 'amount', schema: { kind: 'number', required: true, domain: 'valor em centavos' } },
+    { name: 'description', schema: { kind: 'string', required: true, domain: 'descrição do lançamento' } },
+    { name: 'source', schema: enumNode(['transaction', 'recurring', 'forecast'], 'origem do item') },
+    { name: 'category', schema: categoryValue }
+];
+const closeCommitmentFields = [
+    { name: 'id', schema: id },
+    { name: 'date', schema: civilDate },
+    { name: 'amount', schema: { kind: 'number', required: true, domain: 'valor em centavos' } },
+    { name: 'name', schema: { kind: 'string', required: true, domain: 'nome do item em aberto' } },
+    { name: 'source', schema: enumNode(['transaction', 'recurring', 'forecast'], 'origem do item') },
+    { name: 'category', schema: categoryValue }
+];
 const closeFields = [
     { name: 'month', schema: monthRef },
     { name: 'cycle', schema: objectNode('intervalo civil do ciclo', closeCycleFields) },
     { name: 'basis', schema: { kind: 'string', required: true, domain: 'cash, card ou all' } },
+    { name: 'status', schema: enumNode(['provisional', 'closed'], 'estado do fechamento') },
     { name: 'planned', schema: { kind: 'number', required: true, domain: 'planejado em centavos' } },
     { name: 'actual', schema: { kind: 'number', required: true, domain: 'realizado em centavos' } },
     { name: 'variance', schema: { kind: 'number', required: true, domain: 'planejado menos realizado' } },
@@ -283,9 +312,13 @@ const closeFields = [
         name: 'categories',
         schema: arrayNode('variação por categoria', objectNode('linha do fechamento', closeCategoryFields))
     },
+    { name: 'subtotals', schema: objectNode('subtotais de caixa, cartão e total', closeSubtotalsFields) },
+    { name: 'note', schema: optional({ kind: 'string', required: false, domain: 'nota livre ou nula' }) },
     { name: 'openCommitments', schema: { kind: 'number', required: true, domain: 'comprometido ainda aberto em centavos' } },
     { name: 'warnings', schema: arrayNode('avisos do fechamento', objectNode('aviso', closeWarningFields)) },
-    { name: 'closedAt', schema: optional(isoInstant) }
+    { name: 'closedAt', schema: optional(isoInstant) },
+    { name: 'transactions', schema: optional(arrayNode('itens realizados', objectNode('lançamento do fechamento', closeTransactionFields), false)) },
+    { name: 'commitments', schema: optional(arrayNode('itens em aberto', objectNode('compromisso do fechamento', closeCommitmentFields), false)) }
 ];
 const rolloverMonthFields = [
     { name: 'month', schema: monthRef },
@@ -330,7 +363,7 @@ const categoryFields = [
     { name: 'group', schema: optional(enumNode(['debt'], 'grupo opcional', false)) },
     { name: 'builtin', schema: { kind: 'boolean', required: true, domain: 'categoria embutida do catálogo' } }
 ];
-export const DOCUMENT_SCHEMA = objectNode('documento v26', [
+export const DOCUMENT_SCHEMA = objectNode('documento v27', [
     {
         name: 'version',
         schema: { kind: 'const', required: true, domain: 'versão do formato', constValue: DOCUMENT_VERSION }
@@ -378,7 +411,7 @@ export function emptyDocument() {
 }
 export function renderDocumentMarkdown() {
     const lines = [
-        '# Documento v26',
+        '# Documento v27',
         '',
         'O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.',
         '',
@@ -386,7 +419,7 @@ export function renderDocumentMarkdown() {
         '',
         'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `networthSnapshots`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networthSnapshots` guarda as fotografias e a composição imutável por mês. A variação usa a função `netWorthChange` com fotografias escolhidas pelo cliente.',
         '',
-        'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos. A v24 acrescenta atividade, vencimento informativo e recorrência opcional a `debtPlans`. A v25 acrescenta prazo, aporte mensal e carimbo às metas de `reserves`. A v26 acrescenta metadados opcionais aos ativos e as fotografias mensais de patrimônio.',
+        'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos. A v24 acrescenta atividade, vencimento informativo e recorrência opcional a `debtPlans`. A v25 acrescenta prazo, aporte mensal e carimbo às metas de `reserves`. A v26 acrescenta metadados opcionais aos ativos e as fotografias mensais de patrimônio. A v27 amplia os fechamentos mensais com status, subtotais, nota, itens e campos por categoria.',
         ''
     ];
     writeFields(lines, DOCUMENT_SCHEMA.fields ?? [], 2);

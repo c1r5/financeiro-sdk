@@ -86,10 +86,10 @@ export type { OvertakeRule, OvertakeRuleInput, OvertakeStatus } from './week/ove
 export { weekBounds } from './week/bounds';
 export type { WeekBounds, WeekMode } from './week/bounds';
 export { closeMonth } from './close/close';
-export type { CloseBasis, CloseCategory, CloseCycleKind, CloseMonth, CloseMonthInput, CloseWarning } from './close/close';
+export type { CloseBasis, CloseCategory, CloseCategoryStatus, CloseCommitmentItem, CloseCycleKind, CloseMonth, CloseMonthInput, ClosePlannedSource, CloseStatus, CloseSubtotal, CloseSubtotals, CloseTransactionItem, CloseWarning } from './close/close';
 export type { DocumentStore } from './document/store';
 export { DOCUMENT_VERSION, DOCUMENT_KEYS, DOCUMENT_SCHEMA, emptyDocument, renderDocumentMarkdown, validateDocument } from './document/schema';
-export type { DocumentKey, DocumentV23, DocumentV24, DocumentV25, DocumentV26, NetWorthSnapshot, NetWorthBreakdownLine, CloseRecord, ReserveTarget, StoredRollover, SchemaKind, SchemaNode, SchemaField } from './document/schema';
+export type { DocumentKey, DocumentV23, DocumentV24, DocumentV25, DocumentV26, DocumentV27, NetWorthSnapshot, NetWorthBreakdownLine, CloseRecord, CloseRecordV26, CloseCategoryRecord, CloseSubtotalsRecord, CloseTransactionRecord, CloseCommitmentRecord, ReserveTarget, StoredRollover, SchemaKind, SchemaNode, SchemaField } from './document/schema';
 export { migrateDocument } from './document/migrate';
 export { readDocument } from './document/read';
 export { writeDocument, serializeDocument } from './document/write';

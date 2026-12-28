@@ -217,9 +217,16 @@ export { closeMonth } from './close/close';
 export type {
 	CloseBasis,
 	CloseCategory,
+	CloseCategoryStatus,
+	CloseCommitmentItem,
 	CloseCycleKind,
 	CloseMonth,
 	CloseMonthInput,
+	ClosePlannedSource,
+	CloseStatus,
+	CloseSubtotal,
+	CloseSubtotals,
+	CloseTransactionItem,
 	CloseWarning
 } from './close/close';
 export type { DocumentStore } from './document/store';
@@ -237,9 +244,15 @@ export type {
 	DocumentV24,
 	DocumentV25,
 	DocumentV26,
+	DocumentV27,
 	NetWorthSnapshot,
 	NetWorthBreakdownLine,
 	CloseRecord,
+	CloseRecordV26,
+	CloseCategoryRecord,
+	CloseSubtotalsRecord,
+	CloseTransactionRecord,
+	CloseCommitmentRecord,
 	ReserveTarget,
 	StoredRollover,
 	SchemaKind,

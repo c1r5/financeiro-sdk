@@ -5,7 +5,7 @@ import {
 	emptyDocument,
 	type DocumentV24,
 	type DocumentV25,
-	type DocumentV26,
+	type DocumentV27,
 	type CloseRecord,
 	type NetWorthAsset,
 	type NetWorthSnapshot,
@@ -51,7 +51,7 @@ const CATEGORY_FROM_LEGACY: Record<string, string> = {
 };
 
 /**
- * Sobe o documento até a v25. Os passos 1 a 18 copiam a escada de
+ * Sobe o documento até a v27. Os passos 1 a 18 copiam a escada de
  * `controle-financeiro/frontend/src/lib/services/storage.service.ts` (linhas 41-417).
  * A v19 troca as chaves e os enumeradores para o inglês do SDK. A v20
  * acrescenta `settings.installments`, `forecasts[].accountId` e
@@ -60,11 +60,13 @@ const CATEGORY_FROM_LEGACY: Record<string, string> = {
  * acrescenta estado, conta padrão e metadados aos fundos. A v24 acrescenta
  * estado, vencimento e recorrência vinculada às dívidas planejadas. A v25 acrescenta
  * prazo, aporte mensal e carimbo às metas de reserva. A v26 acrescenta
- * metadados opcionais aos ativos e fotografias mensais do patrimônio.
+ * metadados opcionais aos ativos e fotografias mensais do patrimônio. A v27
+ * amplia o fechamento mensal com status, subtotais, nota, itens e campos por
+ * categoria.
  *
  * IDs novos (v1 e v17) saem do `IdGenerator` no lugar de `gerarId()`.
  */
-export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV26 {
+export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV27 {
 	let dados = isLoose(raw) ? { ...raw } : {};
 	let versao = versionOf(dados);
 
@@ -142,39 +144,40 @@ export function migrateDocument(raw: unknown, ids: IdGenerator): DocumentV26 {
 		const v21 = migrarV20ParaV21(v20);
 		const v22 = migrarV21ParaV22(v21);
 		const v23 = migrarV22ParaV23(v22);
-		return migrarV25ParaV26(migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose) as unknown as Loose);
+		return upToV27(migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose) as unknown as Loose);
 	}
 	if (versao === 19) {
 		const v20 = migrarV19ParaV20(dados);
 		const v21 = migrarV20ParaV21(v20);
 		const v22 = migrarV21ParaV22(v21);
 		const v23 = migrarV22ParaV23(v22);
-		return migrarV25ParaV26(migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose) as unknown as Loose);
+		return upToV27(migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose) as unknown as Loose);
 	}
 	if (versao === 20) {
 		const v21 = migrarV20ParaV21(dados);
 		const v22 = migrarV21ParaV22(v21);
 		const v23 = migrarV22ParaV23(v22);
-		return migrarV25ParaV26(migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose) as unknown as Loose);
+		return upToV27(migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose) as unknown as Loose);
 	}
 	if (versao === 21) {
 		const v22 = migrarV21ParaV22(dados);
 		const v23 = migrarV22ParaV23(v22);
-		return migrarV25ParaV26(migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose) as unknown as Loose);
+		return upToV27(migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose) as unknown as Loose);
 	}
 	if (versao === 22) {
 		const v23 = migrarV22ParaV23(dados);
-		return migrarV25ParaV26(migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose) as unknown as Loose);
+		return upToV27(migrarV24ParaV25(migrarV23ParaV24(v23 as unknown as Loose) as unknown as Loose) as unknown as Loose);
 	}
-	if (versao === 23) return migrarV25ParaV26(migrarV24ParaV25(migrarV23ParaV24(dados as Loose) as unknown as Loose) as unknown as Loose);
-	if (versao === 24) return migrarV25ParaV26(migrarV24ParaV25(dados) as unknown as Loose);
-	if (versao === 25) return migrarV25ParaV26(dados);
+	if (versao === 23) return upToV27(migrarV24ParaV25(migrarV23ParaV24(dados as Loose) as unknown as Loose) as unknown as Loose);
+	if (versao === 24) return upToV27(migrarV24ParaV25(dados) as unknown as Loose);
+	if (versao === 25) return upToV27(dados);
+	if (versao === 26) return migrarV26ParaV27(dados);
 	if (versao === DOCUMENT_VERSION) {
 		return asDocument(dados);
 	}
 	const v23 = migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
 	const v24 = migrarV23ParaV24(v23);
-	return migrarV25ParaV26(migrarV24ParaV25(v24 as unknown as Loose) as unknown as Loose);
+	return upToV27(migrarV24ParaV25(v24 as unknown as Loose) as unknown as Loose);
 }
 
 function versionOf(dados: Loose): number {
@@ -607,15 +610,29 @@ function migrarV24ParaV25(dados: Loose): DocumentV25 {
 	} as DocumentV25;
 }
 
-function migrarV25ParaV26(dados: Loose): DocumentV26 {
+function migrarV25ParaV26(dados: Loose): Loose {
+	return {
+		...emptyDocument(),
+		...dados,
+		version: 26,
+		settings: mapSettings(dados.settings),
+		networth: asLooseArray(dados.networth).map(mapNetworth),
+		networthSnapshots: asLooseArray(dados.networthSnapshots).map(mapNetWorthSnapshot)
+	};
+}
+
+function migrarV26ParaV27(dados: Loose): DocumentV27 {
 	return {
 		...emptyDocument(),
 		...dados,
 		version: DOCUMENT_VERSION,
 		settings: mapSettings(dados.settings),
-		networth: asLooseArray(dados.networth).map(mapNetworth),
-		networthSnapshots: asLooseArray(dados.networthSnapshots).map(mapNetWorthSnapshot)
-	} as DocumentV26;
+		closes: asLooseArray(dados.closes).map(mapClose)
+	} as DocumentV27;
+}
+
+function upToV27(dados: Loose): DocumentV27 {
+	return migrarV26ParaV27(migrarV25ParaV26(dados));
 }
 
 function mapReserveTarget(raw: Loose): ReserveTarget {
@@ -628,25 +645,26 @@ function mapReserveTarget(raw: Loose): ReserveTarget {
 	return target;
 }
 
-function asDocument(dados: Loose): DocumentV26 {
+function asDocument(dados: Loose): DocumentV27 {
 	if (typeof dados.version === 'number' && dados.settings) {
 		if (dados.version < DOCUMENT_VERSION) {
+			if (dados.version === 26) return migrarV26ParaV27(dados);
 			const v25 = dados.version < 25
 				? migrarV24ParaV25(
 					(dados.version < 24 ? migrarV23ParaV24(dados) : dados) as unknown as Loose
 				)
 				: dados;
-			return migrarV25ParaV26(v25 as unknown as Loose);
+			return upToV27(v25 as unknown as Loose);
 		}
 		return {
 			...emptyDocument(),
 			...dados,
 			version: DOCUMENT_VERSION
-		} as DocumentV26;
+		} as DocumentV27;
 	}
 	const v23 = migrarV22ParaV23(migrarV21ParaV22(migrarV20ParaV21(migrarV19ParaV20(migrarV18ParaV19(dados)))));
 	const v24 = migrarV23ParaV24(v23);
-	return migrarV25ParaV26(migrarV24ParaV25(v24 as unknown as Loose) as unknown as Loose);
+	return upToV27(migrarV24ParaV25(v24 as unknown as Loose) as unknown as Loose);
 }
 
 function mapSettings(raw: unknown): Settings {
@@ -886,28 +904,113 @@ function mapNetWorthSnapshot(raw: Loose): NetWorthSnapshot {
 
 function mapClose(raw: Loose): CloseRecord {
 	const cycle = isLoose(raw.cycle) ? raw.cycle : {};
+	const basis = stringOf(raw.basis, 'cash');
+	const planned = numberOf(raw.planned);
+	const actual = numberOf(raw.actual);
+	const categories = asLooseArray(raw.categories).map((row) => {
+		const categoryPlanned = numberOf(row.planned);
+		const categoryActual = numberOf(row.actual);
+		const variance = numberOf(row.variance, categoryPlanned - categoryActual);
+		const plannedSource: CloseRecord['categories'][number]['plannedSource'] =
+			row.plannedSource === 'budget' || row.plannedSource === 'recurring' ||
+			row.plannedSource === 'forecast' || row.plannedSource === 'mixed' || row.plannedSource === 'none'
+				? row.plannedSource
+				: categoryPlanned > 0 ? 'budget' : 'none';
+		return {
+			category: mapCategory(row.category),
+			planned: categoryPlanned,
+			actual: categoryActual,
+			variance,
+			varianceBps: row.varianceBps === null
+				? null
+				: numberOf(row.varianceBps, categoryPlanned !== 0 ? Math.round((variance * 10000) / categoryPlanned) : 0),
+			status: row.status === 'on' || row.status === 'under' || row.status === 'over'
+				? row.status
+				: legacyCategoryStatus(categoryPlanned, categoryActual, variance),
+			plannedSource
+		};
+	});
+	const subtotals = isLoose(raw.subtotals)
+		? mapCloseSubtotals(raw.subtotals)
+		: legacySubtotals(basis, planned, actual);
 	const record: CloseRecord = {
 		month: stringOf(raw.month),
 		cycle: {
 			start: stringOf(cycle.start),
 			end: stringOf(cycle.end)
 		},
-		basis: stringOf(raw.basis, 'cash'),
-		planned: numberOf(raw.planned),
-		actual: numberOf(raw.actual),
+		basis,
+		status: raw.status === 'provisional' ? 'provisional' : 'closed',
+		planned,
+		actual,
 		variance: numberOf(raw.variance),
 		varianceBps: raw.varianceBps === null ? null : numberOf(raw.varianceBps),
-		categories: asLooseArray(raw.categories).map((row) => ({
-			category: mapCategory(row.category),
-			planned: numberOf(row.planned),
-			actual: numberOf(row.actual),
-			variance: numberOf(row.variance)
-		})),
+		categories,
+		subtotals,
+		note: typeof raw.note === 'string' ? raw.note : null,
 		openCommitments: numberOf(raw.openCommitments),
 		warnings: asLooseArray(raw.warnings).map((row) => ({ code: stringOf(row.code) }))
 	};
 	if (typeof raw.closedAt === 'string') record.closedAt = raw.closedAt;
+	if (Array.isArray(raw.transactions)) {
+		record.transactions = asLooseArray(raw.transactions).map((row) => ({
+			id: stringOf(row.id),
+			date: stringOf(row.date),
+			amount: numberOf(row.amount),
+			description: stringOf(row.description),
+			source: row.source === 'recurring' || row.source === 'forecast' ? row.source : 'transaction',
+			category: mapCategory(row.category)
+		}));
+	}
+	if (Array.isArray(raw.commitments)) {
+		record.commitments = asLooseArray(raw.commitments).map((row) => ({
+			id: stringOf(row.id),
+			date: stringOf(row.date),
+			amount: numberOf(row.amount),
+			name: stringOf(row.name),
+			source: row.source === 'recurring' || row.source === 'forecast' ? row.source : 'transaction',
+			category: mapCategory(row.category)
+		}));
+	}
 	return record;
+}
+
+function mapCloseSubtotals(raw: Loose): CloseRecord['subtotals'] {
+	const subtotal = (value: unknown): { planned: number; actual: number } => {
+		const row = isLoose(value) ? value : {};
+		return { planned: numberOf(row.planned), actual: numberOf(row.actual) };
+	};
+	return {
+		cash: subtotal(raw.cash),
+		card: subtotal(raw.card),
+		total: subtotal(raw.total)
+	};
+}
+
+function legacySubtotals(
+	basis: string,
+	planned: number,
+	actual: number
+): CloseRecord['subtotals'] {
+	if (basis === 'card') {
+		return {
+			cash: { planned: 0, actual: 0 },
+			card: { planned, actual },
+			total: { planned, actual }
+		};
+	}
+	return {
+		cash: { planned, actual },
+		card: { planned: 0, actual: 0 },
+		total: { planned, actual }
+	};
+}
+
+function legacyCategoryStatus(planned: number, actual: number, variance: number): 'on' | 'under' | 'over' {
+	if (planned === 0) return actual === 0 ? 'on' : 'over';
+	const threshold = Math.max(100, Math.round((planned * 5) / 100));
+	if (Math.abs(variance) <= threshold) return 'on';
+	return variance > 0 ? 'under' : 'over';
 }
 
 function mapRollover(raw: Loose): StoredRollover {

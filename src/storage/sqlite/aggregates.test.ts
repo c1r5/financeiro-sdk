@@ -129,14 +129,51 @@ const close: CloseRecord = {
 	month: '2026-11',
 	cycle: { start: '2026-11-05', end: '2026-12-04' },
 	basis: 'cash',
+	status: 'closed',
 	planned: 300000,
 	actual: 320000,
 	variance: -20000,
 	varianceBps: -666,
-	categories: [{ category: 'groceries', planned: 90000, actual: 95000, variance: -5000 }],
+	categories: [
+		{
+			category: 'groceries',
+			planned: 90000,
+			actual: 95000,
+			variance: -5000,
+			varianceBps: -556,
+			status: 'over',
+			plannedSource: 'budget'
+		}
+	],
+	subtotals: {
+		cash: { planned: 300000, actual: 320000 },
+		card: { planned: 0, actual: 0 },
+		total: { planned: 300000, actual: 320000 }
+	},
+	note: 'fechado',
 	openCommitments: 15000,
 	warnings: [{ code: 'month_open' }],
-	closedAt: '2026-12-01T10:00:00.000Z'
+	closedAt: '2026-12-01T10:00:00.000Z',
+	transactions: [
+		{
+			id: 'txn_1',
+			date: '2026-11-05',
+			amount: 90000,
+			description: 'Mercado',
+			source: 'transaction',
+			category: 'groceries'
+		}
+	],
+	commitments: [
+		{
+			id: 'rec_1',
+			date: '2026-11-05',
+			amount: 15000,
+			name: 'Aluguel',
+			source: 'recurring',
+			category: 'housing'
+		}
+	]
 };
 
 const rollover: StoredRollover = {

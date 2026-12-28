@@ -10,7 +10,7 @@ import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
 
-export const DOCUMENT_VERSION = 26;
+export const DOCUMENT_VERSION = 27;
 
 export const DOCUMENT_KEYS = [
 	'version',
@@ -67,8 +67,46 @@ export interface CloseWarning {
 	code: string;
 }
 
-/** Fechamento mensal gravado. `closedAt` é carimbo do cliente. */
-export interface CloseRecord {
+export interface CloseSubtotalRecord {
+	planned: number;
+	actual: number;
+}
+
+export interface CloseSubtotalsRecord {
+	cash: CloseSubtotalRecord;
+	card: CloseSubtotalRecord;
+	total: CloseSubtotalRecord;
+}
+
+export interface CloseCategoryRecord {
+	category: string;
+	planned: number;
+	actual: number;
+	variance: number;
+	varianceBps: number | null;
+	status: 'on' | 'under' | 'over';
+	plannedSource: 'budget' | 'recurring' | 'forecast' | 'mixed' | 'none';
+}
+
+export interface CloseTransactionRecord {
+	id: string;
+	date: string;
+	amount: number;
+	description: string;
+	source: 'transaction' | 'recurring' | 'forecast';
+	category: string;
+}
+
+export interface CloseCommitmentRecord {
+	id: string;
+	date: string;
+	amount: number;
+	name: string;
+	source: 'transaction' | 'recurring' | 'forecast';
+	category: string;
+}
+
+export interface CloseRecordV26 {
 	month: string;
 	cycle: { start: string; end: string };
 	basis: string;
@@ -80,6 +118,16 @@ export interface CloseRecord {
 	openCommitments: number;
 	warnings: CloseWarning[];
 	closedAt?: string;
+}
+
+/** Fechamento mensal gravado. `closedAt` é carimbo do cliente. */
+export interface CloseRecord extends Omit<CloseRecordV26, 'categories'> {
+	status: 'provisional' | 'closed';
+	categories: CloseCategoryRecord[];
+	subtotals: CloseSubtotalsRecord;
+	note: string | null;
+	transactions?: CloseTransactionRecord[];
+	commitments?: CloseCommitmentRecord[];
 }
 
 /** Meta de cobertura da reserva, em meses de despesa essencial. */
@@ -116,7 +164,12 @@ export interface DocumentV25 extends Omit<DocumentV26, 'version' | 'networthSnap
 	version: 25;
 }
 
-export interface DocumentV26 {
+export interface DocumentV26 extends Omit<DocumentV27, 'version' | 'closes'> {
+	version: 26;
+	closes: CloseRecordV26[];
+}
+
+export interface DocumentV27 {
 	version: typeof DOCUMENT_VERSION;
 	settings: Settings;
 	accounts: Account[];
@@ -424,7 +477,21 @@ const closeCategoryFields: readonly SchemaField[] = [
 	{ name: 'category', schema: categoryValue },
 	{ name: 'planned', schema: { kind: 'number', required: true, domain: 'planejado em centavos' } },
 	{ name: 'actual', schema: { kind: 'number', required: true, domain: 'realizado em centavos' } },
-	{ name: 'variance', schema: { kind: 'number', required: true, domain: 'planejado menos realizado' } }
+	{ name: 'variance', schema: { kind: 'number', required: true, domain: 'planejado menos realizado' } },
+	{ name: 'varianceBps', schema: { kind: 'number', required: true, domain: 'pontos-base, ou nulo quando planned é zero' } },
+	{ name: 'status', schema: enumNode(['on', 'under', 'over'], 'variação contra o planejado') },
+	{ name: 'plannedSource', schema: enumNode(['budget', 'recurring', 'forecast', 'mixed', 'none'], 'origem do planejado') }
+];
+
+const closeSubtotalFields: readonly SchemaField[] = [
+	{ name: 'planned', schema: { kind: 'number', required: true, domain: 'planejado em centavos' } },
+	{ name: 'actual', schema: { kind: 'number', required: true, domain: 'realizado em centavos' } }
+];
+
+const closeSubtotalsFields: readonly SchemaField[] = [
+	{ name: 'cash', schema: objectNode('subtotal de caixa', closeSubtotalFields) },
+	{ name: 'card', schema: objectNode('subtotal de cartão', closeSubtotalFields) },
+	{ name: 'total', schema: objectNode('subtotal total', closeSubtotalFields) }
 ];
 
 const closeCycleFields: readonly SchemaField[] = [
@@ -436,10 +503,29 @@ const closeWarningFields: readonly SchemaField[] = [
 	{ name: 'code', schema: { kind: 'string', required: true, domain: 'código do aviso, por exemplo month_open' } }
 ];
 
+const closeTransactionFields: readonly SchemaField[] = [
+	{ name: 'id', schema: id },
+	{ name: 'date', schema: civilDate },
+	{ name: 'amount', schema: { kind: 'number', required: true, domain: 'valor em centavos' } },
+	{ name: 'description', schema: { kind: 'string', required: true, domain: 'descrição do lançamento' } },
+	{ name: 'source', schema: enumNode(['transaction', 'recurring', 'forecast'], 'origem do item') },
+	{ name: 'category', schema: categoryValue }
+];
+
+const closeCommitmentFields: readonly SchemaField[] = [
+	{ name: 'id', schema: id },
+	{ name: 'date', schema: civilDate },
+	{ name: 'amount', schema: { kind: 'number', required: true, domain: 'valor em centavos' } },
+	{ name: 'name', schema: { kind: 'string', required: true, domain: 'nome do item em aberto' } },
+	{ name: 'source', schema: enumNode(['transaction', 'recurring', 'forecast'], 'origem do item') },
+	{ name: 'category', schema: categoryValue }
+];
+
 const closeFields: readonly SchemaField[] = [
 	{ name: 'month', schema: monthRef },
 	{ name: 'cycle', schema: objectNode('intervalo civil do ciclo', closeCycleFields) },
 	{ name: 'basis', schema: { kind: 'string', required: true, domain: 'cash, card ou all' } },
+	{ name: 'status', schema: enumNode(['provisional', 'closed'], 'estado do fechamento') },
 	{ name: 'planned', schema: { kind: 'number', required: true, domain: 'planejado em centavos' } },
 	{ name: 'actual', schema: { kind: 'number', required: true, domain: 'realizado em centavos' } },
 	{ name: 'variance', schema: { kind: 'number', required: true, domain: 'planejado menos realizado' } },
@@ -448,9 +534,13 @@ const closeFields: readonly SchemaField[] = [
 		name: 'categories',
 		schema: arrayNode('variação por categoria', objectNode('linha do fechamento', closeCategoryFields))
 	},
+	{ name: 'subtotals', schema: objectNode('subtotais de caixa, cartão e total', closeSubtotalsFields) },
+	{ name: 'note', schema: optional({ kind: 'string', required: false, domain: 'nota livre ou nula' }) },
 	{ name: 'openCommitments', schema: { kind: 'number', required: true, domain: 'comprometido ainda aberto em centavos' } },
 	{ name: 'warnings', schema: arrayNode('avisos do fechamento', objectNode('aviso', closeWarningFields)) },
-	{ name: 'closedAt', schema: optional(isoInstant) }
+	{ name: 'closedAt', schema: optional(isoInstant) },
+	{ name: 'transactions', schema: optional(arrayNode('itens realizados', objectNode('lançamento do fechamento', closeTransactionFields), false)) },
+	{ name: 'commitments', schema: optional(arrayNode('itens em aberto', objectNode('compromisso do fechamento', closeCommitmentFields), false)) }
 ];
 
 const rolloverMonthFields: readonly SchemaField[] = [
@@ -501,7 +591,7 @@ const categoryFields: readonly SchemaField[] = [
 	{ name: 'builtin', schema: { kind: 'boolean', required: true, domain: 'categoria embutida do catálogo' } }
 ];
 
-export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v26', [
+export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v27', [
 	{
 		name: 'version',
 		schema: { kind: 'const', required: true, domain: 'versão do formato', constValue: DOCUMENT_VERSION }
@@ -523,7 +613,7 @@ export const DOCUMENT_SCHEMA: SchemaNode = objectNode('documento v26', [
 	{ name: 'categories', schema: arrayNode('catálogo em vigor', objectNode('categoria', categoryFields)) }
 ]);
 
-export function emptyDocument(): DocumentV26 {
+export function emptyDocument(): DocumentV27 {
 	return {
 		version: DOCUMENT_VERSION,
 		settings: {
@@ -551,7 +641,7 @@ export function emptyDocument(): DocumentV26 {
 
 export function renderDocumentMarkdown(): string {
 	const lines: string[] = [
-		'# Documento v26',
+		'# Documento v27',
 		'',
 		'O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.',
 		'',
@@ -559,7 +649,7 @@ export function renderDocumentMarkdown(): string {
 		'',
 		'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `networthSnapshots`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networthSnapshots` guarda as fotografias e a composição imutável por mês. A variação usa a função `netWorthChange` com fotografias escolhidas pelo cliente.',
 		'',
-		'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos. A v24 acrescenta atividade, vencimento informativo e recorrência opcional a `debtPlans`. A v25 acrescenta prazo, aporte mensal e carimbo às metas de `reserves`. A v26 acrescenta metadados opcionais aos ativos e as fotografias mensais de patrimônio.',
+		'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos. A v24 acrescenta atividade, vencimento informativo e recorrência opcional a `debtPlans`. A v25 acrescenta prazo, aporte mensal e carimbo às metas de `reserves`. A v26 acrescenta metadados opcionais aos ativos e as fotografias mensais de patrimônio. A v27 amplia os fechamentos mensais com status, subtotais, nota, itens e campos por categoria.',
 		''
 	];
 	writeFields(lines, DOCUMENT_SCHEMA.fields ?? [], 2);
@@ -601,7 +691,7 @@ function shape(node: SchemaNode): string {
 	return node.kind;
 }
 
-export function validateDocument(document: DocumentV26): boolean {
+export function validateDocument(document: DocumentV27): boolean {
 	if (document.version !== DOCUMENT_VERSION) return false;
 	for (const key of DOCUMENT_KEYS) {
 		if (!(key in document)) return false;
