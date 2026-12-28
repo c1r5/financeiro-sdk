@@ -89,7 +89,7 @@ export { closeMonth } from './close/close';
 export type { CloseBasis, CloseCategory, CloseCycleKind, CloseMonth, CloseMonthInput, CloseWarning } from './close/close';
 export type { DocumentStore } from './document/store';
 export { DOCUMENT_VERSION, DOCUMENT_KEYS, DOCUMENT_SCHEMA, emptyDocument, renderDocumentMarkdown, validateDocument } from './document/schema';
-export type { DocumentKey, DocumentV23, DocumentV24, DocumentV25, CloseRecord, ReserveTarget, StoredRollover, SchemaKind, SchemaNode, SchemaField } from './document/schema';
+export type { DocumentKey, DocumentV23, DocumentV24, DocumentV25, DocumentV26, NetWorthSnapshot, NetWorthBreakdownLine, CloseRecord, ReserveTarget, StoredRollover, SchemaKind, SchemaNode, SchemaField } from './document/schema';
 export { migrateDocument } from './document/migrate';
 export { readDocument } from './document/read';
 export { writeDocument, serializeDocument } from './document/write';

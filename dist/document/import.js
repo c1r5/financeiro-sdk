@@ -17,6 +17,7 @@ export async function importDocument(storage, document) {
         await replaceCollection(tx.funds, document.funds);
         await replaceList(tx.reserves, document.reserves);
         await replaceCollection(tx.networth, document.networth);
+        await replaceKeyed(tx.networthSnapshots, document.networthSnapshots, (row) => row.month);
         await replaceKeyed(tx.closes, document.closes, (row) => row.month);
         await replaceKeyed(tx.rollovers, document.rollovers, (row) => row.category);
         await replaceCollection(tx.debtPlans, document.debtPlans);

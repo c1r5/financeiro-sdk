@@ -9,8 +9,8 @@ import type { RolloverMode, RolloverMonth, RolloverSweep } from '../rollover/bal
 import type { PlannedDebt } from '../debt/plan';
 import type { Category } from '../categories/catalog';
 import type { Settings } from '../settings/settings';
-export declare const DOCUMENT_VERSION = 25;
-export declare const DOCUMENT_KEYS: readonly ["version", "settings", "accounts", "transactions", "cards", "recurrings", "forecasts", "budgets", "funds", "reserves", "networth", "closes", "rollovers", "debtPlans", "categories"];
+export declare const DOCUMENT_VERSION = 26;
+export declare const DOCUMENT_KEYS: readonly ["version", "settings", "accounts", "transactions", "cards", "recurrings", "forecasts", "budgets", "funds", "reserves", "networth", "networthSnapshots", "closes", "rollovers", "debtPlans", "categories"];
 export type DocumentKey = (typeof DOCUMENT_KEYS)[number];
 /** Ativo informado à mão. Sem depreciação; a fotografia fica no cliente. */
 export interface NetWorthAsset {
@@ -19,6 +19,33 @@ export interface NetWorthAsset {
     kind: 'cash' | 'investment' | 'property' | 'vehicle' | 'other';
     value: number;
     active: boolean;
+    acquiredOn?: string;
+    note?: string;
+}
+export interface NetWorthBreakdownLine {
+    id: string;
+    name: string;
+    amount: number;
+    side: 'asset' | 'liability';
+    source: 'account' | 'asset' | 'card' | 'debt';
+    kind?: NetWorthAsset['kind'];
+}
+export interface NetWorthSnapshot {
+    month: string;
+    asOf: string;
+    assets: {
+        ledger: number;
+        manual: number;
+        total: number;
+    };
+    liabilities: {
+        cards: number;
+        debts: number;
+        total: number;
+    };
+    net: number;
+    breakdown: NetWorthBreakdownLine[];
+    createdAt: string;
 }
 export interface CloseWarning {
     code: string;
@@ -71,7 +98,10 @@ export interface DocumentV23 extends Omit<DocumentV24, 'version' | 'debtPlans'> 
 export interface DocumentV24 extends Omit<DocumentV25, 'version'> {
     version: 24;
 }
-export interface DocumentV25 {
+export interface DocumentV25 extends Omit<DocumentV26, 'version' | 'networthSnapshots'> {
+    version: 25;
+}
+export interface DocumentV26 {
     version: typeof DOCUMENT_VERSION;
     settings: Settings;
     accounts: Account[];
@@ -83,6 +113,7 @@ export interface DocumentV25 {
     funds: Fund[];
     reserves: ReserveTarget[];
     networth: NetWorthAsset[];
+    networthSnapshots: NetWorthSnapshot[];
     closes: CloseRecord[];
     rollovers: StoredRollover[];
     debtPlans: PlannedDebt[];
@@ -104,6 +135,6 @@ export interface SchemaField {
     schema: SchemaNode;
 }
 export declare const DOCUMENT_SCHEMA: SchemaNode;
-export declare function emptyDocument(): DocumentV25;
+export declare function emptyDocument(): DocumentV26;
 export declare function renderDocumentMarkdown(): string;
-export declare function validateDocument(document: DocumentV25): boolean;
+export declare function validateDocument(document: DocumentV26): boolean;

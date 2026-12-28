@@ -5,7 +5,7 @@ import type { CategoryBudget } from '../../budget/consumption';
 import type { Fund } from '../../fund/fund';
 import type { PlannedDebt } from '../../debt/plan';
 import type { Category } from '../../categories/catalog';
-import type { CloseRecord, NetWorthAsset, ReserveTarget, StoredRollover } from '../../document/schema';
+import type { CloseRecord, NetWorthAsset, NetWorthSnapshot, ReserveTarget, StoredRollover } from '../../document/schema';
 import type { Collection, KeyedCollection, ListStore } from '../ports';
 import type { SqliteDriver } from './driver';
 /** Agregados com `id` próprio, na ordem `created_at, id`. */
@@ -16,6 +16,7 @@ export declare function sqliteBudgets(db: SqliteDriver): KeyedCollection<Categor
 export declare function sqliteFunds(db: SqliteDriver): Collection<Fund>;
 export declare function sqliteReserves(db: SqliteDriver): ListStore<ReserveTarget>;
 export declare function sqliteNetWorth(db: SqliteDriver): Collection<NetWorthAsset>;
+export declare function sqliteNetWorthSnapshots(db: SqliteDriver): KeyedCollection<NetWorthSnapshot>;
 export declare function sqliteCloses(db: SqliteDriver): KeyedCollection<CloseRecord>;
 export declare function sqliteRollovers(db: SqliteDriver): KeyedCollection<StoredRollover>;
 export declare function sqliteDebtPlans(db: SqliteDriver): Collection<PlannedDebt>;

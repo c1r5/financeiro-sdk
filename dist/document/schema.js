@@ -1,4 +1,4 @@
-export const DOCUMENT_VERSION = 25;
+export const DOCUMENT_VERSION = 26;
 export const DOCUMENT_KEYS = [
     'version',
     'settings',
@@ -11,6 +11,7 @@ export const DOCUMENT_KEYS = [
     'funds',
     'reserves',
     'networth',
+    'networthSnapshots',
     'closes',
     'rollovers',
     'debtPlans',
@@ -228,7 +229,34 @@ const networthFields = [
         schema: enumNode(['cash', 'investment', 'property', 'vehicle', 'other'], 'classe do ativo informado')
     },
     { name: 'value', schema: money },
-    { name: 'active', schema: { kind: 'boolean', required: true, domain: 'ativo entra no patrimônio' } }
+    { name: 'active', schema: { kind: 'boolean', required: true, domain: 'ativo entra no patrimônio' } },
+    { name: 'acquiredOn', schema: optional(civilDate) },
+    { name: 'note', schema: optional({ kind: 'string', required: false, domain: 'observação livre' }) }
+];
+const networthBreakdownFields = [
+    { name: 'id', schema: id },
+    { name: 'name', schema: { kind: 'string', required: true, domain: 'nome da linha' } },
+    { name: 'amount', schema: { kind: 'number', required: true, domain: 'centavos assinados; passivos negativos' } },
+    { name: 'side', schema: enumNode(['asset', 'liability'], 'lado do patrimônio') },
+    { name: 'source', schema: enumNode(['account', 'asset', 'card', 'debt'], 'origem da linha') },
+    { name: 'kind', schema: optional(enumNode(['cash', 'investment', 'property', 'vehicle', 'other'], 'classe do ativo informado', false)) }
+];
+const networthSnapshotFields = [
+    { name: 'month', schema: monthRef },
+    { name: 'asOf', schema: civilDate },
+    { name: 'assets', schema: objectNode('ativos da fotografia', [
+            { name: 'ledger', schema: { kind: 'number', required: true, domain: 'ativos do ledger em centavos' } },
+            { name: 'manual', schema: { kind: 'number', required: true, domain: 'ativos manuais em centavos' } },
+            { name: 'total', schema: { kind: 'number', required: true, domain: 'ativos totais em centavos' } }
+        ]) },
+    { name: 'liabilities', schema: objectNode('passivos da fotografia', [
+            { name: 'cards', schema: { kind: 'number', required: true, domain: 'faturas de cartão em centavos' } },
+            { name: 'debts', schema: { kind: 'number', required: true, domain: 'dívidas em centavos' } },
+            { name: 'total', schema: { kind: 'number', required: true, domain: 'passivos totais em centavos' } }
+        ]) },
+    { name: 'net', schema: { kind: 'number', required: true, domain: 'patrimônio líquido em centavos, sinal preservado' } },
+    { name: 'breakdown', schema: arrayNode('composição imutável da fotografia', objectNode('linha', networthBreakdownFields)) },
+    { name: 'createdAt', schema: isoInstant }
 ];
 const closeCategoryFields = [
     { name: 'category', schema: categoryValue },
@@ -302,7 +330,7 @@ const categoryFields = [
     { name: 'group', schema: optional(enumNode(['debt'], 'grupo opcional', false)) },
     { name: 'builtin', schema: { kind: 'boolean', required: true, domain: 'categoria embutida do catálogo' } }
 ];
-export const DOCUMENT_SCHEMA = objectNode('documento v25', [
+export const DOCUMENT_SCHEMA = objectNode('documento v26', [
     {
         name: 'version',
         schema: { kind: 'const', required: true, domain: 'versão do formato', constValue: DOCUMENT_VERSION }
@@ -317,6 +345,7 @@ export const DOCUMENT_SCHEMA = objectNode('documento v25', [
     { name: 'funds', schema: arrayNode('fundos de despesa irregular', objectNode('fundo', fundFields)) },
     { name: 'reserves', schema: arrayNode('metas de cobertura da reserva', objectNode('meta', reserveFields)) },
     { name: 'networth', schema: arrayNode('ativos manuais do patrimônio', objectNode('ativo', networthFields)) },
+    { name: 'networthSnapshots', schema: arrayNode('fotografias mensais do patrimônio', objectNode('fotografia', networthSnapshotFields)) },
     { name: 'closes', schema: arrayNode('fechamentos mensais', objectNode('fechamento', closeFields)) },
     { name: 'rollovers', schema: arrayNode('envelopes de rollover', objectNode('envelope', rolloverFields)) },
     { name: 'debtPlans', schema: arrayNode('dívidas do plano de quitação', objectNode('dívida planejada', debtPlanFields)) },
@@ -340,6 +369,7 @@ export function emptyDocument() {
         funds: [],
         reserves: [],
         networth: [],
+        networthSnapshots: [],
         closes: [],
         rollovers: [],
         debtPlans: [],
@@ -348,15 +378,15 @@ export function emptyDocument() {
 }
 export function renderDocumentMarkdown() {
     const lines = [
-        '# Documento v25',
+        '# Documento v26',
         '',
         'O arquivo de exportação nesta versão usa as chaves em inglês listadas abaixo. Um arquivo antigo sobe até aqui pela escada em `src/document/migrate.ts`.',
         '',
         'A ordem das chaves, na raiz e em cada objeto, é a desta lista. O `JSON.stringify` é compacto. Em mapa de chave livre (`statusByMonth` e os outros iguais), as chaves saem em ordem lexicográfica.',
         '',
-        'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networth` e `closes` seguem o formato das issues de patrimônio e fechamento, mesmo se esses módulos ainda não estiverem neste pin.',
+        'Quando o arquivo vem da v18, `budgets`, `funds`, `reserves`, `networth`, `networthSnapshots`, `closes`, `rollovers`, `debtPlans` e `categories` chegam como lista vazia. `networthSnapshots` guarda as fotografias e a composição imutável por mês. A variação usa a função `netWorthChange` com fotografias escolhidas pelo cliente.',
         '',
-        'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos. A v24 acrescenta atividade, vencimento informativo e recorrência opcional a `debtPlans`. A v25 acrescenta prazo, aporte mensal e carimbo às metas de `reserves`.',
+        'Na migração, `historicoSimulacoes` da v18 passa a `forecasts`. A v19 grava só `forecasts`. A v20 acrescenta `settings.installments` com padrão `block`, `forecasts[].accountId` e `budgets[].updatedAt`, todos preenchidos quando ausentes. A v21 acrescenta `categories[].label`, opcional. A v22 acrescenta `rollovers[].reserveAccountId` e `rollovers[].sweeps`, opcionais. A v23 acrescenta conta padrão, atividade, carimbos e movimentos identificados aos fundos. A v24 acrescenta atividade, vencimento informativo e recorrência opcional a `debtPlans`. A v25 acrescenta prazo, aporte mensal e carimbo às metas de `reserves`. A v26 acrescenta metadados opcionais aos ativos e as fotografias mensais de patrimônio.',
         ''
     ];
     writeFields(lines, DOCUMENT_SCHEMA.fields ?? [], 2);

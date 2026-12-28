@@ -4,7 +4,7 @@
  * lista de comportamentos obrigatórios; cada issue que implementa um deles
  * acrescenta o próprio id.
  */
-export const CONTRACT = 13;
+export const CONTRACT = 14;
 export const REQUIREMENTS = [
     'ledger',
     'calendar',
@@ -28,6 +28,7 @@ export const REQUIREMENTS = [
     'paid-on',
     'recurring-edit',
     'networth',
+    'networth-snapshots',
     'runway',
     'close',
     'document',

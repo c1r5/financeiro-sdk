@@ -1,18 +1,23 @@
 import type { Card } from '../card/card';
 import type { Account } from '../ledger/domain/account';
 import type { Transaction } from '../ledger/domain/transaction';
+import type { PlannedDebt } from '../debt/plan';
 export interface NetWorthAsset {
     id: string;
     name: string;
     kind: 'cash' | 'investment' | 'property' | 'vehicle' | 'other';
     value: number;
     active: boolean;
+    acquiredOn?: string;
+    note?: string;
 }
 export interface BreakdownLine {
     id: string;
     name: string;
     amount: number;
     side: 'asset' | 'liability';
+    source?: 'account' | 'asset' | 'card' | 'debt';
+    kind?: NetWorthAsset['kind'];
 }
 export interface NetWorth {
     net: number;
@@ -22,16 +27,22 @@ export interface NetWorth {
         total: number;
     };
     liabilities: number;
+    liabilityBreakdown: {
+        cards: number;
+        debts: number;
+        total: number;
+    };
     breakdown: BreakdownLine[];
 }
 /**
- * Fotografia do patrimônio: caixa do razão, ativos manuais pelo valor
- * informado e passivo da fatura que vence no mês de `today`.
+ * Fotografia do patrimônio na data `today`: saldos do ledger, ativos manuais,
+ * faturas de cartão com vencimento no mês e dívidas ativas do plano.
  *
- * O ledger é `calculateBalances`: abertura de corrente e poupança ativas mais
- * as linhas até `today`. Ativo manual inativo some da soma e da breakdown.
- * Cartão inativo também. Sem fatura com vencimento no mês, aquele cartão
- * contribui zero — `invoiceDueInMonth` devolve `null` e o patrimônio sobe.
+ * `liabilities` continua sendo o total escalar para compatibilidade;
+ * `liabilityBreakdown` separa cartões e dívidas. `excludeCards` remove do
+ * passivo somente os ids listados e `excludeDebts` remove todas as dívidas.
+ * Linhas de passivo na composição têm valor negativo. Snapshot é persistido
+ * separadamente para que esta função permaneça pura.
  */
 export declare function netWorth(input: {
     accounts: Account[];
@@ -39,6 +50,9 @@ export declare function netWorth(input: {
     transactions: Transaction[];
     manualAssets: NetWorthAsset[];
     today: string;
+    debts?: PlannedDebt[];
+    excludeCards?: string[];
+    excludeDebts?: boolean;
 }): NetWorth;
 /**
  * Variação contra a fotografia anterior. Sem anterior, `amount` e `bps` saem

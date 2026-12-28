@@ -9,7 +9,7 @@ import type { CategoryBudget } from '../../budget/consumption';
 import type { Fund } from '../../fund/fund';
 import type { PlannedDebt } from '../../debt/plan';
 import type { Category } from '../../categories/catalog';
-import type { CloseRecord, NetWorthAsset, ReserveTarget, StoredRollover } from '../../document/schema';
+import type { CloseRecord, NetWorthAsset, NetWorthSnapshot, ReserveTarget, StoredRollover } from '../../document/schema';
 import { openSqliteStorage } from './index';
 
 const dirs: string[] = [];
@@ -107,7 +107,22 @@ const networth: NetWorthAsset = {
 	name: 'Apartamento',
 	kind: 'property',
 	value: 50000000,
-	active: true
+	active: true,
+	acquiredOn: '2020-05-01',
+	note: 'Valor informado'
+};
+
+const networthSnapshot: NetWorthSnapshot = {
+	month: '2026-12',
+	asOf: '2026-12-05',
+	assets: { ledger: 1250000, manual: 3500000, total: 4750000 },
+	liabilities: { cards: 150000, debts: 400000, total: 550000 },
+	net: 4200000,
+	breakdown: [
+		{ id: 'acc_1', name: 'Conta', amount: 1250000, side: 'asset', source: 'account' },
+		{ id: 'card_1', name: 'Cartão', amount: -150000, side: 'liability', source: 'card' }
+	],
+	createdAt: '2026-12-05T12:00:00.000Z'
 };
 
 const close: CloseRecord = {
@@ -162,6 +177,7 @@ test('todos os agregados restantes fazem ida e volta pelo arquivo', async () => 
 	await first.funds.save(fund);
 	await first.reserves.save(reserves);
 	await first.networth.save(networth);
+	await first.networthSnapshots.save(networthSnapshot);
 	await first.closes.save(close);
 	await first.rollovers.save(rollover);
 	await first.debtPlans.save(debt);
@@ -191,6 +207,8 @@ test('todos os agregados restantes fazem ida e volta pelo arquivo', async () => 
 
 	expect(await second.networth.list()).toEqual([networth]);
 	expect(await second.networth.find('asset_1')).toEqual(networth);
+	expect(await second.networthSnapshots.list()).toEqual([networthSnapshot]);
+	expect(await second.networthSnapshots.find('2026-12')).toEqual(networthSnapshot);
 
 	expect(await second.closes.list()).toEqual([close]);
 	expect(await second.closes.find('2026-11')).toEqual(close);
@@ -217,6 +235,26 @@ test('todos os agregados restantes fazem ida e volta pelo arquivo', async () => 
 		await storage.debtPlans.save(extended);
 		expect(await storage.debtPlans.find(extended.id)).toEqual(extended);
 		expect(await storage.debtPlans.list()).toEqual([extended]);
+		await storage.close();
+	});
+
+	test('snapshots do patrimônio persistem por mês e assets preservam metadados', async () => {
+		const storage = await openSqliteStorage({ file: ':memory:' });
+		await storage.networth.save(networth);
+		await storage.networthSnapshots.save(networthSnapshot);
+		await storage.networthSnapshots.save({ ...networthSnapshot, month: '2026-11', net: 4000000 });
+
+		expect((await storage.networth.find('asset_1'))?.acquiredOn).toBe('2020-05-01');
+		expect((await storage.networth.find('asset_1'))?.note).toBe('Valor informado');
+		expect(await storage.networthSnapshots.find('2026-12')).toEqual(networthSnapshot);
+		expect((await storage.networthSnapshots.list()).map((row) => row.month)).toEqual(['2026-11', '2026-12']);
+
+		const replacement = { ...networthSnapshot, net: 4100000 };
+		await storage.networthSnapshots.save(replacement);
+		expect(await storage.networthSnapshots.find('2026-12')).toEqual(replacement);
+		await storage.networthSnapshots.remove('2026-11');
+		expect(await storage.networthSnapshots.find('2026-11')).toBeNull();
+		expect((await storage.networthSnapshots.list()).map((row) => row.month)).toEqual(['2026-12']);
 		await storage.close();
 	});
 

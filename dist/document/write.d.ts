@@ -1,4 +1,4 @@
-import { type DocumentV25 } from './schema';
+import { type DocumentV26 } from './schema';
 import type { DocumentStore } from './store';
-export declare function writeDocument(store: DocumentStore, document: DocumentV25): Promise<void>;
-export declare function serializeDocument(document: DocumentV25): string;
+export declare function writeDocument(store: DocumentStore, document: DocumentV26): Promise<void>;
+export declare function serializeDocument(document: DocumentV26): string;

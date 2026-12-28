@@ -215,16 +215,53 @@ export function sqliteNetWorth(db) {
         list: async () => db.all('SELECT * FROM networth_assets ORDER BY name, id').map(networthFromRow),
         find: async (id) => first(db.all('SELECT * FROM networth_assets WHERE id = ?', [id]), networthFromRow),
         save: async (asset) => {
-            db.run(`INSERT INTO networth_assets (id, name, kind, value, active)
-				 VALUES (?, ?, ?, ?, ?)
+            db.run(`INSERT INTO networth_assets (id, name, kind, value, active, acquired_on, note)
+				 VALUES (?, ?, ?, ?, ?, ?, ?)
 				 ON CONFLICT(id) DO UPDATE SET
 					name = excluded.name,
 					kind = excluded.kind,
 					value = excluded.value,
-					active = excluded.active`, [asset.id, asset.name, asset.kind, asset.value, bit(asset.active)]);
+					active = excluded.active,
+					acquired_on = excluded.acquired_on,
+					note = excluded.note`, [asset.id, asset.name, asset.kind, asset.value, bit(asset.active), asset.acquiredOn ?? null, asset.note ?? null]);
         },
         remove: async (id) => {
             db.run('DELETE FROM networth_assets WHERE id = ?', [id]);
+        }
+    };
+}
+export function sqliteNetWorthSnapshots(db) {
+    return {
+        list: async () => db.all('SELECT * FROM networth_snapshots ORDER BY month').map(networthSnapshotFromRow),
+        find: async (month) => {
+            const row = db.all('SELECT * FROM networth_snapshots WHERE month = ?', [month])[0];
+            return row === undefined ? null : networthSnapshotFromRow(row);
+        },
+        save: async (snapshot) => {
+            db.run(`INSERT INTO networth_snapshots (month, as_of, ledger_assets, manual_assets, card_liabilities, debt_liabilities, net, breakdown, created_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+				 ON CONFLICT(month) DO UPDATE SET
+					as_of = excluded.as_of,
+					ledger_assets = excluded.ledger_assets,
+					manual_assets = excluded.manual_assets,
+					card_liabilities = excluded.card_liabilities,
+					debt_liabilities = excluded.debt_liabilities,
+					net = excluded.net,
+					breakdown = excluded.breakdown,
+					created_at = excluded.created_at`, [
+                snapshot.month,
+                snapshot.asOf,
+                snapshot.assets.ledger,
+                snapshot.assets.manual,
+                snapshot.liabilities.cards,
+                snapshot.liabilities.debts,
+                snapshot.net,
+                JSON.stringify(snapshot.breakdown),
+                snapshot.createdAt
+            ]);
+        },
+        remove: async (month) => {
+            db.run('DELETE FROM networth_snapshots WHERE month = ?', [month]);
         }
     };
 }
@@ -302,6 +339,25 @@ export function sqliteRollovers(db) {
         remove: async (category) => {
             db.run('DELETE FROM rollovers WHERE category = ?', [category]);
         }
+    };
+}
+function networthSnapshotFromRow(row) {
+    return {
+        month: readText(row.month),
+        asOf: readText(row.as_of),
+        assets: {
+            ledger: readNumber(row.ledger_assets),
+            manual: readNumber(row.manual_assets),
+            total: readNumber(row.ledger_assets) + readNumber(row.manual_assets)
+        },
+        liabilities: {
+            cards: readNumber(row.card_liabilities),
+            debts: readNumber(row.debt_liabilities),
+            total: readNumber(row.card_liabilities) + readNumber(row.debt_liabilities)
+        },
+        net: readNumber(row.net),
+        breakdown: readJson(row.breakdown, []),
+        createdAt: readText(row.created_at)
     };
 }
 export function sqliteDebtPlans(db) {
@@ -457,13 +513,20 @@ function fundFromRow(row) {
     };
 }
 function networthFromRow(row) {
-    return {
+    const asset = {
         id: readText(row.id),
         name: readText(row.name),
         kind: networthKind(row.kind),
         value: readNumber(row.value),
         active: readBoolean(row.active, true)
     };
+    const acquiredOn = readOptionalText(row.acquired_on);
+    const note = readOptionalText(row.note);
+    if (acquiredOn !== undefined)
+        asset.acquiredOn = acquiredOn;
+    if (note !== undefined)
+        asset.note = note;
+    return asset;
 }
 function networthKind(value) {
     if (value === 'cash' || value === 'investment' || value === 'property' || value === 'vehicle') {
