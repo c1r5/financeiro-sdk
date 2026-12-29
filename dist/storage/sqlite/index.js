@@ -1,5 +1,5 @@
 import { bunSqliteDriver } from './bun-driver';
-import { migrateSchema } from './schema';
+import { assertSchemaCurrent, migrateSchema } from './schema';
 import { createStorage } from './storage';
 /**
  * Abre o arquivo com o esquema do SDK e a escada de migração aplicada. Devolve
@@ -7,11 +7,15 @@ import { createStorage } from './storage';
  */
 export async function openSqliteDatabase(config) {
     const factory = config.driver ?? bunSqliteDriver;
-    if (config.onBeforeMigrate)
+    const readOnly = config.readOnly === true;
+    if (!readOnly && config.onBeforeMigrate)
         config.onBeforeMigrate(config.file);
-    const db = factory(config.file);
+    const db = factory(config.file, readOnly ? { readOnly: true } : undefined);
     try {
-        migrateSchema(db, config.migrations ?? []);
+        if (readOnly)
+            assertSchemaCurrent(db, config.migrations ?? []);
+        else
+            migrateSchema(db, config.migrations ?? []);
         return db;
     }
     catch (error) {

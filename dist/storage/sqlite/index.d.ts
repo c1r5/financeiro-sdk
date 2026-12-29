@@ -9,6 +9,11 @@ export interface SqliteConfig {
     migrations?: readonly SchemaMigration[];
     /** Chamado com o caminho antes de abrir, para o cliente copiar o arquivo. */
     onBeforeMigrate?: (file: string) => void;
+    /**
+     * Abre em modo somente leitura e sem migrar. Banco atrás do build falha com
+     * `storage_schema_older` e o arquivo não é tocado. `onBeforeMigrate` não roda.
+     */
+    readOnly?: boolean;
 }
 /**
  * Abre o arquivo com o esquema do SDK e a escada de migração aplicada. Devolve
@@ -19,6 +24,6 @@ export declare function openSqliteDatabase(config: SqliteConfig): Promise<Sqlite
 export declare function openSqliteStorage(config: SqliteConfig): Promise<Storage>;
 export declare const sqliteStrategy: StorageStrategy<SqliteConfig>;
 export { bunSqliteDriver } from './bun-driver';
-export type { SqliteDriver, SqliteDriverFactory, SqliteRow } from './driver';
+export type { SqliteDriver, SqliteDriverFactory, SqliteDriverOptions, SqliteRow } from './driver';
 export { SCHEMA_VERSION, StorageError } from './schema';
 export { createStorage } from './storage';

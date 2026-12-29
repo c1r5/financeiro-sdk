@@ -17,3 +17,9 @@ export declare class StorageError extends Error {
  * das tabelas, conferido a cada passo.
  */
 export declare function migrateSchema(db: SqliteDriver, clientMigrations?: readonly SchemaMigration[]): void;
+/**
+ * Confere a versão sem escrever no arquivo. É a checagem da abertura somente
+ * leitura: banco atrás do build falha com `storage_schema_older` em vez de
+ * migrar; banco à frente falha com `storage_schema_newer`.
+ */
+export declare function assertSchemaCurrent(db: SqliteDriver, clientMigrations?: readonly SchemaMigration[]): void;

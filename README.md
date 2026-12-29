@@ -37,6 +37,8 @@ await storage.close();
 
 O cliente soma migrações na mesma escada, acima de `SCHEMA_VERSION` (hoje 9). Versão abaixo falha com `storage_migration_below_sdk`; banco mais novo que o build falha com `storage_schema_newer`. `onBeforeMigrate` recebe o caminho antes de abrir, para o cliente copiar o arquivo.
 
+`readOnly: true` abre o arquivo sem migrar e recusa escrita. Banco atrás do build falha com `storage_schema_older` e `onBeforeMigrate` não roda. Use nos comandos de leitura para não alterar o ledger.
+
 ```ts
 await openSqliteStorage({
 	file,
@@ -243,7 +245,7 @@ Porta agregada e estratégia SQLite.
 
 - `Storage`, `StorageStrategy`, `Collection`, `KeyedCollection`, `SingletonStore`, `ListStore`
 - `IdempotencyStore`, `IdempotencyRecord`, `SchemaMigration`
-- de `financeiro-sdk/sqlite`: `sqliteStrategy`, `openSqliteStorage`, `openSqliteDatabase`, `createStorage`, `bunSqliteDriver`, `SqliteConfig`, `SqliteDriver`, `SCHEMA_VERSION`, `StorageError`
+- de `financeiro-sdk/sqlite`: `sqliteStrategy`, `openSqliteStorage`, `openSqliteDatabase`, `createStorage`, `bunSqliteDriver`, `SqliteConfig`, `SqliteDriver`, `SqliteDriverOptions`, `SCHEMA_VERSION`, `StorageError`
 
 ## Fora de um id, usados junto
 

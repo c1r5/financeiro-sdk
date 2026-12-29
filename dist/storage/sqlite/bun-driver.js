@@ -4,14 +4,15 @@ import { chmodSync, existsSync } from 'node:fs';
  * Driver padrão sobre `bun:sqlite`. É o único arquivo do pacote que importa
  * runtime e o único liberado pela guarda de pureza.
  */
-export const bunSqliteDriver = (file) => new BunSqliteDriver(file);
+export const bunSqliteDriver = (file, options) => new BunSqliteDriver(file, options?.readOnly === true);
 class BunSqliteDriver {
     db;
     depth = 0;
-    constructor(file) {
-        this.db = new Database(file, { create: true });
+    constructor(file, readOnly = false) {
+        this.db = readOnly ? new Database(file, { readonly: true }) : new Database(file, { create: true });
         this.db.exec('PRAGMA busy_timeout = 5000');
-        this.restrictPermissions(file);
+        if (!readOnly)
+            this.restrictPermissions(file);
     }
     all(sql, params = []) {
         return this.db.query(sql).all(...params);

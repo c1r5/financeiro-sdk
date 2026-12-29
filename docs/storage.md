@@ -47,6 +47,8 @@ O driver alternativo entra por `SqliteConfig.driver`, então um processo em Node
 
 `onBeforeMigrate` recebe o caminho antes da abertura para o cliente copiar o arquivo.
 
+`readOnly: true` abre sem migrar e em modo somente leitura. `onBeforeMigrate` não roda, banco atrás do build falha com `storage_schema_older` e o arquivo fica intacto; banco à frente falha com `storage_schema_newer`. Escrita pelo driver somente leitura falha no SQLite.
+
 ## Documento
 
 O documento v25 guarda `active`, `dueDay` e `recurringId` nas dívidas planejadas, além de `targetDate`, `monthlyContribution` e `updatedAt` nas metas de reserva. `exportDocument(storage)` monta o documento a partir das tabelas e `importDocument(storage, document)` substitui o conteúdo numa transação. O import substitui todo o estado: o que não vier no documento sai do banco.

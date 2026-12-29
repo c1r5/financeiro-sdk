@@ -1,7 +1,7 @@
 import type { SchemaMigration, Storage, StorageStrategy } from '../ports';
 import { bunSqliteDriver } from './bun-driver';
 import type { SqliteDriver, SqliteDriverFactory } from './driver';
-import { migrateSchema } from './schema';
+import { assertSchemaCurrent, migrateSchema } from './schema';
 import { createStorage } from './storage';
 
 export interface SqliteConfig {
@@ -13,6 +13,11 @@ export interface SqliteConfig {
 	migrations?: readonly SchemaMigration[];
 	/** Chamado com o caminho antes de abrir, para o cliente copiar o arquivo. */
 	onBeforeMigrate?: (file: string) => void;
+	/**
+	 * Abre em modo somente leitura e sem migrar. Banco atrás do build falha com
+	 * `storage_schema_older` e o arquivo não é tocado. `onBeforeMigrate` não roda.
+	 */
+	readOnly?: boolean;
 }
 
 /**
@@ -21,11 +26,13 @@ export interface SqliteConfig {
  */
 export async function openSqliteDatabase(config: SqliteConfig): Promise<SqliteDriver> {
 	const factory = config.driver ?? bunSqliteDriver;
-	if (config.onBeforeMigrate) config.onBeforeMigrate(config.file);
+	const readOnly = config.readOnly === true;
+	if (!readOnly && config.onBeforeMigrate) config.onBeforeMigrate(config.file);
 
-	const db = factory(config.file);
+	const db = factory(config.file, readOnly ? { readOnly: true } : undefined);
 	try {
-		migrateSchema(db, config.migrations ?? []);
+		if (readOnly) assertSchemaCurrent(db, config.migrations ?? []);
+		else migrateSchema(db, config.migrations ?? []);
 		return db;
 	} catch (error) {
 		db.close();
@@ -44,6 +51,6 @@ export const sqliteStrategy: StorageStrategy<SqliteConfig> = {
 };
 
 export { bunSqliteDriver } from './bun-driver';
-export type { SqliteDriver, SqliteDriverFactory, SqliteRow } from './driver';
+export type { SqliteDriver, SqliteDriverFactory, SqliteDriverOptions, SqliteRow } from './driver';
 export { SCHEMA_VERSION, StorageError } from './schema';
 export { createStorage } from './storage';

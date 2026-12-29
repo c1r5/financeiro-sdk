@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Database } from 'bun:sqlite';
@@ -398,6 +398,52 @@ describe('esquema', () => {
 		expect(rows.some((row) => row.value === 'gifts' && row.builtin === 0)).toBe(true);
 		expect(rows).toHaveLength(21);
 		opened.close();
+	});
+
+	test('abertura somente leitura não migra nem altera o arquivo antigo', async () => {
+		const file = tempFile();
+		legacyDatabase(file);
+		const before = readFileSync(file);
+		const mtime = statSync(file).mtimeMs;
+		const seen: string[] = [];
+
+		await expect(
+			openSqliteDatabase({
+				file,
+				readOnly: true,
+				onBeforeMigrate: (path) => {
+					seen.push(path);
+				}
+			})
+		).rejects.toThrow('storage_schema_older');
+
+		expect(readFileSync(file).equals(before)).toBe(true);
+		expect(statSync(file).mtimeMs).toBe(mtime);
+		expect(version(file)).toBe(0);
+		expect(seen).toEqual([]);
+	});
+
+	test('abertura somente leitura lê banco atual e recusa escrita sem alterar o arquivo', async () => {
+		const file = tempFile();
+		const writer = await openSqliteDatabase({ file });
+		writer.run(
+			`INSERT INTO accounts VALUES ('acc_1', 'checking', 'Cash', '', 0, 1, NULL, NULL, '2026-01-01T00:00:00.000Z')`
+		);
+		writer.close();
+		const before = readFileSync(file);
+		const mtime = statSync(file).mtimeMs;
+
+		const reader = await openSqliteDatabase({ file, readOnly: true });
+		expect(reader.all('SELECT id FROM accounts')).toEqual([{ id: 'acc_1' }]);
+		expect(() =>
+			reader.run(
+				`INSERT INTO accounts VALUES ('acc_2', 'savings', 'Reserva', '', 0, 1, NULL, NULL, '2026-01-01T00:00:00.000Z')`
+			)
+		).toThrow();
+		reader.close();
+
+		expect(readFileSync(file).equals(before)).toBe(true);
+		expect(statSync(file).mtimeMs).toBe(mtime);
 	});
 
 	test('banco mais novo que o build falha com código estável', async () => {
