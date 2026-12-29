@@ -6,6 +6,7 @@ import { Database } from 'bun:sqlite';
 import { bunSqliteDriver } from './bun-driver';
 import { openSqliteDatabase } from './index';
 import { SCHEMA_VERSION } from './schema';
+import { createStorage } from './storage';
 
 const dirs: string[] = [];
 
@@ -330,6 +331,24 @@ describe('esquema', () => {
 
 		expect(columns(file, 'recurrings')).toContain('paid_on_by_month');
 		expect(columns(file, 'categories')).toEqual(['value', 'label', 'flow', 'group', 'builtin', 'created_at']);
+	});
+
+	test('pagamento legado sem data real devolve mapa vazio e não inventa data', async () => {
+		const file = tempFile();
+		legacyDatabase(file);
+		const db = await openSqliteDatabase({ file });
+		const storage = createStorage(db);
+
+		const recurrings = await storage.recurrings.list();
+		const recurring = recurrings.find((row) => row.id === 'rec_1');
+		expect(recurring?.statusByMonth?.['2026-11']).toBe('paid');
+		expect(recurring?.paidOnByMonth).toEqual({});
+
+		const forecasts = await storage.forecasts.list();
+		expect(forecasts[0]?.statusByDay?.['2027-01-10']).toBe('paid');
+		expect(forecasts[0]?.paidOnByDay).toEqual({});
+
+		await storage.close();
 	});
 
 	test('o passo 3 semeia as 20 embutidas sem duplicar ao reabrir', async () => {

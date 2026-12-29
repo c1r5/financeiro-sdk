@@ -197,7 +197,7 @@ Catálogo em inglês. Embutidas não saem; personalizada entra com `addCategory`
 
 ### paid-on
 
-Data real do pagamento na ocorrência.
+Data real do pagamento na ocorrência. `markPaid`, `markScheduled`, `unlinkPayment` e `linkUniquePayments` operam nos mapas `paidOnByMonth` e `paidOnByDay`. Pagamento antigo anterior a esses mapas lê `{}` e não recebe data retroativa.
 
 - `markPaid`, `markScheduled`, `unlinkPayment`, `linkUniquePayments`
 
