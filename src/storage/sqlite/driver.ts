@@ -24,5 +24,11 @@ export interface SqliteDriver {
 	close(): void;
 }
 
+/** Opções de abertura repassadas ao driver. */
+export interface SqliteDriverOptions {
+	/** Abre sem criar o arquivo e recusa escrita. */
+	readOnly?: boolean;
+}
+
 /** Abre o arquivo. `:memory:` é aceito. */
-export type SqliteDriverFactory = (file: string) => SqliteDriver;
+export type SqliteDriverFactory = (file: string, options?: SqliteDriverOptions) => SqliteDriver;

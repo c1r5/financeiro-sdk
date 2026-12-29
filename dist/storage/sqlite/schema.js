@@ -415,6 +415,22 @@ export function migrateSchema(db, clientMigrations = []) {
         }
     });
 }
+/**
+ * Confere a versão sem escrever no arquivo. É a checagem da abertura somente
+ * leitura: banco atrás do build falha com `storage_schema_older` em vez de
+ * migrar; banco à frente falha com `storage_schema_newer`.
+ */
+export function assertSchemaCurrent(db, clientMigrations = []) {
+    const ladder = steps(db, clientMigrations);
+    const top = ladder.at(-1)?.version ?? 0;
+    const current = db.userVersion();
+    if (current > top) {
+        throw new StorageError('storage_schema_newer', `banco na versão ${current}, este build conhece ${top}`);
+    }
+    if (current < top) {
+        throw new StorageError('storage_schema_older', `banco na versão ${current}, este build conhece ${top}; abra em modo de escrita para migrar`);
+    }
+}
 function addMissingColumns(db) {
     for (const { table, column, ddl } of ADDED_COLUMNS) {
         if (!tableExists(db, table))
